@@ -58,6 +58,7 @@ class ApplicationHttpIntegrationTests(unittest.TestCase):
                 ),
             )
             self.assertIn("PORTSCOPE_SMOKE_OK", result.stdout)
+            print(result.stdout.strip())
             self.assertTrue(database_path.is_file())
             self.assertTrue(upload_folder.is_dir())
             self.assertFalse((working_directory / "nmap_results.db").exists())
