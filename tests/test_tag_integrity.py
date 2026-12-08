@@ -346,5 +346,96 @@ class TagIntegrityTests(unittest.TestCase):
         self.assertIn('value="IP-only device label"', page)
 
 
+    def test_tag_inventory_has_a_clear_empty_state(self):
+        response = self.client.get("/tag_inventory")
+
+        self.assertEqual(200, response.status_code)
+        page = response.get_data(as_text=True)
+        self.assertIn("No saved tags yet", page)
+        self.assertIn("Add a tag entry", page)
+        self.assertNotIn("Save All Changes", page)
+
+    def test_tag_inventory_renders_saved_values_and_separates_add_form(self):
+        self.insert_global_tag(
+            "192.0.2.60",
+            "AA:BB:CC:DD:EE:20",
+            device="Lab server",
+            service="Remote access",
+        )
+
+        response = self.client.get("/tag_inventory")
+
+        self.assertEqual(200, response.status_code)
+        page = response.get_data(as_text=True)
+        self.assertIn('value="192.0.2.60"', page)
+        self.assertIn('value="AA:BB:CC:DD:EE:20"', page)
+        self.assertIn('value="Lab server"', page)
+        self.assertIn('value="Remote access"', page)
+        self.assertIn('id="new-tag-ip"', page)
+        self.assertIn("Save changes", page)
+        self.assertIn("Add entry", page)
+
+    def test_tag_inventory_adds_a_new_entry(self):
+        response = self.client.post(
+            "/tag_inventory",
+            data={
+                "total_rows": "1",
+                "ip_1": "192.0.2.61",
+                "mac_1": "AA:BB:CC:DD:EE:21",
+                "device_tag_1": "Test host",
+                "service_tag_1": "Administration",
+            },
+        )
+
+        self.assertEqual(302, response.status_code)
+        with closing(sqlite3.connect(self.database_path)) as conn:
+            row = conn.execute(
+                """
+                SELECT mac_addr, device_tag, service_tag
+                FROM global_tags
+                WHERE ip = ?
+                """,
+                ("192.0.2.61",),
+            ).fetchone()
+
+        self.assertEqual(("AA:BB:CC:DD:EE:21", "Test host", "Administration"), row)
+
+    def test_tag_inventory_removes_entry_when_both_labels_are_cleared(self):
+        ip = "192.0.2.62"
+        mac = "AA:BB:CC:DD:EE:22"
+        self.insert_global_tag(ip, mac, device="Temporary label", service="Temporary service")
+
+        response = self.client.post(
+            "/tag_inventory",
+            data={
+                "total_rows": "1",
+                "original_ip_1": ip,
+                "original_mac_1": mac,
+                "ip_1": ip,
+                "mac_1": mac,
+                "device_tag_1": "",
+                "service_tag_1": "",
+            },
+        )
+
+        self.assertEqual(302, response.status_code)
+        with closing(sqlite3.connect(self.database_path)) as conn:
+            count = conn.execute(
+                "SELECT COUNT(*) FROM global_tags WHERE ip = ? AND mac_addr = ?",
+                (ip, mac),
+            ).fetchone()[0]
+
+        self.assertEqual(0, count)
+
+    def test_tag_inventory_rejects_malformed_row_count(self):
+        response = self.client.post("/tag_inventory", data={"total_rows": "not-a-number"})
+
+        self.assertEqual(302, response.status_code)
+        with closing(sqlite3.connect(self.database_path)) as conn:
+            count = conn.execute("SELECT COUNT(*) FROM global_tags").fetchone()[0]
+
+        self.assertEqual(0, count)
+
+
 if __name__ == "__main__":
     unittest.main()
