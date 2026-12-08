@@ -125,6 +125,26 @@ class NmapXmlImportTests(unittest.TestCase):
             }
             self.assertNotIn("192.0.2.99", imported_ips)
 
+    def test_summary_excludes_host_only_fallback_from_services_and_dashboard_counts(self):
+        source = Path(__file__).resolve().parents[1] / "app" / "static" / "sample_nmap.xml"
+        first_session = parse2_nmap.parse_and_insert(str(source))
+        second_session = parse2_nmap.parse_and_insert(str(source))
+
+        session_summary = db_utils.get_scan_summary(first_session)
+        self.assertEqual(1, session_summary["unique_services"])
+        self.assertEqual([("ssh", 1)], session_summary["top_services"])
+
+        dashboard_summary = db_utils.get_dashboard_summary([first_session, second_session])
+        self.assertEqual(
+            {
+                "sessions": 2,
+                "host_records": 4,
+                "port_records": 2,
+                "open_ports": 2,
+            },
+            dashboard_summary,
+        )
+
     def test_non_open_ports_receive_zero_risk_score(self):
         xml_path = self.temp_root / "closed-port.xml"
         xml_path.write_text(
