@@ -694,37 +694,12 @@ def init_db():
     """)
 
     cursor.execute("""
-        CREATE TABLE IF NOT EXISTS user_network (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            device_name TEXT NOT NULL,
-            ip TEXT,
-            mac_addr TEXT NOT NULL UNIQUE,  -- Ensure no duplicate MACs
-            status TEXT CHECK(status IN ('safe', 'temporary', 'unknown')) NOT NULL DEFAULT 'unknown'
-        )
-    """)
-
-    cursor.execute("""
         CREATE TABLE IF NOT EXISTS uploads (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             filename TEXT,
             upload_time TEXT,
             session_id INTEGER,
             FOREIGN KEY(session_id) REFERENCES scan_sessions(id) ON DELETE SET NULL
-        )
-    """)
-
-    # Store one undo snapshot per browser session on the server. Flask's default
-    # session is a signed client-side cookie, so large scan results must not be
-    # serialized into it.
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS scan_deletion_backups (
-            token TEXT PRIMARY KEY,
-            original_session_id INTEGER NOT NULL,
-            session_data TEXT NOT NULL,
-            results_data TEXT NOT NULL,
-            tags_data TEXT NOT NULL,
-            uploads_data TEXT NOT NULL,
-            created_at TEXT NOT NULL
         )
     """)
 
