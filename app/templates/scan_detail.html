@@ -73,7 +73,8 @@
       {'title': 'Hosts Scanned', 'value': summary.total_hosts, 'border': 'primary'},
       {'title': 'Total Ports', 'value': summary.total_ports, 'border': 'success'},
       {'title': 'Open Ports', 'value': summary.open_ports, 'border': 'danger'},
-      {'title': 'Unique Services', 'value': summary.unique_services, 'border': 'info'}
+      {'title': 'Unique Services', 'value': summary.unique_services, 'border': 'info'},
+      {'title': 'Rows Shown', 'value': details|length, 'border': 'secondary'}
     ] %}
     <div class="col-md-3">
       <div class="card border-{{ card.border }} shadow-sm">
@@ -109,6 +110,27 @@
       <span class="legend-box bg-danger"></span> High (12+)
     </div>
   </div>
+  <p class="text-muted small mb-4">
+    The first four figures describe the full scan session. “Rows Shown” reflects the current filters.
+  </p>
+
+  <!-- Risk methodology -->
+  <details class="card shadow-sm mb-4">
+    <summary class="card-header fw-semibold">How is the risk indicator calculated?</summary>
+    <div class="card-body">
+      <p class="mb-2">
+        The score is a simple project heuristic. Each open port receives a base point plus the configured
+        weight for its port number and service. Non-open ports receive zero, and a host score is the sum
+        of its open-port row scores.
+      </p>
+      <p class="mb-2">
+        Open-port row labels use these thresholds: Low (0–5), Medium (6–11), and High (12+). Other port states are marked “Not scored”.
+        These values are learning aids, not CVSS scores and not proof that a vulnerability exists.
+      </p>
+      <a href="https://github.com/Ihab0Gomaa/PortScope/blob/task/usability-improvements/docs/RISK_METHODOLOGY.md"
+         target="_blank" rel="noopener noreferrer">View the scoring notes</a>
+    </div>
+  </details>
 
   <!-- Filter Summary -->
   {% if filters.ip or filters.port or filters.service or filters.device_tag or filters.service_tag %}
@@ -181,11 +203,14 @@
   {% set reasons = risk_reasons_by_host.get(ip, []) %}
   {% set mac_clean = (row[10] or '')|upper|replace(":", "")|replace("-", "")|replace(" ", "") %}
   {% set tag = tags.get((ip, mac_clean), {}) %}
-  {% set row_class = "table-success" %}
-  {% if score >= 12 %}
-    {% set row_class = "table-danger" %}
-  {% elif score >= 6 %}
-    {% set row_class = "table-warning" %}
+  {% set row_class = "table-secondary" %}
+  {% if (row[3] or '')|lower == 'open' %}
+    {% set row_class = "table-success" %}
+    {% if score >= 12 %}
+      {% set row_class = "table-danger" %}
+    {% elif score >= 6 %}
+      {% set row_class = "table-warning" %}
+    {% endif %}
   {% endif %}
     <tr class="{{ row_class }}" title="Risk factors: {{ reasons | join(', ') }}">
       {% for i in range(15) %}
@@ -198,12 +223,13 @@
       <td>
         <strong>{{ score }}</strong>
         <span class="ms-1 badge
-          {% if score >= 12 %} bg-danger
+          {% if (row[3] or '')|lower != 'open' %} bg-secondary
+          {% elif score >= 12 %} bg-danger
           {% elif score >= 6 %} bg-warning text-dark
           {% else %} bg-success
           {% endif %}
         ">
-          {% if score >= 12 %}High{% elif score >= 6 %}Medium{% else %}Low{% endif %}
+          {% if (row[3] or '')|lower != 'open' %}Not scored{% elif score >= 12 %}High{% elif score >= 6 %}Medium{% else %}Low{% endif %}
         </span>
       </td>
       <td>
@@ -238,7 +264,15 @@
     </tr>
   {% else %}
     <tr>
-      <td colspan="17" class="text-center text-muted">No results found for this filter.</td>
+      <td colspan="17" class="text-center py-4">
+        {% if filters.ip or filters.port or filters.service or filters.device_tag or filters.service_tag %}
+          <strong>No rows match the current filters.</strong>
+          <div class="small text-muted mt-1">Clear one or more filters to see the full scan results.</div>
+        {% else %}
+          <strong>No port records are available in this scan session.</strong>
+          <div class="small text-muted mt-1">The imported XML may contain host information without port details.</div>
+        {% endif %}
+      </td>
     </tr>
   {% endfor %}
 </tbody>

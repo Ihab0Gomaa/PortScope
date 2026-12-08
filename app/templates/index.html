@@ -53,11 +53,16 @@
             <div class="import-file-field">
                 <label for="xmlfile" class="form-label">Nmap XML file</label>
                 <input id="xmlfile" type="file" name="xmlfile" accept=".xml,application/xml,text/xml" required class="form-control">
-                <div class="form-text">Choose an XML export generated from a network you are authorized to assess.</div>
+                <div class="form-text">Choose an XML export generated from a network you are authorized to assess. Files are limited to 10 MB, and identical XML files already imported are skipped.</div>
             </div>
-            <button type="submit" class="btn btn-primary import-submit">
-                <i class="bi bi-upload me-2" aria-hidden="true"></i>Import XML
-            </button>
+            <div class="d-flex flex-wrap align-items-center gap-3">
+                <button type="submit" class="btn btn-primary import-submit">
+                    <i class="bi bi-upload me-2" aria-hidden="true"></i>Import XML
+                </button>
+                <a class="small" href="{{ url_for('static', filename='sample_nmap.xml') }}" download="portscope-sample.xml">
+                    <i class="bi bi-download me-1" aria-hidden="true"></i>Download sample Nmap XML
+                </a>
+            </div>
         </form>
     </article>
 
@@ -153,7 +158,10 @@
     <div class="empty-state">
         <div class="empty-state-icon"><i class="bi bi-inbox" aria-hidden="true"></i></div>
         <h3>No scan sessions yet</h3>
-        <p>Import an Nmap XML file to create your first scan history entry.</p>
+        <p>Start by importing an Nmap XML file. You can use the sample file above to explore the application with synthetic data.</p>
+        <a href="{{ url_for('static', filename='sample_nmap.xml') }}" download="portscope-sample.xml" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-download me-1" aria-hidden="true"></i>Download sample XML
+        </a>
     </div>
     {% endif %}
 </section>

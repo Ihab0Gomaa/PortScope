@@ -265,7 +265,7 @@ def parse_and_insert(xml_path, log_path=None):
                     tagged = True
 
                 # Risk score computation
-                risk = compute_row_risk_score(port_id, service)
+                risk = compute_row_risk_score(port_id, service) if (state or "").lower() == "open" else 0
                 logger.debug(f"📊 RISK DEBUG: {addr_ip} {port_id}/{service} => {risk}")
 
                 # Assemble entry and insert
@@ -287,7 +287,7 @@ def parse_and_insert(xml_path, log_path=None):
                 "service": "All ports filtered or closed", "product": "", "version": "",
                 "os": os_match, "cpe": cpe, "uptime": uptime, "last_boot": last_boot, "script": ""
             }
-            risk = compute_row_risk_score(None, "All ports filtered or closed")
+            risk = 0
             insert_scan_result(session_id, entry, cursor, risk_score=risk)
 
     conn.commit()

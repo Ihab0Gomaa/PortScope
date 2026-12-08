@@ -13,7 +13,7 @@ class ApplicationHttpIntegrationTests(unittest.TestCase):
     def test_app_starts_outside_project_directory_and_imports_xml_over_http(self):
         project_root = Path(__file__).resolve().parents[1]
         smoke_runner = project_root / "tests" / "support" / "app_smoke_runner.py"
-        fixture = project_root / "tests" / "fixtures" / "sample_nmap.xml"
+        fixture = project_root / "app" / "static" / "sample_nmap.xml"
 
         with tempfile.TemporaryDirectory(prefix="portscope-smoke-") as temporary_root:
             temp_root = Path(temporary_root)

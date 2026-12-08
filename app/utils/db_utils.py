@@ -548,8 +548,16 @@ def compute_diff(old_id, new_id):
 
             tags = []
             cur.execute(
-                "SELECT device_tag, service_tag FROM global_tags WHERE ip = ?",
-                (ip,),
+                """
+                SELECT device_tag, service_tag
+                FROM global_tags
+                WHERE ip = ?
+                  AND UPPER(REPLACE(REPLACE(REPLACE(
+                        TRIM(COALESCE(mac_addr, '')), ':', ''
+                      ), '-', ''), ' ', '')) = ?
+                LIMIT 1
+                """,
+                (ip, normalize_mac(mac)),
             )
             tag_row = cur.fetchone()
             if tag_row:

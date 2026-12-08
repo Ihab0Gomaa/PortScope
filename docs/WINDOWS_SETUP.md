@@ -53,7 +53,9 @@ The integration test starts the Flask application on loopback, uploads a synthet
 
 Open http://127.0.0.1:5050 in your browser. The development server binds to 127.0.0.1. Stop it with Ctrl+C.
 
-For an import check, select `tests/fixtures/sample_nmap.xml` in the **Import Scan (XML)** form. The fixture contains synthetic documentation-only addresses and does not contact a network.
+For an import check, click **Download sample Nmap XML** in the dashboard, then select the downloaded `portscope-sample.xml` file in the **Import Scan (XML)** form. The sample contains synthetic documentation-only addresses and does not contact a network. The same sample is stored at `app/static/sample_nmap.xml` for automated tests.
+
+The risk indicator is a small project heuristic rather than a vulnerability verdict. See [Risk methodology](RISK_METHODOLOGY.md) for the weights and thresholds.
 
 ## 5. Remove temporary verification data
 

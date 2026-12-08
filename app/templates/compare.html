@@ -64,9 +64,38 @@
   <div class="content-wrapper">
 
     <!-- 🔸 Page Heading -->
-    <h2 class="mb-4">Scan Comparison</h2>
+    <h2 class="mb-3">Scan Comparison</h2>
+    <div class="alert alert-info" role="note">
+      This page compares the records saved in these two XML files. A host missing from the later file is not
+      necessarily offline; scan timing, options, and selected scope can affect the results.
+    </div>
 
-    <!-- 🔸 Scan Summary Cards -->
+    {% set port_change_count = namespace(value=0) %}
+    {% for host in diff.port_changes.values() %}
+      {% set port_change_count.value = port_change_count.value + (host.side_by_side|length) %}
+    {% endfor %}
+    <div class="row g-3 mb-3">
+      <div class="col-md-4">
+        <div class="card h-100"><div class="card-body">
+          <div class="text-muted small">Added hosts</div>
+          <div class="h3 mb-0">{{ diff.added_hosts|length }}</div>
+        </div></div>
+      </div>
+      <div class="col-md-4">
+        <div class="card h-100"><div class="card-body">
+          <div class="text-muted small">Removed hosts in this comparison</div>
+          <div class="h3 mb-0">{{ diff.removed_hosts|length }}</div>
+        </div></div>
+      </div>
+      <div class="col-md-4">
+        <div class="card h-100"><div class="card-body">
+          <div class="text-muted small">Port / service changes</div>
+          <div class="h3 mb-0">{{ port_change_count.value }}</div>
+        </div></div>
+      </div>
+    </div>
+
+    <!-- Scan Summary Cards -->
     <div class="row mb-3">
       <!-- Old Scan Info -->
       <div class="col-md-6">

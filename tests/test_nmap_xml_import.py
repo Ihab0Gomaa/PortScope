@@ -43,7 +43,7 @@ class NmapXmlImportTests(unittest.TestCase):
         self.assertEqual(self.original_parser_db_path, config.DB_PATH)
 
     def test_imports_hosts_ports_and_metadata_outside_project_working_directory(self):
-        source = Path(__file__).parent / "fixtures" / "sample_nmap.xml"
+        source = Path(__file__).resolve().parents[1] / "app" / "static" / "sample_nmap.xml"
         xml_path = self.temp_root / "scan_quick_20261208T070000.xml"
         shutil.copyfile(source, xml_path)
 
@@ -124,6 +124,33 @@ class NmapXmlImportTests(unittest.TestCase):
                 )
             }
             self.assertNotIn("192.0.2.99", imported_ips)
+
+    def test_non_open_ports_receive_zero_risk_score(self):
+        xml_path = self.temp_root / "closed-port.xml"
+        xml_path.write_text(
+            """<nmaprun>
+              <host>
+                <status state="up" />
+                <address addr="192.0.2.30" addrtype="ipv4" />
+                <ports>
+                  <port protocol="tcp" portid="23">
+                    <state state="closed" />
+                    <service name="telnet" />
+                  </port>
+                </ports>
+              </host>
+            </nmaprun>""",
+            encoding="utf-8",
+        )
+
+        session_id = parse2_nmap.parse_and_insert(str(xml_path))
+        with closing(sqlite3.connect(self.database_path)) as conn:
+            row = conn.execute(
+                "SELECT state, risk_score FROM scan_results WHERE session_id = ?",
+                (session_id,),
+            ).fetchone()
+
+        self.assertEqual(("closed", 0), row)
 
     def test_malformed_xml_does_not_create_a_scan_session(self):
         malformed_path = self.temp_root / "scan_custom_20261208T070001.xml"

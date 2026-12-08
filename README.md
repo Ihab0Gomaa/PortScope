@@ -6,6 +6,8 @@ PortScope is a small Flask application for reviewing Nmap scan results imported 
 
 - Import an Nmap XML file and save its results as a scan session.
 - Review host, port, service, operating-system, and basic heuristic risk information.
+- Download a synthetic sample XML file to try the import workflow without scanning a network.
+- Validate XML uploads, reject unsupported files, and skip duplicate scan files.
 - Compare two imported sessions to identify added, removed, or changed hosts and ports.
 - Add or update simple device and service tags.
 
@@ -59,4 +61,4 @@ The automated tests use temporary SQLite databases, synthetic XML fixtures, and 
 
 PortScope is an individual adaptation of [Nmap Dashboard by Yair Martinez](https://github.com/yairemartinez/nmap_dashboard). It began as a fork; the upstream MIT license and copyright attribution are retained. The repository's history and pull requests record the changes made to the inherited application.
 
-This project focuses on a limited academic workflow rather than a full network-management or commercial security platform. Risk values are simple heuristics for learning and review; they are not CVSS scores or a substitute for a security assessment.
+This project focuses on a limited academic workflow rather than a full network-management or commercial security platform. Risk values are simple heuristics for learning and review; they are not CVSS scores or a substitute for a security assessment. The scoring weights and thresholds are documented in [Risk methodology](docs/RISK_METHODOLOGY.md).

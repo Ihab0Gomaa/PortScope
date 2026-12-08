@@ -64,6 +64,7 @@ class ScanComparisonTests(unittest.TestCase):
         *,
         ip="192.0.2.53",
         state="open",
+        mac="",
     ):
         with closing(sqlite3.connect(self.database_path)) as conn, conn:
             conn.execute(
@@ -75,10 +76,65 @@ class ScanComparisonTests(unittest.TestCase):
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
-                    session_id, ip, "", "", "", protocol, port, state,
+                    session_id, ip, "", mac, "", protocol, port, state,
                     service, "", version, "", "", "", "", "", 0,
                 ),
             )
+
+    def test_comparison_does_not_reuse_global_tag_from_a_different_mac(self):
+        ip = "192.0.2.53"
+        old_mac = "AA:BB:CC:DD:EE:01"
+        new_mac = "AA:BB:CC:DD:EE:02"
+        self.insert_result(self.old_id, "tcp", 22, "ssh", "9.5", ip=ip, mac=old_mac)
+        self.insert_result(self.new_id, "tcp", 22, "ssh", "9.6", ip=ip, mac=new_mac)
+
+        with closing(sqlite3.connect(self.database_path)) as conn, conn:
+            conn.execute(
+                "INSERT INTO global_tags (ip, mac_addr, device_tag, service_tag) VALUES (?, ?, ?, ?)",
+                (ip, old_mac, "Previous device", "Previous service"),
+            )
+
+        diff = db_utils.compute_diff(self.old_id, self.new_id)
+
+        self.assertEqual([], diff["port_changes"][ip]["tags"])
+
+    def test_comparison_uses_global_tag_for_the_matching_mac(self):
+        ip = "192.0.2.54"
+        mac = "AA:BB:CC:DD:EE:03"
+        self.insert_result(self.old_id, "tcp", 22, "ssh", "9.5", ip=ip, mac=mac)
+        self.insert_result(self.new_id, "tcp", 22, "ssh", "9.6", ip=ip, mac=mac)
+
+        with closing(sqlite3.connect(self.database_path)) as conn, conn:
+            conn.execute(
+                "INSERT INTO global_tags (ip, mac_addr, device_tag, service_tag) VALUES (?, ?, ?, ?)",
+                (ip, "aa-bb-cc-dd-ee-03", "Known host", "Admin device"),
+            )
+
+        diff = db_utils.compute_diff(self.old_id, self.new_id)
+
+        self.assertEqual(
+            ["Device: Known host", "Service: Admin device"],
+            diff["port_changes"][ip]["tags"],
+        )
+
+    def test_comparison_page_explains_snapshot_limitations(self):
+        response = self.client.get(
+            "/compare/view",
+            query_string={"old_id": self.old_id, "new_id": self.new_id},
+        )
+
+        self.assertEqual(200, response.status_code)
+        rendered_text = " ".join(response.get_data(as_text=True).split())
+        self.assertIn("not necessarily offline", rendered_text)
+
+    def test_compare_form_shows_two_session_selectors(self):
+        response = self.client.get("/compare")
+
+        self.assertEqual(200, response.status_code)
+        page = response.get_data(as_text=True)
+        self.assertIn('name="old_id"', page)
+        self.assertIn('name="new_id"', page)
+        self.assertIn("Compare selected scans", page)
 
     def test_same_numeric_port_is_compared_independently_for_tcp_and_udp(self):
         # Insert TCP first and UDP second in both sessions. A port-only dictionary

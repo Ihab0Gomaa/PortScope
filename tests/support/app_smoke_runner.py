@@ -87,6 +87,8 @@ def main():
         require(homepage_status == 200, f"Homepage returned HTTP {homepage_status}")
         require("PortScope" in homepage, "PortScope branding was not rendered")
         require("Import Scan (XML)" in homepage, "XML import form was not rendered")
+        require("No scan sessions yet" in homepage, "Dashboard empty state was not rendered")
+        require("Download sample Nmap XML" in homepage, "Sample XML download link was not rendered")
         require("My network" not in homepage, "Removed network registry is still linked")
         require("Live scanning" not in homepage, "Live scan controls are still shown")
 
@@ -103,7 +105,28 @@ def main():
         require(css_content_type == "text/css", f"Unexpected stylesheet content type: {css_content_type}")
         require("--ports-navy" in css_content, "PortScope stylesheet design tokens were not served")
 
+        with urlopen(base_url + "/static/sample_nmap.xml", timeout=5) as sample_response:
+            sample_status = sample_response.status
+            sample_content_type = sample_response.headers.get_content_type()
+            sample_content = sample_response.read().decode("utf-8", errors="replace")
+        require(sample_status == 200, f"Sample XML returned HTTP {sample_status}")
+        require(
+            sample_content_type in ("application/xml", "text/xml"),
+            f"Unexpected sample XML content type: {sample_content_type}",
+        )
+        require(
+            "<nmaprun" in sample_content and "192.0.2.10" in sample_content,
+            "Sample XML content is incomplete",
+        )
+
         connection = http.client.HTTPConnection("127.0.0.1", port, timeout=15)
+
+        connection.request("GET", "/compare")
+        empty_compare_response = connection.getresponse()
+        empty_compare_status = empty_compare_response.status
+        empty_compare_html = empty_compare_response.read().decode("utf-8", errors="replace")
+        require(empty_compare_status == 200, f"Empty comparison form returned HTTP {empty_compare_status}")
+        require("No scan sessions to compare yet" in empty_compare_html, "Zero-session comparison state was not rendered")
 
         # These routes are outside the reduced project scope and should not exist.
         for method, path in (
@@ -157,7 +180,16 @@ def main():
         require("192.0.2.10" in detail_html, "Imported host was not rendered on the detail page")
         require("OpenSSH" in detail_html, "Imported service metadata was not rendered")
         require("PortScope" in detail_html, "Scan detail page did not use PortScope branding")
+        require("How is the risk indicator calculated?" in detail_html, "Risk methodology explanation was not rendered")
+        require("Rows Shown" in detail_html, "Visible result count was not rendered")
+        require("Not scored" in detail_html, "Non-open port rows were not marked as not scored")
         require("/static/css/portscope.css" in detail_html, "Scan detail page did not load PortScope styles")
+
+        connection.request("GET", "/compare")
+        one_scan_compare_response = connection.getresponse()
+        one_scan_compare_html = one_scan_compare_response.read().decode("utf-8", errors="replace")
+        require(one_scan_compare_response.status == 200, f"One-scan comparison form returned HTTP {one_scan_compare_response.status}")
+        require("One scan session is available" in one_scan_compare_html, "One-session comparison state was not rendered")
         connection.close()
 
         require(database_path.is_file(), "Configured database file was not created")
@@ -201,10 +233,13 @@ def main():
                     "homepage_http": homepage_status,
                     "stylesheet_http": css_status,
                     "stylesheet_content_type": css_content_type,
+                    "sample_xml_http": sample_status,
+                    "sample_xml_content_type": sample_content_type,
                     "duplicate_html_ids": len(duplicate_ids),
                     "excluded_routes_http": 404,
                     "upload_http": upload_status,
                     "detail_http": detail_status,
+                    "empty_compare_http": empty_compare_status,
                     "session_id": session_id,
                     "scan_type": scan_type,
                     "imported_result_rows": result_count,
