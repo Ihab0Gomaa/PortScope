@@ -1,5 +1,6 @@
 """End-to-end smoke test for startup and XML import over local HTTP."""
 
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -57,7 +58,20 @@ class ApplicationHttpIntegrationTests(unittest.TestCase):
                     f"STDOUT:\n{result.stdout}\nSTDERR:\n{result.stderr}"
                 ),
             )
-            self.assertIn("PORTSCOPE_SMOKE_OK", result.stdout)
+            summary_line = next(
+                (line for line in result.stdout.splitlines() if line.startswith("PORTSCOPE_SMOKE_OK ")),
+                None,
+            )
+            self.assertIsNotNone(summary_line, result.stdout)
+            summary = json.loads(summary_line.removeprefix("PORTSCOPE_SMOKE_OK "))
+            self.assertEqual(200, summary["homepage_http"])
+            self.assertEqual(200, summary["stylesheet_http"])
+            self.assertEqual("text/css", summary["stylesheet_content_type"])
+            self.assertEqual(0, summary["duplicate_html_ids"])
+            self.assertEqual(403, summary["live_scan_disabled_http"])
+            self.assertEqual(302, summary["upload_http"])
+            self.assertEqual(200, summary["detail_http"])
+            self.assertEqual(2, summary["imported_result_rows"])
             print(result.stdout.strip())
             self.assertTrue(database_path.is_file())
             self.assertTrue(upload_folder.is_dir())

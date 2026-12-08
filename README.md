@@ -19,8 +19,11 @@ If running app on docker edit app/routes/run_scan.py line 63 remove "sudo"(alrea
 TARGET IS HARDCODED line 34 app/routes/run_scan.py
 
 
-# Nmap Dashboard
-A self-contained, Flask-powered Nmap scanning dashboard for managing, visualizing, tagging, and comparing network scan results.
+# PortScope — Network Exposure & Change Auditor
+
+PortScope is a Flask-powered dashboard for reviewing Nmap XML scan results, understanding network exposure, tagging assets, and comparing changes between scan sessions.
+
+This repository is a customized fork of [Nmap Dashboard by Yair Martinez](https://github.com/yairemartinez/nmap_dashboard). The upstream MIT license and attribution are retained. PortScope-specific changes are documented in the project pull requests and audit notes.
 Built for personal network reconnaissance. Dockerized for portability. No external dependencies required beyond Docker.
 
 Features

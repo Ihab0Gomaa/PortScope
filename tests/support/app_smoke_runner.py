@@ -4,6 +4,8 @@ import http.client
 import json
 import os
 from pathlib import Path
+from collections import Counter
+from html.parser import HTMLParser
 import socket
 import sqlite3
 import subprocess
@@ -11,6 +13,20 @@ import sys
 import time
 from urllib.error import URLError
 from urllib.request import urlopen
+
+
+
+class HtmlIdCollector(HTMLParser):
+    """Collect element IDs to detect duplicate identifiers in rendered HTML."""
+
+    def __init__(self):
+        super().__init__()
+        self.ids = []
+
+    def handle_starttag(self, tag, attrs):
+        for name, value in attrs:
+            if name == "id" and value:
+                self.ids.append(value)
 
 
 def require(condition, message):
@@ -69,11 +85,25 @@ def main():
             raise RuntimeError(f"PortScope did not start within 20 seconds: {last_error}")
 
         require(homepage_status == 200, f"Homepage returned HTTP {homepage_status}")
+        require("PortScope" in homepage, "PortScope branding was not rendered")
         require("Import Scan (XML)" in homepage, "XML import form was not rendered")
         require(
             "Live scanning is disabled by default." in homepage,
             "Live scanning is not shown as disabled in the default configuration",
         )
+
+        id_collector = HtmlIdCollector()
+        id_collector.feed(homepage)
+        duplicate_ids = sorted(key for key, count in Counter(id_collector.ids).items() if count > 1)
+        require(not duplicate_ids, f"Dashboard contains duplicate HTML IDs: {duplicate_ids}")
+
+        with urlopen(base_url + "/static/css/portscope.css", timeout=5) as css_response:
+            css_status = css_response.status
+            css_content_type = css_response.headers.get_content_type()
+            css_content = css_response.read().decode("utf-8", errors="replace")
+        require(css_status == 200, f"PortScope stylesheet returned HTTP {css_status}")
+        require(css_content_type == "text/css", f"Unexpected stylesheet content type: {css_content_type}")
+        require("--ports-navy" in css_content, "PortScope stylesheet design tokens were not served")
 
         connection = http.client.HTTPConnection("127.0.0.1", port, timeout=15)
 
@@ -126,6 +156,8 @@ def main():
         require(detail_status == 200, f"Imported scan detail page returned HTTP {detail_status}")
         require("192.0.2.10" in detail_html, "Imported host was not rendered on the detail page")
         require("OpenSSH" in detail_html, "Imported service metadata was not rendered")
+        require("PortScope" in detail_html, "Scan detail page did not use PortScope branding")
+        require("/static/css/portscope.css" in detail_html, "Scan detail page did not load PortScope styles")
         connection.close()
 
         require(database_path.is_file(), "Configured database file was not created")
@@ -167,6 +199,9 @@ def main():
             + json.dumps(
                 {
                     "homepage_http": homepage_status,
+                    "stylesheet_http": css_status,
+                    "stylesheet_content_type": css_content_type,
+                    "duplicate_html_ids": len(duplicate_ids),
                     "live_scan_disabled_http": disabled_status,
                     "upload_http": upload_status,
                     "detail_http": detail_status,

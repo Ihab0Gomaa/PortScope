@@ -3,9 +3,11 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Scan Details - Session {{ session_id }}</title>
+<title>PortScope | Scan Session {{ session_id }}</title>
 
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" />
+<link rel="stylesheet" href="{{ url_for('static', filename='css/portscope.css') }}" />
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
 <style>
@@ -49,8 +51,17 @@
   }
 </style>
 </head>
-<body class="bg-light">
-<div class="container py-5">
+<body class="ports-body">
+<nav class="navbar navbar-dark ports-navbar">
+  <div class="container-xxl">
+    <a class="navbar-brand ports-brand" href="{{ url_for('core.index') }}">
+      <span class="ports-brand-mark"><i class="bi bi-shield-check" aria-hidden="true"></i></span>
+      <span class="ports-brand-copy"><strong>PortScope</strong><small>NETWORK EXPOSURE &amp; CHANGE AUDITOR</small></span>
+    </a>
+    <a href="{{ url_for('core.index') }}" class="btn btn-outline-light btn-sm">Dashboard</a>
+  </div>
+</nav>
+<main class="container-xxl py-4">
   <h1 class="mb-3">🔍 Scan Details for Session <code>#{{ session_id }}</code></h1>
   <div class="d-flex justify-content-between align-items-center mb-4">
     <a href="{{ url_for('core.index') }}" class="btn btn-secondary">← Back to All Scans</a>
@@ -238,7 +249,7 @@
 </tbody>
     </table>
   </div>
-</div>
+</main>
 
 <script>
   (() => {
