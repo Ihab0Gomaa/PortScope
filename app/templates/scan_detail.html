@@ -180,7 +180,7 @@
   {% set ip = row[0] %}
   {% set score = row[15] %}
   {% set reasons = risk_reasons_by_host.get(ip, []) %}
-  {% set mac_clean = row[10]|upper|replace(":", "")|replace("-", "")|replace(" ", "") %}
+  {% set mac_clean = (row[10] or '')|upper|replace(":", "")|replace("-", "")|replace(" ", "") %}
   {% set tag = tags.get((ip, mac_clean), {}) %}
   {% set status = trusted_status.get((ip, mac_clean)) %}
   {% set status_icon = {
