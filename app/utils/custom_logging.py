@@ -4,7 +4,7 @@ import os
 import sys
 import logging
 
-from app.config import EXPORT_LOG_FILE, LOG_DIR, LOG_FILE, STDERR_LOG_FILE
+from app.config import LOG_DIR, LOG_FILE, STDERR_LOG_FILE
 
 # ----------------------------------------
 # Setup Paths for Logging Directory & Files
@@ -48,32 +48,7 @@ dashboard_err_handler.setLevel(logging.WARNING)
 dashboard_err_handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s: %(message)s"))
 logging.getLogger().addHandler(dashboard_err_handler)
 
-# -------------------------------
-# Export-specific Logger Setup
-# -------------------------------
-
-export_logger = logging.getLogger("export_logger")
-export_logger.setLevel(logging.DEBUG)
-
-fh = logging.FileHandler(EXPORT_LOG_FILE)
-fh.setFormatter(logging.Formatter("%(asctime)s - %(levelname)s - %(message)s"))
-
-# Remove existing file handlers to avoid duplication
-for handler in export_logger.handlers[:]:
-    if isinstance(handler, logging.FileHandler):
-        export_logger.removeHandler(handler)
-
-export_logger.addHandler(fh)
-
-# Prevent logs from being duplicated to root logger
-export_logger.propagate = False
-
 # --------------------------------
 # Suppress Noisy Third-Party Logs
 # --------------------------------
 
-logging.getLogger("weasyprint").setLevel(logging.WARNING)
-logging.getLogger("fontTools").setLevel(logging.WARNING)
-logging.getLogger("fontTools.subset").setLevel(logging.WARNING)
-logging.getLogger("fontTools.ttLib").setLevel(logging.WARNING)
-logging.getLogger("PIL.PngImagePlugin").setLevel(logging.WARNING)
