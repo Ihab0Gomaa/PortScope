@@ -1,19 +1,17 @@
 # app/routes/scans.py
 # ---------------------
-#  View, tag, export, and analyze individual scan sessions
+#  View and tag imported scan sessions
 # ---------------------
 
 from flask import Blueprint, render_template, request, redirect, flash, url_for, jsonify
 from app.utils.db_utils import (
-    get_scan_details, get_scan_summary, compute_diff, get_tags, set_tag,
+    get_scan_details, get_scan_summary, get_tags, set_tag,
     normalize_mac
 )
-from app.utils.risk_utils import compute_host_risk_and_reasons
 from app.config import DB_PATH
 from app.utils.tag_suggestions import suggest_tags
 import sqlite3
 import os
-import logging
 
 bp = Blueprint("scans", __name__)
 
