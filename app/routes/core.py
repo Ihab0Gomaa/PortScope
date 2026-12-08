@@ -163,7 +163,7 @@ def upload_xml():
         flash("This XML file has already been imported.", "info")
         return redirect(url_for("core.index"))
 
-    timestamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    timestamp = datetime.now().strftime("%Y%m%dT%H%M%S")
     stem = os.path.splitext(safe_name)[0] or "nmap_scan"
     saved_name = f"{stem}_{timestamp}_{uuid4().hex[:10]}.xml"
 
