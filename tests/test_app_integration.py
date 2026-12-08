@@ -1,0 +1,67 @@
+"""End-to-end smoke test for startup and XML import over local HTTP."""
+
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+
+class ApplicationHttpIntegrationTests(unittest.TestCase):
+    def test_app_starts_outside_project_directory_and_imports_xml_over_http(self):
+        project_root = Path(__file__).resolve().parents[1]
+        smoke_runner = project_root / "tests" / "support" / "app_smoke_runner.py"
+        fixture = project_root / "tests" / "fixtures" / "sample_nmap.xml"
+
+        with tempfile.TemporaryDirectory(prefix="portscope-smoke-") as temporary_root:
+            temp_root = Path(temporary_root)
+            working_directory = temp_root / "different-working-directory"
+            database_path = temp_root / "isolated" / "portscope-smoke.db"
+            upload_folder = temp_root / "uploads"
+            log_folder = temp_root / "logs"
+            working_directory.mkdir()
+            database_path.parent.mkdir()
+
+            environment = os.environ.copy()
+            environment.update(
+                {
+                    "SECRET_KEY": "portscope-integration-test-only-secret",
+                    "PORTSCOPE_DATABASE_PATH": str(database_path),
+                    "PORTSCOPE_UPLOAD_FOLDER": str(upload_folder),
+                    "PORTSCOPE_LOG_DIR": str(log_folder),
+                    "PORTSCOPE_LIVE_SCANNING": "false",
+                    "PORTSCOPE_AUTHORIZED_CIDRS": "",
+                    "FLASK_DEBUG": "0",
+                    "PYTHONPATH": str(project_root)
+                    + os.pathsep
+                    + environment.get("PYTHONPATH", ""),
+                }
+            )
+
+            result = subprocess.run(
+                [sys.executable, str(smoke_runner), str(fixture)],
+                cwd=working_directory,
+                env=environment,
+                capture_output=True,
+                text=True,
+                timeout=90,
+                check=False,
+            )
+
+            self.assertEqual(
+                0,
+                result.returncode,
+                msg=(
+                    "PortScope HTTP integration smoke test failed.\n"
+                    f"STDOUT:\n{result.stdout}\nSTDERR:\n{result.stderr}"
+                ),
+            )
+            self.assertIn("PORTSCOPE_SMOKE_OK", result.stdout)
+            self.assertTrue(database_path.is_file())
+            self.assertTrue(upload_folder.is_dir())
+            self.assertFalse((working_directory / "nmap_results.db").exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

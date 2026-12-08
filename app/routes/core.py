@@ -6,6 +6,7 @@
 from flask import Blueprint, render_template, request, redirect, flash, session, url_for
 from werkzeug.utils import secure_filename
 from app.utils.db_utils import get_scan_summaries, delete_orphaned_results
+from app.config import DB_PATH, UPLOAD_FOLDER
 from app.utils.scanner_presets import SCAN_CATEGORIES
 from app.utils.scan_scope import live_scanning_enabled
 import sys
@@ -44,7 +45,7 @@ def delete_scan(session_id):
     """
     Delete a scan session and store it in session for undo capability.
     """
-    conn = sqlite3.connect("nmap_results.db")
+    conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
 
     #  Save session and results before deletion
@@ -80,7 +81,7 @@ def undo_delete():
         return redirect(url_for("core.index"))
 
     try:
-        conn = sqlite3.connect("nmap_results.db")
+        conn = sqlite3.connect(DB_PATH)
         cursor = conn.cursor()
 
         #  Re-insert session info
@@ -167,7 +168,7 @@ def upload_xml():
     saved_name = f"{os.path.splitext(safe_name)[0]}_{timestamp}.xml"
 
     base_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
-    upload_dir = os.path.join(base_dir, "scans", "imports")
+    upload_dir = UPLOAD_FOLDER
     os.makedirs(upload_dir, exist_ok=True)
 
     save_path = os.path.join(upload_dir, saved_name)
@@ -207,8 +208,7 @@ def upload_xml():
         return redirect(url_for("core.index"))
 
     #  Track upload in uploads table
-    db_path = os.path.join(base_dir, "nmap_results.db")
-    conn = sqlite3.connect(db_path)
+    conn = sqlite3.connect(DB_PATH)
     cur = conn.cursor()
     cur.execute(
         "INSERT INTO uploads (filename, upload_time, session_id) VALUES (?, ?, ?)",

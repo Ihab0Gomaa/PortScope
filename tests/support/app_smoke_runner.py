@@ -1,0 +1,193 @@
+"""Run a local-only HTTP smoke test against the real Flask development server."""
+
+import http.client
+import json
+import os
+from pathlib import Path
+import socket
+import sqlite3
+import subprocess
+import sys
+import time
+from urllib.error import URLError
+from urllib.request import urlopen
+
+
+def require(condition, message):
+    if not condition:
+        raise RuntimeError(message)
+
+
+def main():
+    if len(sys.argv) != 2:
+        raise SystemExit("Usage: app_smoke_runner.py <sample-nmap.xml>")
+
+    project_root = Path(__file__).resolve().parents[2]
+    fixture_path = Path(sys.argv[1]).resolve()
+    require(fixture_path.is_file(), f"XML fixture not found: {fixture_path}")
+
+    database_path = Path(os.environ["PORTSCOPE_DATABASE_PATH"])
+    upload_folder = Path(os.environ["PORTSCOPE_UPLOAD_FOLDER"])
+    log_folder = Path(os.environ["PORTSCOPE_LOG_DIR"])
+
+    # Bind only to loopback and use an available ephemeral port.
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+
+    server_environment = os.environ.copy()
+    server_environment["PORTSCOPE_PORT"] = str(port)
+    server = subprocess.Popen(
+        [sys.executable, str(project_root / "run.py")],
+        cwd=Path.cwd(),
+        env=server_environment,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+
+    base_url = f"http://127.0.0.1:{port}"
+    try:
+        deadline = time.monotonic() + 20
+        last_error = None
+        while time.monotonic() < deadline:
+            if server.poll() is not None:
+                stdout, stderr = server.communicate()
+                raise RuntimeError(
+                    "PortScope exited before becoming ready.\n"
+                    f"STDOUT:\n{stdout}\nSTDERR:\n{stderr}"
+                )
+            try:
+                with urlopen(base_url + "/", timeout=2) as response:
+                    homepage_status = response.status
+                    homepage = response.read().decode("utf-8", errors="replace")
+                break
+            except (URLError, TimeoutError, OSError) as exc:
+                last_error = exc
+                time.sleep(0.2)
+        else:
+            raise RuntimeError(f"PortScope did not start within 20 seconds: {last_error}")
+
+        require(homepage_status == 200, f"Homepage returned HTTP {homepage_status}")
+        require("Import Scan (XML)" in homepage, "XML import form was not rendered")
+        require(
+            "Live scanning is disabled by default." in homepage,
+            "Live scanning is not shown as disabled in the default configuration",
+        )
+
+        connection = http.client.HTTPConnection("127.0.0.1", port, timeout=15)
+
+        # Direct scanning must stay blocked in the default environment.
+        connection.request(
+            "POST",
+            "/run_scan",
+            body="category=Inventory+Management&target=192.168.56.10&authorized=yes",
+            headers={"Content-Type": "application/x-www-form-urlencoded"},
+        )
+        disabled_response = connection.getresponse()
+        disabled_status = disabled_response.status
+        disabled_response.read()
+        require(disabled_status == 403, f"Disabled live-scan route returned HTTP {disabled_status}")
+
+        # Upload a synthetic XML fixture as a normal browser multipart request.
+        boundary = "----PortScopeIntegrationBoundary"
+        xml_content = fixture_path.read_bytes()
+        prefix = (
+            f"--{boundary}\r\n"
+            'Content-Disposition: form-data; name="xmlfile"; filename="scan_integration.xml"\r\n'
+            "Content-Type: application/xml\r\n\r\n"
+        ).encode("utf-8")
+        suffix = f"\r\n--{boundary}--\r\n".encode("utf-8")
+        body = prefix + xml_content + suffix
+
+        connection.request(
+            "POST",
+            "/upload",
+            body=body,
+            headers={
+                "Content-Type": f"multipart/form-data; boundary={boundary}",
+                "Content-Length": str(len(body)),
+            },
+        )
+        upload_response = connection.getresponse()
+        upload_status = upload_response.status
+        redirect_location = upload_response.getheader("Location")
+        upload_response.read()
+        require(upload_status == 302, f"XML upload returned HTTP {upload_status}")
+        require(
+            redirect_location and redirect_location.startswith("/scan/"),
+            f"Unexpected upload redirect: {redirect_location}",
+        )
+
+        connection.request("GET", redirect_location)
+        detail_response = connection.getresponse()
+        detail_status = detail_response.status
+        detail_html = detail_response.read().decode("utf-8", errors="replace")
+        require(detail_status == 200, f"Imported scan detail page returned HTTP {detail_status}")
+        require("192.0.2.10" in detail_html, "Imported host was not rendered on the detail page")
+        require("OpenSSH" in detail_html, "Imported service metadata was not rendered")
+        connection.close()
+
+        require(database_path.is_file(), "Configured database file was not created")
+        require(upload_folder.is_dir(), "Configured upload folder was not created")
+        require(log_folder.is_dir(), "Configured application log folder was not created")
+
+        with sqlite3.connect(database_path) as database:
+            sessions = database.execute(
+                "SELECT id, scan_type, xml_path FROM scan_sessions"
+            ).fetchall()
+            result_count = database.execute(
+                "SELECT COUNT(*) FROM scan_results"
+            ).fetchone()[0]
+            upload_count = database.execute(
+                "SELECT COUNT(*) FROM uploads"
+            ).fetchone()[0]
+            tag_count = database.execute(
+                "SELECT COUNT(*) FROM tags"
+            ).fetchone()[0]
+
+        require(len(sessions) == 1, f"Expected one imported scan session, found {len(sessions)}")
+        session_id, scan_type, xml_path = sessions[0]
+        require(scan_type == "integration", f"Unexpected scan type: {scan_type}")
+        require(result_count == 2, f"Expected two imported host rows, found {result_count}")
+        require(upload_count == 1, f"Expected one upload record, found {upload_count}")
+        require(tag_count >= 1, "Parser did not create any suggested tags")
+        require(Path(xml_path).is_file(), "Database XML path does not exist")
+        require(
+            Path(xml_path).parent.resolve() == upload_folder.resolve(),
+            "Uploaded XML was not saved in the configured upload folder",
+        )
+        require(
+            not (Path.cwd() / "nmap_results.db").exists(),
+            "A second database was created in the server working directory",
+        )
+
+        print(
+            "PORTSCOPE_SMOKE_OK "
+            + json.dumps(
+                {
+                    "homepage_http": homepage_status,
+                    "live_scan_disabled_http": disabled_status,
+                    "upload_http": upload_status,
+                    "detail_http": detail_status,
+                    "session_id": session_id,
+                    "scan_type": scan_type,
+                    "imported_result_rows": result_count,
+                    "upload_records": upload_count,
+                    "tags": tag_count,
+                    "database_path": str(database_path),
+                },
+                sort_keys=True,
+            )
+        )
+    finally:
+        server.terminate()
+        try:
+            server.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            server.kill()
+            server.wait(timeout=5)
+
+
+if __name__ == "__main__":
+    main()
