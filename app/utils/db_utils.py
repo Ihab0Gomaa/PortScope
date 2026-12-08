@@ -36,6 +36,59 @@ def get_scan_summaries(scan_type=None, timestamp=None):
     conn.close()
     return results
 
+def get_dashboard_summary(session_ids):
+    """Return aggregate counts for the sessions currently visible on the dashboard."""
+    selected_ids = sorted({int(session_id) for session_id in session_ids})
+    summary = {"sessions": len(selected_ids), "host_records": 0, "open_ports": 0}
+    if not selected_ids:
+        return summary
+
+    placeholders = ",".join("?" for _ in selected_ids)
+    conn = sqlite3.connect(DB_PATH)
+    try:
+        cursor = conn.cursor()
+        cursor.execute(
+            f"""
+            SELECT COUNT(*)
+            FROM (
+                SELECT session_id, ip
+                FROM scan_results
+                WHERE session_id IN ({placeholders})
+                  AND ip IS NOT NULL AND TRIM(ip) <> ''
+                GROUP BY session_id, ip
+            )
+            """,
+            selected_ids,
+        )
+        summary["host_records"] = cursor.fetchone()[0]
+
+        cursor.execute(
+            f"""
+            SELECT COUNT(*)
+            FROM scan_results
+            WHERE session_id IN ({placeholders}) AND port IS NOT NULL
+            """,
+            selected_ids,
+        )
+        summary["port_records"] = cursor.fetchone()[0]
+
+        cursor.execute(
+            f"""
+            SELECT COUNT(*)
+            FROM scan_results
+            WHERE session_id IN ({placeholders})
+              AND LOWER(TRIM(COALESCE(state, ''))) = 'open'
+              AND port IS NOT NULL
+            """,
+            selected_ids,
+        )
+        summary["open_ports"] = cursor.fetchone()[0]
+    finally:
+        conn.close()
+
+    return summary
+
+
 # 📋 SCAN RESULT DETAILS
 # ---------------------
 
@@ -98,20 +151,31 @@ def get_scan_summary(session_id):
     cursor.execute("SELECT COUNT(*) FROM scan_results WHERE session_id = ? AND state = 'open'", (session_id,))
     open_ports = cursor.fetchone()[0]
 
-    cursor.execute("SELECT COUNT(DISTINCT service) FROM scan_results WHERE session_id = ?", (session_id,))
+    cursor.execute(
+        """
+        SELECT COUNT(DISTINCT LOWER(TRIM(service)))
+        FROM scan_results
+        WHERE session_id = ?
+          AND TRIM(COALESCE(service, '')) <> ''
+          AND LOWER(TRIM(service)) <> 'all ports filtered or closed'
+        """,
+        (session_id,),
+    )
     unique_services = cursor.fetchone()[0]
 
     cursor.execute("""
         SELECT port, COUNT(*) FROM scan_results
-        WHERE session_id = ?
+        WHERE session_id = ? AND port IS NOT NULL
         GROUP BY port ORDER BY COUNT(*) DESC LIMIT 10
     """, (session_id,))
     top_ports = cursor.fetchall()
 
     cursor.execute("""
-        SELECT service, COUNT(*) FROM scan_results
+        SELECT LOWER(TRIM(service)), COUNT(*) FROM scan_results
         WHERE session_id = ?
-        GROUP BY service ORDER BY COUNT(*) DESC LIMIT 10
+          AND TRIM(COALESCE(service, '')) <> ''
+          AND LOWER(TRIM(service)) <> 'all ports filtered or closed'
+        GROUP BY LOWER(TRIM(service)) ORDER BY COUNT(*) DESC LIMIT 10
     """, (session_id,))
     top_services = cursor.fetchall()
 
