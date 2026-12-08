@@ -18,7 +18,7 @@
       <label for="old_id" class="form-label">Earlier scan</label>
       <select id="old_id" name="old_id" class="form-select" required>
         {% for scan in scans %}
-        <option value="{{ scan[0] }}">{{ scan[1] }} — {{ scan[2] }} (#{{ scan[0] }})</option>
+        <option value="{{ scan[0] }}" {% if loop.index == 2 %}selected{% endif %}>{{ scan[1] }} — {{ scan[2] }} (#{{ scan[0] }})</option>
         {% endfor %}
       </select>
     </div>
@@ -26,7 +26,7 @@
       <label for="new_id" class="form-label">Later scan</label>
       <select id="new_id" name="new_id" class="form-select" required>
         {% for scan in scans %}
-        <option value="{{ scan[0] }}" {% if loop.index == 2 %}selected{% endif %}>
+        <option value="{{ scan[0] }}" {% if loop.index == 1 %}selected{% endif %}>
           {{ scan[1] }} — {{ scan[2] }} (#{{ scan[0] }})
         </option>
         {% endfor %}
@@ -55,27 +55,6 @@
 </div>
 {% endif %}
 
-<script>
-  document.addEventListener("DOMContentLoaded", function () {
-    const oldSelect = document.getElementById("old_id");
-    const newSelect = document.getElementById("new_id");
-    if (!oldSelect || !newSelect) return;
 
-    function disableDuplicateOptions() {
-      const selectedOld = oldSelect.value;
-      const selectedNew = newSelect.value;
-      Array.from(newSelect.options).forEach(option => {
-        option.disabled = option.value === selectedOld;
-      });
-      Array.from(oldSelect.options).forEach(option => {
-        option.disabled = option.value === selectedNew;
-      });
-    }
-
-    oldSelect.addEventListener("change", disableDuplicateOptions);
-    newSelect.addEventListener("change", disableDuplicateOptions);
-    disableDuplicateOptions();
-  });
-</script>
 {% endblock %}
 
