@@ -140,7 +140,7 @@ DOCKER WITHOUT COMPOSE
   -v /etc/resolv.conf:/etc/resolv.conf:ro \
   -e PYTHONDONTWRITEBYTECODE=1 \
   -e PYTHONUNBUFFERED=1 \
-  -e SECRET_KEY=replace-this-key \
+  -e SECRET_KEY="$(python3 -c 'import secrets; print(secrets.token_hex(32))')" \
   nmap-dashboard
 
 3. sudo docker stop nmap-app
