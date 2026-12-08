@@ -1,145 +1,62 @@
-## 📽️ Live Demo
-![Dashboard Demo](assets/dashboard.gif)
+# PortScope
 
+PortScope is a small Flask application for reviewing Nmap scan results imported from XML files. It stores scan sessions in SQLite and provides a dashboard for inspecting hosts, ports, services, comparing two scan sessions, and adding basic device or service tags.
 
-👉 Want to know what I learned? Check out [LESSONS.md](./LESSONS.md)
+## Main functions
 
-⚠️ Security Warning
-This tool is for **private use on trusted networks** only.
-Do **not** expose the container to the public internet or run on unknown devices.
+- Import an Nmap XML file and save its results as a scan session.
+- Review host, port, service, operating-system, and basic heuristic risk information.
+- Compare two imported sessions to identify added, removed, or changed hosts and ports.
+- Add or update simple device and service tags.
 
+PortScope reviews existing scan output. It does not run Nmap, perform live network scans, manage a separate device registry, or generate PDF reports.
 
-⚠️ This app requires Docker to be run with sudo:
-This is necessary because:
-- Nmap needs raw socket access, which requires elevated privileges.
-- Log files (`logs/nmap_dashboard.log`) are owned by root for security.
-- The app runs in Docker containers as root by design.
+## Technology
 
-If running app on docker edit app/routes/run_scan.py line 63 remove "sudo"(already done when posted)
-TARGET IS HARDCODED line 34 app/routes/run_scan.py
+- Python and Flask
+- SQLite
+- Jinja templates and Bootstrap
+- Nmap XML input
 
+## Run locally on Windows
 
-# PortScope — Network Exposure & Change Auditor
+Python 3.12 is covered by the Windows compatibility workflow.
 
-PortScope is a Flask-powered dashboard for reviewing Nmap XML scan results, understanding network exposure, tagging assets, and comparing changes between scan sessions.
+```powershell
+py -3.12 -m venv .venv
+& .\.venv\Scripts\python.exe -m pip install --upgrade pip
+& .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+Copy-Item .env.example .env
+```
 
-This repository is a customized fork of [Nmap Dashboard by Yair Martinez](https://github.com/yairemartinez/nmap_dashboard). The upstream MIT license and attribution are retained. PortScope-specific changes are documented in the project pull requests and audit notes.
-Built for personal network reconnaissance. Dockerized for portability. No external dependencies required beyond Docker.
+Generate a private secret:
 
-## Windows 11 local setup
+```powershell
+& .\.venv\Scripts\python.exe -c "import secrets; print(secrets.token_urlsafe(32))"
+```
 
-For a PowerShell-based local setup, isolated test run, and optional PDF-rendering dependencies, see [the Windows setup guide](docs/WINDOWS_SETUP.md).
+Place the generated value in the local `.env` file as `SECRET_KEY=...`. Do not commit or share the real secret.
 
-Features
-- View and manage Nmap scan results through a web UI
-- Tag devices and ports with custom labels
-- Compare scans over time and track changes
-- Export results to PDF
-- Undo deletions and recover orphaned data
-- Built-in support for custom device tracking
-- Fully containerized with Docker
+Start the application:
 
-nmap_dashboard/
-- app/ # All Flask route modules, templates, and utilities
-- archive/ # Archived scan data or backups
-- scans/ # XML (.xml) and plain text (.txt) scan outputs
-- logs/ # App logs written by logging module
-- scripts/ # Standalone backend scripts (not part of the dashboard UI)
-- nmap_results.db # SQLite database storing scan + tag data
-- Dockerfile # Docker image definition (installs Nmap + Flask app)
-- docker-compose.yml # Orchestrates container with volume/network config
-- requirements.txt # Python dependencies
-- .dockerignore # Files to ignore when building Docker image
-- .gitignore # Files to ignore from Git tracking
-- .env.example # Secret config variables (SECRET_KEY, etc.)
-- gunicorn.conf.py # Gunicorn server configuration for production
-- wsgi.py # Gunicorn entrypoint for Flask app
-- run.py # Dev-only script to launch app manually with Flask
+```powershell
+& .\.venv\Scripts\python.exe run.py
+```
 
+Open http://127.0.0.1:5050.
 
+For temporary database paths and the full verification procedure, see [Windows setup](docs/WINDOWS_SETUP.md).
 
-# Development Tips
-If you're not using Docker (for development only):
-python3 -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
-python3 run.py
+## Tests
 
-# Secrets are read from .env: YOU HAVE TO CREATE ONE
-SECRET_KEY=replace-this-key
-PYTHONDONTWRITEBYTECODE=1
-PYTHONUNBUFFERED=1
+```powershell
+& .\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
 
-# Getting Started (with Docker) Requirements
-- Docker v20+
-- Linux-based OS (needed for `--network host` support)
-- Open port 5050 (or change it in the Dockerfile)
+The automated tests use temporary SQLite databases, synthetic XML fixtures, and a local loopback HTTP server. They do not run Nmap or contact external hosts.
 
+## Project origin and scope
 
-# Docker Compose Explained
-Here’s what Docker does under the hood:
-Builds the image from Dockerfile
-Installs latest Nmap from source
-Runs the Flask app via Gunicorn
-Maps scans/, logs/, and your SQLite DB as volumes
-Uses network_mode: host for raw socket support (Nmap)
-Loads secrets from .env
+PortScope is an individual adaptation of [Nmap Dashboard by Yair Martinez](https://github.com/yairemartinez/nmap_dashboard). It began as a fork; the upstream MIT license and copyright attribution are retained. The repository's history and pull requests record the changes made to the inherited application.
 
-
-# DOCKER 
-USEFUL COMANDS FOR DOCKER
-- CHECK DOCKER STATUS sudo docker ps
-- CHECK DOCKER LOGS sudo docker compose logs -f
-
-
-DOWNLOARDING DOCKER
-- sudo apt update
-- sudo apt install docker.io -y
-- sudo apt install docker-compose -y
-
-
-DOCKER WITHOUT COMPOSE
-1. sudo docker build -t nmap-dashboard .
-
-2. sudo docker run -d \
-  --name nmap-app \
-  --network host \
-  --cap-add=NET_RAW \
-  --cap-add=NET_ADMIN \
-  -v $(pwd)/scans:/app/scans \
-  -v $(pwd)/logs:/app/logs \
-  -v $(pwd)/nmap_results.db:/app/nmap_results.db \
-  -v /etc/hosts:/etc/hosts:ro \
-  -v /etc/resolv.conf:/etc/resolv.conf:ro \
-  -e PYTHONDONTWRITEBYTECODE=1 \
-  -e PYTHONUNBUFFERED=1 \
-  -e SECRET_KEY=replace-this-key \
-  nmap-dashboard
-
-3. sudo docker stop nmap-app
-
-4. sudo docker rm nmap-app
-
-
-My Setup for Compose
-1. mkdir -p /usr/local/lib/docker/cli-plugins/
-
-2. sudo curl -SL https://github.com/docker/compose/releases/latest/download/docker-compose-linux-x86_64 \
-  -o /usr/local/lib/docker/cli-plugins/docker-compose
-
-3. sudo chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
-
-
-DOCKERFILE WITH DOCKER COMPOSE
-1. Build the Container Image
-- sudo docker compose build
-or
-- sudo docker compose up --build
-
-2. Start the Container
-- sudo docker compose up -d
-
-3. STOP THE APP
-- sudo docker compose down
-
-Made by Yair Martinez
+This project focuses on a limited academic workflow rather than a full network-management or commercial security platform. Risk values are simple heuristics for learning and review; they are not CVSS scores or a substitute for a security assessment.
