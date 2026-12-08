@@ -6,7 +6,7 @@
   <div>
     <div class="eyebrow eyebrow-muted">COMPARISON DETAIL</div>
     <h1>Port {{ port }}/{{ protocol | upper }}</h1>
-    <p>Detailed field-by-field comparison for <strong>{{ ip }}</strong>.</p>
+    <p>Detailed field-by-field comparison for <strong>{{ ip }}:{{ port }}/{{ protocol | upper }}</strong>.</p>
   </div>
   <a href="{{ url_for('compare.compare_view', old_id=old_id, new_id=new_id) }}" class="btn btn-outline-secondary">
     <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Back to comparison
