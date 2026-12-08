@@ -1,14 +1,15 @@
 import os
 from dotenv import load_dotenv
 
-# Load .env file if present
-load_dotenv()
-
 # Base directory (this file is in app/)
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 
-# Project root (nmap_dashboard/)
+# Project root (the repository root)
 PROJECT_ROOT = os.path.abspath(os.path.join(BASE_DIR, ".."))
+
+# Load the project .env file explicitly so startup works from any working directory.
+# Environment variables already supplied by the process take precedence.
+load_dotenv(dotenv_path=os.path.join(PROJECT_ROOT, ".env"))
 
 # Database path (used by db_utils and app)
 DB_PATH = os.path.join(PROJECT_ROOT, "nmap_results.db")
