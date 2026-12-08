@@ -38,7 +38,8 @@ class ScanComparisonTests(unittest.TestCase):
             )
             self.new_id = cursor.lastrowid
 
-        app = Flask(__name__)
+        template_folder = Path(__file__).resolve().parents[1] / "app" / "templates"
+        app = Flask(__name__, template_folder=str(template_folder))
         app.config["SECRET_KEY"] = "portscope-test-only-secret"
         app.register_blueprint(compare_routes.bp)
         self.client = app.test_client()
