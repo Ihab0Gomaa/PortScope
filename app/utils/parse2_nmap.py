@@ -12,6 +12,7 @@ import xml.etree.ElementTree as ET
 from datetime import datetime
 
 # Project-specific utility imports
+from app.config import DB_PATH
 from app.utils.db_utils import init_db, set_tag
 from app.utils.risk_utils import compute_row_risk_score
 from app.utils.tag_suggestions import suggest_tags
@@ -36,10 +37,12 @@ if not logger.handlers:
     logger.addHandler(file_handler)
 
 # ----------------------------------------
-# DB path setup (fallback)
+# Project path setup
 # ----------------------------------------
 
-DB_PATH = "nmap_results.db"
+# Use the same configured absolute database path as the rest of the application.
+# This prevents the parser from silently creating a second database when its
+# process is started from a working directory other than the project root.
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "../..")))
 
 # ----------------------------------------
