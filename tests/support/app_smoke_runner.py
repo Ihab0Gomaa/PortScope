@@ -87,10 +87,8 @@ def main():
         require(homepage_status == 200, f"Homepage returned HTTP {homepage_status}")
         require("PortScope" in homepage, "PortScope branding was not rendered")
         require("Import Scan (XML)" in homepage, "XML import form was not rendered")
-        require(
-            "Live scanning is disabled by default." in homepage,
-            "Live scanning is not shown as disabled in the default configuration",
-        )
+        require("My network" not in homepage, "Removed network registry is still linked")
+        require("Live scanning" not in homepage, "Live scan controls are still shown")
 
         id_collector = HtmlIdCollector()
         id_collector.feed(homepage)
@@ -107,17 +105,19 @@ def main():
 
         connection = http.client.HTTPConnection("127.0.0.1", port, timeout=15)
 
-        # Direct scanning must stay blocked in the default environment.
-        connection.request(
-            "POST",
-            "/run_scan",
-            body="category=Inventory+Management&target=192.168.56.10&authorized=yes",
-            headers={"Content-Type": "application/x-www-form-urlencoded"},
-        )
-        disabled_response = connection.getresponse()
-        disabled_status = disabled_response.status
-        disabled_response.read()
-        require(disabled_status == 403, f"Disabled live-scan route returned HTTP {disabled_status}")
+        # These routes are outside the reduced project scope and should not exist.
+        for method, path in (
+            ("POST", "/run_scan"),
+            ("GET", "/scan_progress/example.txt"),
+            ("GET", "/my_network"),
+            ("GET", "/undo_preview"),
+            ("GET", "/export/1.pdf"),
+        ):
+            connection.request(method, path)
+            removed_response = connection.getresponse()
+            removed_status = removed_response.status
+            removed_response.read()
+            require(removed_status == 404, f"Removed route {path} returned HTTP {removed_status}")
 
         # Upload a synthetic XML fixture as a normal browser multipart request.
         boundary = "----PortScopeIntegrationBoundary"
@@ -202,7 +202,7 @@ def main():
                     "stylesheet_http": css_status,
                     "stylesheet_content_type": css_content_type,
                     "duplicate_html_ids": len(duplicate_ids),
-                    "live_scan_disabled_http": disabled_status,
+                    "excluded_routes_http": 404,
                     "upload_http": upload_status,
                     "detail_http": detail_status,
                     "session_id": session_id,
