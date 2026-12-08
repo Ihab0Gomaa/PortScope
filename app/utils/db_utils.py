@@ -201,126 +201,188 @@ def delete_orphaned_results():
 # 🏷️ Tagging Functions
 # ------------------------
 
+def normalize_mac(mac):
+    """Normalize common MAC separators and casing for identity comparisons."""
+    return (
+        str(mac or "")
+        .strip()
+        .upper()
+        .replace(":", "")
+        .replace("-", "")
+        .replace(" ", "")
+    )
+
+
 def get_tags(ip, mac=None, session_id=None):
     """
-       Retrieve global and suggested tags for a device based on IP/MAC/session.
-    - Looks up from global_tags and session-specific tags table.
-    - Fallbacks:
-        - Uses MAC from scan_results if not provided.
-        - Falls back to IP-only match if MAC/IP combo is missing.
-    Returns: dict with 'global' and 'suggested' tags for 'device' and 'service'.
+    Retrieve global device tags and tags belonging to one scan session.
+
+    Global tags are matched by the exact (IP, normalized MAC) identity.
+    If a MAC is unavailable, only an IP-only global record (empty MAC) matches.
+    Session tags are always scoped by session_id and IP.
     """
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
 
-    row = None
+    try:
+        if not mac and session_id is not None:
+            cursor.execute(
+                """
+                SELECT DISTINCT COALESCE(mac_addr, '')
+                FROM scan_results
+                WHERE session_id = ? AND ip = ?
+                """,
+                (session_id, ip),
+            )
+            session_macs = [row[0] or "" for row in cursor.fetchall()]
+            # Never guess which device an IP belongs to when a session contains
+            # more than one distinct MAC for that address.
+            if len(session_macs) == 1:
+                mac = session_macs[0]
+            elif len(session_macs) > 1:
+                mac = ""
 
-    # Fallback: Look up MAC if not provided
-    if not mac and session_id:
-        cursor.execute("""
-            SELECT mac_addr FROM scan_results
-            WHERE session_id = ? AND ip = ? AND mac_addr IS NOT NULL AND mac_addr != ''
-            ORDER BY id DESC LIMIT 1
-        """, (session_id, ip))
-        mac_row = cursor.fetchone()
-        mac = mac_row[0] if mac_row else ""
-
-    # Try to match IP and MAC combo
-    if ip and mac:
-        cursor.execute("""
-            SELECT device_tag, service_tag FROM global_tags
-            WHERE ip = ? AND mac_addr = ?
-        """, (ip, mac))
-        row = cursor.fetchone()
-
-    # Fallback to IP-only lookup
-    if not row:
-        cursor.execute("""
-            SELECT device_tag, service_tag FROM global_tags
+        normalized_mac = normalize_mac(mac)
+        cursor.execute(
+            """
+            SELECT device_tag, service_tag
+            FROM global_tags
             WHERE ip = ?
-        """, (ip,))
-        row = cursor.fetchone()
+              AND UPPER(REPLACE(REPLACE(REPLACE(
+                    TRIM(COALESCE(mac_addr, '')), ':', ''
+                  ), '-', ''), ' ', '')) = ?
+            LIMIT 1
+            """,
+            (ip, normalized_mac),
+        )
+        global_row = cursor.fetchone()
+        global_device, global_service = (
+            global_row if global_row else ("", "")
+        )
 
-    global_device, global_service = row if row else ("", "")
+        session_tags = {}
+        if session_id is not None:
+            cursor.execute(
+                """
+                SELECT tag_type, tag_value
+                FROM tags
+                WHERE session_id = ? AND ip = ?
+                """,
+                (session_id, ip),
+            )
+            session_tags = {
+                tag_type: tag_value or ""
+                for tag_type, tag_value in cursor.fetchall()
+            }
 
-    # Look up scan-specific suggested tags (from `tags` table)
-    cursor.execute("""
-        SELECT tag_value FROM tags WHERE ip = ? AND tag_type = 'device'
-    """, (ip,))
-    suggested_device = cursor.fetchone()
-    suggested_device = suggested_device[0] if suggested_device else ""
-
-    cursor.execute("""
-        SELECT tag_value FROM tags WHERE ip = ? AND tag_type = 'service'
-    """, (ip,))
-    suggested_service = cursor.fetchone()
-    suggested_service = suggested_service[0] if suggested_service else ""
-
-    conn.close()
-
-    return {
-        "global": {
-            "device": global_device,
-            "service": global_service
-        },
-        "suggested": {
-            "device": suggested_device,
-            "service": suggested_service
+        return {
+            "global": {
+                "device": global_device or "",
+                "service": global_service or "",
+            },
+            "suggested": {
+                "device": session_tags.get("device", ""),
+                "service": session_tags.get("service", ""),
+            },
         }
-    }
+    finally:
+        conn.close()
 
 
 def set_tag(session_id, ip, mac, tag_type, tag_value, cursor=None):
     """
-       Insert or update tags for a device.
-    - Handles both per-scan `tags` and persistent `global_tags`.
-    - Normalizes MAC to empty string if None.
-    - Can be used standalone or inside larger DB transaction.
+    Set or clear one tag in both the scan-local and global tag stores.
+
+    The scan-local value is keyed by (session_id, IP). The global value is
+    keyed by (IP, normalized MAC), while preserving the stored MAC formatting
+    of an existing matching record.
     """
-    should_close = False
-    if cursor is None:
-        conn = sqlite3.connect(DB_PATH)
-        cursor = conn.cursor()
-        should_close = True
-    else:
-        conn = None
+    if tag_type not in ("device", "service"):
+        raise ValueError("tag_type must be 'device' or 'service'")
 
-    # Normalize missing MAC address
-    mac = mac or ""
+    owns_connection = cursor is None
+    conn = sqlite3.connect(DB_PATH) if owns_connection else None
+    active_cursor = conn.cursor() if owns_connection else cursor
 
-    # Insert/update per-scan tag
-    cursor.execute("""
-        INSERT INTO tags (session_id, ip, tag_type, tag_value)
-        VALUES (?, ?, ?, ?)
-        ON CONFLICT(session_id, ip, tag_type)
-        DO UPDATE SET tag_value = excluded.tag_value
-    """, (session_id, ip, tag_type, tag_value))
+    mac = (mac or "").strip()
+    normalized_mac = normalize_mac(mac)
+    tag_value = (tag_value or "").strip()
 
-    # Insert or update global tags based on type
-    if tag_type == "device":
-        cursor.execute("""
-            INSERT INTO global_tags (ip, mac_addr, device_tag, service_tag)
-            VALUES (?, ?, ?, COALESCE((
-                SELECT service_tag FROM global_tags
-                WHERE ip = ? AND mac_addr = ?
-            ), ''))
-            ON CONFLICT(ip, mac_addr)
-            DO UPDATE SET device_tag = excluded.device_tag
-        """, (ip, mac, tag_value, ip, mac))
-    elif tag_type == "service":
-        cursor.execute("""
-            INSERT INTO global_tags (ip, mac_addr, device_tag, service_tag)
-            VALUES (?, ?, COALESCE((
-                SELECT device_tag FROM global_tags
-                WHERE ip = ? AND mac_addr = ?
-            ), ''), ?)
-            ON CONFLICT(ip, mac_addr)
-            DO UPDATE SET service_tag = excluded.service_tag
-        """, (ip, mac, ip, mac, tag_value))
+    try:
+        if tag_value:
+            active_cursor.execute(
+                """
+                INSERT INTO tags (session_id, ip, tag_type, tag_value)
+                VALUES (?, ?, ?, ?)
+                ON CONFLICT(session_id, ip, tag_type)
+                DO UPDATE SET tag_value = excluded.tag_value
+                """,
+                (session_id, ip, tag_type, tag_value),
+            )
+        else:
+            active_cursor.execute(
+                """
+                DELETE FROM tags
+                WHERE session_id = ? AND ip = ? AND tag_type = ?
+                """,
+                (session_id, ip, tag_type),
+            )
 
-    if should_close:
-        conn.commit()
-        conn.close()
+        active_cursor.execute(
+            """
+            SELECT mac_addr, device_tag, service_tag
+            FROM global_tags
+            WHERE ip = ?
+              AND UPPER(REPLACE(REPLACE(REPLACE(
+                    TRIM(COALESCE(mac_addr, '')), ':', ''
+                  ), '-', ''), ' ', '')) = ?
+            LIMIT 1
+            """,
+            (ip, normalized_mac),
+        )
+        existing = active_cursor.fetchone()
+
+        if existing:
+            stored_mac, current_device, current_service = existing
+            if tag_type == "device":
+                current_device = tag_value
+            else:
+                current_service = tag_value
+
+            if not current_device and not current_service:
+                active_cursor.execute(
+                    "DELETE FROM global_tags WHERE ip = ? AND mac_addr = ?",
+                    (ip, stored_mac),
+                )
+            else:
+                active_cursor.execute(
+                    """
+                    UPDATE global_tags
+                    SET device_tag = ?, service_tag = ?
+                    WHERE ip = ? AND mac_addr = ?
+                    """,
+                    (current_device or "", current_service or "", ip, stored_mac),
+                )
+        elif tag_value:
+            device_tag = tag_value if tag_type == "device" else ""
+            service_tag = tag_value if tag_type == "service" else ""
+            active_cursor.execute(
+                """
+                INSERT INTO global_tags (ip, mac_addr, device_tag, service_tag)
+                VALUES (?, ?, ?, ?)
+                """,
+                (ip, mac, device_tag, service_tag),
+            )
+
+        if owns_connection:
+            conn.commit()
+    except Exception:
+        if owns_connection:
+            conn.rollback()
+        raise
+    finally:
+        if owns_connection:
+            conn.close()
 
 
 # ------------------------
