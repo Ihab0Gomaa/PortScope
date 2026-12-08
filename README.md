@@ -22,32 +22,26 @@ PortScope reviews existing scan output. It does not run Nmap, perform live netwo
 
 ## Run locally on Windows
 
-Python 3.12 is covered by the Windows compatibility workflow.
+Python 3.12 is covered by the Windows compatibility workflow. From PowerShell in the repository folder, create the environment and install the dependencies:
 
 ```powershell
-py -3.12 -m venv .venv
+python --version
+python -m venv .venv
 & .\.venv\Scripts\python.exe -m pip install --upgrade pip
 & .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-Copy-Item .env.example .env
 ```
 
-Generate a private secret:
+For normal use, double-click **Start-PortScope.bat**. It starts the local application, opens the dashboard in your browser, and keeps the database, uploaded XML files, logs, and generated secret in:
+
+`%LOCALAPPDATA%\PortScope`
+
+The launcher binds only to `127.0.0.1`. Stop it with Ctrl+C in its console window. The app can also be started from PowerShell with:
 
 ```powershell
-& .\.venv\Scripts\python.exe -c "import secrets; print(secrets.token_urlsafe(32))"
+& .\.venv\Scripts\python.exe run_local.py
 ```
 
-Place the generated value in the local `.env` file as `SECRET_KEY=...`. Do not commit or share the real secret.
-
-Start the application:
-
-```powershell
-& .\.venv\Scripts\python.exe run.py
-```
-
-Open http://127.0.0.1:5050.
-
-For temporary database paths and the full verification procedure, see [Windows setup](docs/WINDOWS_SETUP.md).
+For isolated temporary paths and the full verification procedure, see [Windows setup](docs/WINDOWS_SETUP.md).
 
 ## Tests
 
