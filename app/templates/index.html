@@ -5,9 +5,9 @@
 {% block content %}
 <section class="dashboard-hero mb-4">
     <div class="dashboard-hero-copy">
-        <div class="eyebrow"><span class="eyebrow-dot"></span> NETWORK VISIBILITY</div>
-        <h1>Network overview</h1>
-        <p>Review imported scan data, inspect exposed services, and track changes across scan sessions.</p>
+        <div class="eyebrow"><span class="eyebrow-dot"></span> NMAP SCAN REVIEW</div>
+        <h1>Scan overview</h1>
+        <p>Import Nmap XML files, review their results, and compare scan sessions.</p>
     </div>
     <div class="dashboard-hero-actions">
         <a href="{{ url_for('compare.compare_form') }}" class="btn btn-light">
@@ -100,7 +100,7 @@
         <div>
             <div class="eyebrow eyebrow-muted">YOUR SCAN HISTORY</div>
             <h2>Scan sessions</h2>
-            <p>Open a session to inspect hosts, ports, service details, and risk indicators.</p>
+            <p>Open a session to review its hosts, ports, services, and basic risk scores.</p>
         </div>
         <span class="history-count">{{ scans|length }} shown</span>
     </div>
