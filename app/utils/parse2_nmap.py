@@ -175,7 +175,11 @@ def parse_and_insert(xml_path, log_path=None):
     parts = filename_stem.split("_")
     scan_type = (
         parts[1]
-        if len(parts) >= 3 and parts[0].lower() == "scan"
+        if (
+            len(parts) >= 3
+            and parts[0].lower() == "scan"
+            and not re.fullmatch(r"\\d{8}(?:T|-)\\d{6}", parts[1])
+        )
         else "custom"
     )
 
