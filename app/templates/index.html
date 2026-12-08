@@ -20,22 +20,22 @@
     <article class="metric-card">
         <div class="metric-icon metric-icon-blue"><i class="bi bi-collection" aria-hidden="true"></i></div>
         <div>
-            <span class="metric-label">Scans in view</span>
-            <strong class="metric-value">{{ scans|length }}</strong>
+            <span class="metric-label">Scan sessions</span>
+            <strong class="metric-value">{{ summary.sessions }}</strong>
         </div>
     </article>
     <article class="metric-card">
         <div class="metric-icon metric-icon-green"><i class="bi bi-file-earmark-code" aria-hidden="true"></i></div>
         <div>
-            <span class="metric-label">Import format</span>
-            <strong class="metric-value metric-value-text">Nmap XML</strong>
+            <span class="metric-label">Host records</span>
+            <strong class="metric-value metric-value-text">{{ summary.host_records }}</strong>
         </div>
     </article>
     <article class="metric-card">
         <div class="metric-icon metric-icon-amber"><i class="bi bi-arrow-left-right" aria-hidden="true"></i></div>
         <div>
-            <span class="metric-label">Main function</span>
-            <strong class="metric-value metric-value-text">Scan comparison</strong>
+            <span class="metric-label">Open ports</span>
+            <strong class="metric-value metric-value-text">{{ summary.open_ports }}</strong>
         </div>
     </article>
 </section>
