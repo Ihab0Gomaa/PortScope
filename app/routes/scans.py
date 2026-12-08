@@ -157,9 +157,16 @@ def scan_detail(session_id):
     service_counts = {}
     for row in details:
         port = row[2]
-        service = row[4]
-        port_counts[port] = port_counts.get(port, 0) + 1
-        service_counts[service] = service_counts.get(service, 0) + 1
+        service = (row[4] or "").strip()
+
+        # Host-only fallback rows have no port and their descriptive label is
+        # not a discovered service. Keep them in the results table, but never
+        # count them in the port/service charts.
+        if port is not None:
+            port_counts[port] = port_counts.get(port, 0) + 1
+
+        if service and service.lower() != "all ports filtered or closed":
+            service_counts[service.lower()] = service_counts.get(service.lower(), 0) + 1
 
     return render_template(
         "scan_detail.html",
