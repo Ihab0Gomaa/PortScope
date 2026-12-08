@@ -184,6 +184,19 @@ def main():
         require("Rows Shown" in detail_html, "Visible result count was not rendered")
         require("Not scored" in detail_html, "Non-open port rows were not marked as not scored")
         require("/static/css/portscope.css" in detail_html, "Scan detail page did not load PortScope styles")
+        require('aria-current="page"' in detail_html, "Shared navigation did not mark the active section")
+        require('const serviceLabels = ["ssh"];' in detail_html, "Host-only fallback label leaked into the service chart")
+
+        connection.request("GET", "/tag_inventory")
+        tag_inventory_response = connection.getresponse()
+        tag_inventory_status = tag_inventory_response.status
+        tag_inventory_html = tag_inventory_response.read().decode("utf-8", errors="replace")
+        require(tag_inventory_status == 200, f"Tag inventory returned HTTP {tag_inventory_status}")
+        require("Saved tag entries" in tag_inventory_html, "Tag inventory did not render the saved entries section")
+        require('value="192.0.2.10"' in tag_inventory_html, "Imported IP tag was not shown in the inventory")
+        require('value="Linux Server"' in tag_inventory_html, "Suggested device tag was not saved to the inventory")
+        require('value="Remote Access"' in tag_inventory_html, "Suggested service tag was not saved to the inventory")
+        require("Add a tag entry" in tag_inventory_html, "Separate tag add form was not rendered")
 
         connection.request("GET", "/compare")
         one_scan_compare_response = connection.getresponse()
@@ -239,6 +252,7 @@ def main():
                     "excluded_routes_http": 404,
                     "upload_http": upload_status,
                     "detail_http": detail_status,
+                    "tag_inventory_http": tag_inventory_status,
                     "empty_compare_http": empty_compare_status,
                     "session_id": session_id,
                     "scan_type": scan_type,
