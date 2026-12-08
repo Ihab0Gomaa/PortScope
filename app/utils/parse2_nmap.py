@@ -13,7 +13,7 @@ from datetime import datetime
 
 # Project-specific utility imports
 from app.config import DB_PATH, LOG_DIR
-from app.utils.db_utils import init_db, set_tag
+from app.utils.db_utils import init_db, set_tag, normalize_mac
 from app.utils.risk_utils import compute_row_risk_score
 from app.utils.tag_suggestions import suggest_tags
 import logging
@@ -49,18 +49,37 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "../..")
 # Helper functions for tag retrieval
 # ----------------------------------------
 
-def get_existing_tags(cursor, ip):
-    """Fetch existing session-level tags for the given IP."""
-    cursor.execute("SELECT tag_type, tag_value FROM tags WHERE ip = ?", (ip,))
+def get_existing_tags(cursor, session_id, ip):
+    """Fetch session-local tags for this scan session and IP only."""
+    cursor.execute(
+        """
+        SELECT tag_type, tag_value
+        FROM tags
+        WHERE session_id = ? AND ip = ?
+        """,
+        (session_id, ip),
+    )
     return {row[0]: row[1] for row in cursor.fetchall()}
 
-def get_existing_global_tags(cursor, ip):
-    """Fetch existing global tags for the given IP, if any."""
-    cursor.execute("SELECT device_tag, service_tag FROM global_tags WHERE ip = ?", (ip,))
+
+def get_existing_global_tags(cursor, ip, mac=None):
+    """Fetch global tags for the exact IP and normalized MAC identity."""
+    cursor.execute(
+        """
+        SELECT device_tag, service_tag
+        FROM global_tags
+        WHERE ip = ?
+          AND UPPER(REPLACE(REPLACE(REPLACE(
+                TRIM(COALESCE(mac_addr, '')), ':', ''
+              ), '-', ''), ' ', '')) = ?
+        LIMIT 1
+        """,
+        (ip, normalize_mac(mac)),
+    )
     row = cursor.fetchone()
     return {
         "device": row[0] if row and row[0] else None,
-        "service": row[1] if row and row[1] else None
+        "service": row[1] if row and row[1] else None,
     }
 
 # ----------------------------------------
@@ -210,8 +229,8 @@ def parse_and_insert(xml_path, log_path=None):
         uptime, last_boot = extract_uptime_info(host)
 
         # Check for preexisting tags
-        session_tags = get_existing_tags(cursor, addr_ip)
-        global_tags = get_existing_global_tags(cursor, addr_ip)
+        session_tags = get_existing_tags(cursor, session_id, addr_ip)
+        global_tags = get_existing_global_tags(cursor, addr_ip, mac_addr)
         tagged = False
 
         ports_elem = host.find("ports")
