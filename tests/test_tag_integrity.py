@@ -297,5 +297,42 @@ class TagIntegrityTests(unittest.TestCase):
         self.assertEqual([("service", "Staff")], local_rows)
 
 
+    def test_get_tags_does_not_apply_ip_only_tag_when_scan_mac_is_ambiguous(self):
+        ip = "192.0.2.62"
+        self.insert_result(self.current_session_id, ip, "AA:BB:CC:DD:EE:15")
+        self.insert_result(self.current_session_id, ip, "AA:BB:CC:DD:EE:16")
+        self.insert_global_tag(ip, "", device="Ambiguous IP-only label")
+
+        tags = db_utils.get_tags(ip, session_id=self.current_session_id)
+
+        self.assertEqual("", tags["global"]["device"])
+
+    def test_tag_route_rejects_mac_not_present_in_selected_scan(self):
+        ip = "192.0.2.63"
+        scanned_mac = "AA:BB:CC:DD:EE:17"
+        unrelated_mac = "AA:BB:CC:DD:EE:18"
+        self.insert_result(self.current_session_id, ip, scanned_mac)
+        self.insert_global_tag(ip, unrelated_mac, device="Previous device label")
+
+        response = self.client.post(
+            f"/scan/{self.current_session_id}/set_tags",
+            data={
+                "ip": ip,
+                "mac": unrelated_mac,
+                "device_tag": "Attempted overwrite",
+                "service_tag": "",
+            },
+        )
+
+        self.assertEqual(302, response.status_code)
+        with closing(sqlite3.connect(self.database_path)) as conn:
+            row = conn.execute(
+                "SELECT device_tag FROM global_tags WHERE ip = ? AND mac_addr = ?",
+                (ip, unrelated_mac),
+            ).fetchone()
+
+        self.assertEqual(("Previous device label",), row)
+
+
 if __name__ == "__main__":
     unittest.main()
