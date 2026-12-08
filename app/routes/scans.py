@@ -3,22 +3,17 @@
 #  View, tag, export, and analyze individual scan sessions
 # ---------------------
 
-from flask import Blueprint, render_template, request, redirect, flash, url_for, Response, make_response, jsonify
+from flask import Blueprint, render_template, request, redirect, flash, url_for, jsonify
 from app.utils.db_utils import (
     get_scan_details, get_scan_summary, compute_diff, get_tags, set_tag,
-    get_scan_summaries, get_hosts_and_ports, normalize_mac
+    normalize_mac
 )
-from app.utils.risk_utils import compute_host_risk_and_reasons, compute_row_risk_score
+from app.utils.risk_utils import compute_host_risk_and_reasons
 from app.config import DB_PATH
 from app.utils.tag_suggestions import suggest_tags
-from app.utils.custom_logging import export_logger
 import sqlite3
-import csv
 import os
 import logging
-from logging.handlers import RotatingFileHandler
-from io import StringIO
-from datetime import datetime 
 
 bp = Blueprint("scans", __name__)
 
@@ -108,21 +103,6 @@ def scan_detail(session_id):
         reason = f"Port {port}, Service '{service}', Score: {score}"
         risk_reasons_by_host.setdefault(ip, []).append(reason)
 
-    cursor.execute("SELECT ip, mac_addr, status FROM user_network")
-    trusted_hosts_raw = cursor.fetchall()
-    trusted_status = {
-        (ip, normalize_mac(mac)): status
-        for ip, mac, status in trusted_hosts_raw
-    }
-
-    status_by_ip_mac = {}
-    for row in details:
-        ip = row[0]
-        mac_addr = normalize_mac(row[10])
-        status = trusted_status.get((ip, mac_addr))
-        if status:
-            status_by_ip_mac[(ip, mac_addr)] = status
-
     # Each device is keyed by (IP, normalized MAC), not IP alone. This prevents
     # a historical tag for a different MAC that reused an address from leaking
     # into the current scan detail page.
@@ -208,7 +188,6 @@ def scan_detail(session_id):
         service_counts=list(service_counts.values()),
         all_device_tags=sorted(all_device_tags),
         all_service_tags=sorted(all_service_tags),
-        trusted_status=status_by_ip_mac,
     )
 
 
@@ -289,81 +268,6 @@ def set_tags_route(session_id):
         flash(f"Tags updated for {ip} ({mac or 'N/A'})", "success")
     return redirect(url_for("scans.scan_detail", session_id=session_id))
 
-
-# ---------------------
-#  Export to PDF
-# ---------------------
-@bp.route("/export/<int:session_id>.pdf")
-def export_pdf(session_id):
-    export_logger.info(f"Starting export for session {session_id}")
-
-    try:
-        # Load the native PDF renderer only when PDF export is requested. This
-        # keeps the dashboard and XML-import workflow usable when the optional
-        # Pango runtime is not installed (a common Windows setup difference).
-        try:
-            from weasyprint import HTML
-        except (ImportError, OSError) as dependency_error:
-            export_logger.warning(
-                "PDF export is unavailable because WeasyPrint could not load its native runtime: %s",
-                dependency_error,
-            )
-            return (
-                "PDF export is unavailable because WeasyPrint's native Pango runtime "
-                "could not be loaded. See docs/WINDOWS_SETUP.md for setup instructions.",
-                503,
-                {"Content-Type": "text/plain; charset=utf-8"},
-            )
-
-        #  Get current timestamp
-        timestamp = datetime.now().strftime("%Y-%m-%d %H:%M")
-        filename_ts = datetime.now().strftime("%Y%m%d-%H%M")
-
-        #  Query scan result rows with global tags and risk score
-        with sqlite3.connect(DB_PATH) as conn:
-            cursor = conn.cursor()
-            cursor.execute("""
-                SELECT 
-                    r.ip, r.hostname, r.mac_addr, r.vendor, r.protocol, r.port,
-                    r.state, r.service, r.product, r.version, r.os, r.cpe,
-                    r.uptime, r.last_boot, r.script,
-                    COALESCE(gt.device_tag, '') AS device_tag,
-                    COALESCE(gt.service_tag, '') AS service_tag,
-                    COALESCE(r.risk_score, 0) as risk_score
-                FROM scan_results r
-                LEFT JOIN global_tags gt ON r.ip = gt.ip
-                WHERE r.session_id = ?
-                ORDER BY r.ip, r.port
-            """, (session_id,))
-            rows = cursor.fetchall()
-
-        export_logger.info(f"Retrieved {len(rows)} rows for session {session_id}")
-
-        #  Render HTML with timestamp for PDF
-        rendered = render_template(
-            "export_pdf.html",
-            session_id=session_id,
-            rows=rows,
-            datetime_now=timestamp
-        )
-        export_logger.info("HTML rendered for PDF export")
-
-        #  Generate PDF
-        pdf = HTML(string=rendered).write_pdf()
-        export_logger.info("✅ PDF generation complete")
-
-        #  Serve PDF with timestamped filename
-        response = make_response(pdf)
-        response.headers['Content-Type'] = 'application/pdf'
-        response.headers['Content-Disposition'] = (
-            f'attachment; filename=scan_{session_id}_{filename_ts}.pdf'
-        )
-        return response
-
-    except Exception as e:
-        export_logger.exception(f"❌ PDF export failed for session {session_id}: {e}")
-        flash("An error occurred while exporting the PDF.", "danger")
-        return redirect(url_for("scans.scan_detail", session_id=session_id))
 
 # ---------------------
 #  View Log File
