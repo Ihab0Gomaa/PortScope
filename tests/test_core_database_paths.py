@@ -6,6 +6,7 @@ import os
 os.environ.setdefault("SECRET_KEY", "portscope-test-only-secret")
 
 import sqlite3
+from contextlib import closing
 import tempfile
 import unittest
 from pathlib import Path
@@ -32,7 +33,7 @@ class CoreDatabasePathTests(unittest.TestCase):
         db_utils.DB_PATH = str(self.database_path)
         db_utils.init_db()
 
-        with sqlite3.connect(self.database_path) as conn:
+        with closing(sqlite3.connect(self.database_path)) as conn, conn:
             cursor = conn.execute(
                 """
                 INSERT INTO scan_sessions (timestamp, scan_type, xml_path, log_path, log_text)
@@ -72,7 +73,7 @@ class CoreDatabasePathTests(unittest.TestCase):
             delete_response = self.client.post(f"/delete/{self.session_id}")
             self.assertEqual(302, delete_response.status_code)
 
-            with sqlite3.connect(self.database_path) as conn:
+            with closing(sqlite3.connect(self.database_path)) as conn, conn:
                 remaining = conn.execute(
                     "SELECT COUNT(*) FROM scan_sessions"
                 ).fetchone()[0]
@@ -81,7 +82,7 @@ class CoreDatabasePathTests(unittest.TestCase):
             restore_response = self.client.post("/undo_delete")
             self.assertEqual(302, restore_response.status_code)
 
-            with sqlite3.connect(self.database_path) as conn:
+            with closing(sqlite3.connect(self.database_path)) as conn, conn:
                 sessions = conn.execute(
                     "SELECT timestamp, scan_type FROM scan_sessions"
                 ).fetchall()

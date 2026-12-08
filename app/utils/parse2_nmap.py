@@ -141,9 +141,11 @@ def parse_and_insert(xml_path, log_path=None):
         root = tree.getroot()
     except ET.ParseError as e:
         logger.error(f"❌ XML Parse Error: {e}")
+        conn.close()
         return
     except Exception as e:
         logger.error(f"❌ Unexpected Error: {e}")
+        conn.close()
         return
 
     # Extract scan metadata from filename
@@ -171,10 +173,12 @@ def parse_and_insert(xml_path, log_path=None):
         session_id = cursor.lastrowid
     except Exception as e:
         logger.error(f"❌ Failed to insert scan session: {e}")
+        conn.close()
         return
 
     if not session_id:
         logger.error("❌ session_id is None after insert")
+        conn.close()
         return
 
     total_device_tags = 0

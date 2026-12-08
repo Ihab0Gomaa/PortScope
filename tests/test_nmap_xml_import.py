@@ -8,6 +8,7 @@ os.environ.setdefault("SECRET_KEY", "portscope-test-only-secret")
 
 import shutil
 import sqlite3
+from contextlib import closing
 import tempfile
 import unittest
 from pathlib import Path
@@ -55,7 +56,7 @@ class NmapXmlImportTests(unittest.TestCase):
         self.assertIsInstance(session_id, int)
         self.assertFalse((self.alternate_cwd / "nmap_results.db").exists())
 
-        with sqlite3.connect(self.database_path) as conn:
+        with closing(sqlite3.connect(self.database_path)) as conn, conn:
             session = conn.execute(
                 "SELECT timestamp, scan_type FROM scan_sessions WHERE id = ?",
                 (session_id,),
@@ -131,7 +132,7 @@ class NmapXmlImportTests(unittest.TestCase):
         session_id = parse2_nmap.parse_and_insert(str(malformed_path))
         self.assertIsNone(session_id)
 
-        with sqlite3.connect(self.database_path) as conn:
+        with closing(sqlite3.connect(self.database_path)) as conn, conn:
             session_count = conn.execute(
                 "SELECT COUNT(*) FROM scan_sessions"
             ).fetchone()[0]
