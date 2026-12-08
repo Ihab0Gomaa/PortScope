@@ -1,25 +1,38 @@
-# --- Secrets and Environment ---
+# Secrets and local environment
 .env
 .env.*
 !.env.example
 
-# --- Python bytecode ---
+# Python cache and virtual environments
 __pycache__/
 *.py[cod]
-
-# --- Virtual Environments ---
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
 .venv/
 venv/
 env/
 
-# --- Exceptions to allow empty DB and log files ---
-!nmap_results.db
-!logs/
-!logs/nmap_dashboard.log
+# Runtime databases and SQLite files
+*.db
+*.sqlite
 *.sqlite3
 
-# Don't ignore .keep placeholder files
-!scans/.keep
+# Runtime logs
+*.log
+logs/*
+!logs/.gitkeep
+
+# Imported XML and generated local scan files
+scans/imports/*
 !scans/imports/.keep
-!archive/.keep
+
+# Local archive/import backups
+archive/imports_backup/*
 !archive/imports_backup/.keep
+
+# Editor and operating-system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
