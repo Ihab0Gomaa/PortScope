@@ -1,12 +1,12 @@
 {% extends "layout.html" %}
-{% block title %}Full Port Info: {{ ip }}:{{ port }}{% endblock %}
+{% block title %}Full Port Info: {{ ip }}:{{ port }}/{{ protocol | upper }}{% endblock %}
 
 {% block content %}
 <div class="container mt-4">
   <div class="content-wrapper">
 
     <!-- 🧩 Page Header -->
-    <h3>Full Info for <strong>{{ ip }}:{{ port }}</strong></h3>
+    <h3>Full Info for <strong>{{ ip }}:{{ port }}/{{ protocol | upper }}</strong></h3>
 
     <!-- 🗂️ Legend for Diff Colors -->
     <div class="alert alert-light border d-flex align-items-center gap-4 py-2 small">
