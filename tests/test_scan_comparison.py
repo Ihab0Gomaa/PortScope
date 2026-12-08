@@ -129,7 +129,7 @@ class ScanComparisonTests(unittest.TestCase):
 
         self.assertEqual(200, response.status_code)
         page = response.get_data(as_text=True)
-        self.assertIn("192.0.2.53:443/tcp", page)
+        self.assertIn("192.0.2.53:443/TCP", page)
         self.assertIn("https", page)
         self.assertIn("—", page)
 
