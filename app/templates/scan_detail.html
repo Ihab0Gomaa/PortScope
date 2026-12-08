@@ -180,8 +180,8 @@
   {% set ip = row[0] %}
   {% set score = row[15] %}
   {% set reasons = risk_reasons_by_host.get(ip, []) %}
-  {% set tag = tags.get(ip, {}) %}
-  {% set mac_clean = row[10]|upper|replace(":", "")|replace("-", "") %}
+  {% set mac_clean = row[10]|upper|replace(":", "")|replace("-", "")|replace(" ", "") %}
+  {% set tag = tags.get((ip, mac_clean), {}) %}
   {% set status = trusted_status.get((ip, mac_clean)) %}
   {% set status_icon = {
     'safe': 'Safe🟢',
@@ -216,6 +216,7 @@
       <td>
         <form method="POST" action="{{ url_for('scans.set_tags_route', session_id=session_id) }}" class="d-flex flex-column gap-1 mb-2">
           <input type="hidden" name="ip" value="{{ ip }}" />
+          <input type="hidden" name="mac" value="{{ row[10] or '' }}" />
 
           <input type="text" name="device_tag" value="{{ tag.get('global', {}).get('device', '') }}" placeholder="Device Tag" class="form-control form-control-sm" />
           {% if tag.get('suggested', {}).get('device') and tag.get('suggested', {}).get('device') != tag.get('global', {}).get('device') %}
@@ -234,6 +235,7 @@
               (tag.get('suggested', {}).get('service') and tag.get('suggested', {}).get('service') != tag.get('global', {}).get('service')) %}
           <form method="POST" action="{{ url_for('scans.apply_suggested_tags', session_id=session_id) }}">
             <input type="hidden" name="ip" value="{{ ip }}" />
+            <input type="hidden" name="mac" value="{{ row[10] or '' }}" />
             <input type="hidden" name="suggested_device" value="{{ tag.suggested.device or '' }}" />
             <input type="hidden" name="suggested_service" value="{{ tag.suggested.service or '' }}" />
             <button type="submit" class="btn btn-sm btn-outline-secondary">Copy Suggested</button>
