@@ -5,7 +5,6 @@
 
 import sqlite3
 import os, sys
-from flask import flash, redirect, url_for
 from app.config import DB_PATH
 from collections import defaultdict
 
@@ -168,31 +167,6 @@ def get_hosts_and_ports(session_id):
     conn.close()
     return hosts, port_map
 
-
-def delete_orphaned_results():
-    """
-    🧹 Delete scan_results that reference non-existent scan_sessions.
-    Also runs VACUUM to compact the database.
-    Returns:
-        - Number of deleted rows, or -1 on error
-    """
-    results_deleted = 0
-    try:
-        with sqlite3.connect(DB_PATH, timeout=5.0) as conn:
-            cursor = conn.cursor()
-            cursor.execute("DELETE FROM scan_results WHERE session_id NOT IN (SELECT id FROM scan_sessions)")
-            results_deleted = cursor.rowcount
-
-        # Optimize DB file size after deletion
-        with sqlite3.connect(DB_PATH) as vacuum_conn:
-            vacuum_conn.isolation_level = None
-            vacuum_conn.execute("VACUUM")
-
-    except sqlite3.OperationalError as e:
-        print(f"DB error in delete_orphaned_results: {e}")
-        return -1
-
-    return results_deleted
 
 # ------------------------
 # 🏷️ Tagging Functions
