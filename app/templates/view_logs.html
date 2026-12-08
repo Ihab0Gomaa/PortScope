@@ -1,9 +1,18 @@
 {% extends "layout.html" %}
 
-{% block title %}Scan Logs - Session {{ session_id }}{% endblock %}
+{% block title %}PortScope | Session #{{ session_id }} Logs{% endblock %}
 
 {% block content %}
-<h2>Scan Logs for Session {{ session_id }}</h2>
+<section class="page-heading mb-4">
+    <div>
+        <div class="eyebrow eyebrow-muted">SCAN SESSION #{{ session_id }}</div>
+        <h1>Scan log</h1>
+        <p>Original log output associated with this imported XML session.</p>
+    </div>
+    <a class="btn btn-outline-secondary" href="{{ url_for('scans.scan_detail', session_id=session_id) }}">
+        <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Back to scan
+    </a>
+</section>
 
 {% if "⚠️ Log file not found" in log_content or "⚠️ Failed to read log file" in log_content %}
 <div class="alert alert-warning" role="alert">
@@ -11,10 +20,7 @@
 </div>
 {% endif %}
 
-<pre style="background:#222;color:#0f0;padding:1rem;overflow:auto;white-space:pre-wrap;">
-{{ log_content }}
-</pre>
-
-<a class="btn btn-primary mt-3" href="{{ url_for('core.index') }}">← Back to Dashboard</a>
+<section class="panel-card">
+    <pre class="log-viewer mb-0">{{ log_content }}</pre>
+</section>
 {% endblock %}
-
