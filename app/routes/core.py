@@ -1,6 +1,6 @@
 from flask import Blueprint, render_template, request, redirect, flash, url_for
 from werkzeug.utils import secure_filename
-from app.utils.db_utils import get_scan_summaries
+from app.utils.db_utils import get_scan_summaries, get_dashboard_summary
 from app.config import DB_PATH, UPLOAD_FOLDER
 import sys
 import os
@@ -21,7 +21,8 @@ def index():
     scan_type = request.args.get("scan_type")
     timestamp = request.args.get("timestamp")
     scans = get_scan_summaries(scan_type=scan_type, timestamp=timestamp)
-    return render_template("index.html", scans=scans)
+    summary = get_dashboard_summary(scan[0] for scan in scans)
+    return render_template("index.html", scans=scans, summary=summary)
 
 
 @bp.route("/delete/<int:session_id>", methods=["POST"])
