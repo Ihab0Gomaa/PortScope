@@ -13,7 +13,7 @@ from pathlib import Path
 
 from flask import Flask
 
-from app.routes import compare as compare_routes
+from app.routes import compare as compare_routes, core as core_routes
 from app.utils import db_utils
 
 
@@ -41,6 +41,7 @@ class ScanComparisonTests(unittest.TestCase):
         template_folder = Path(__file__).resolve().parents[1] / "app" / "templates"
         app = Flask(__name__, template_folder=str(template_folder))
         app.config["SECRET_KEY"] = "portscope-test-only-secret"
+        app.register_blueprint(core_routes.bp)
         app.register_blueprint(compare_routes.bp)
         self.client = app.test_client()
 
