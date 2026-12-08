@@ -59,6 +59,7 @@ def run_scan():
     final_xml_path = output_dir / xml_filename
     log_filename = f"log_{safe_category}_{timestamp}.txt"
     log_path = output_dir / log_filename
+    log_path.touch(exist_ok=False)
 
     def background_scan():
         try:
@@ -86,6 +87,7 @@ def run_scan():
 
                 if return_code != 0:
                     log_file.write(f"\n[ERROR] Nmap exited with status {return_code}.\n")
+                    log_file.write("Nmap done (failed)\n")
                     return
 
             if not tmp_xml_path.is_file():
@@ -98,6 +100,7 @@ def run_scan():
                 shutil.copy2(tmp_xml_path, corrupt_path)
                 with log_path.open("a", encoding="utf-8") as log_file:
                     log_file.write(f"[FATAL] XML parse error: {exc}. Copy: {corrupt_path.name}\n")
+                    log_file.write("Nmap done (failed)\n")
                 return
 
             os.replace(tmp_xml_path, final_xml_path)
@@ -107,6 +110,7 @@ def run_scan():
             logging.exception("PortScope background scan failed")
             with log_path.open("a", encoding="utf-8") as log_file:
                 log_file.write(f"[ERROR] {exc}\n")
+                log_file.write("Nmap done (failed)\n")
 
     Thread(target=background_scan, daemon=True).start()
     return jsonify({"log": log_filename}), 202
@@ -123,6 +127,8 @@ def scan_progress(logfile):
         return jsonify({"error": "Invalid scan log name."}), 400
 
     log_path = SCANS_DIR / logfile
+    if not log_path.is_file():
+        return jsonify({"error": "Scan log not found."}), 404
 
     def stream():
         last_pos = 0

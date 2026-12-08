@@ -120,7 +120,8 @@ class LiveScanRouteTests(unittest.TestCase):
         with patch.dict(os.environ, settings):
             with patch("app.routes.run_scan.Thread") as thread:
                 with patch("app.routes.run_scan.Path.mkdir"):
-                    response = self._post_scan()
+                    with patch("app.routes.run_scan.Path.touch"):
+                        response = self._post_scan()
 
         self.assertEqual(202, response.status_code)
         self.assertTrue(response.get_json()["log"].startswith("log_Inventory_Management_"))
@@ -130,6 +131,10 @@ class LiveScanRouteTests(unittest.TestCase):
     def test_progress_route_rejects_non_log_filenames(self):
         response = self.client.get("/scan_progress/not-a-log.xml")
         self.assertEqual(400, response.status_code)
+
+    def test_progress_route_returns_404_for_unknown_generated_log(self):
+        response = self.client.get("/scan_progress/log_missing_20000101-000000.txt")
+        self.assertEqual(404, response.status_code)
 
 
 if __name__ == "__main__":
