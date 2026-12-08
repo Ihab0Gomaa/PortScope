@@ -44,7 +44,7 @@ def delete_scan(session_id):
         cursor.execute("DELETE FROM scan_sessions WHERE id = ?", (session_id,))
         conn.commit()
         flash(
-            "Scan session deleted. The original XML file remains in the imports folder.",
+            "Scan session deleted. The original XML file was not deleted.",
             "success",
         )
     except sqlite3.Error:
