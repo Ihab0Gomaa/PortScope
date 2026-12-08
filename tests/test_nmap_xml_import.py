@@ -39,7 +39,7 @@ class NmapXmlImportTests(unittest.TestCase):
         self.temp_dir.cleanup()
 
     def test_parser_uses_the_application_database_configuration(self):
-        self.assertEqual(parse2_nmap.DB_PATH, config.DB_PATH)
+        self.assertEqual(self.original_parser_db_path, config.DB_PATH)
 
     def test_imports_hosts_ports_and_metadata_outside_project_working_directory(self):
         source = Path(__file__).parent / "fixtures" / "sample_nmap.xml"
@@ -47,8 +47,10 @@ class NmapXmlImportTests(unittest.TestCase):
         shutil.copyfile(source, xml_path)
 
         os.chdir(self.alternate_cwd)
-        session_id = parse2_nmap.parse_and_insert(str(xml_path))
-        os.chdir(self.original_cwd)
+        try:
+            session_id = parse2_nmap.parse_and_insert(str(xml_path))
+        finally:
+            os.chdir(self.original_cwd)
 
         self.assertIsInstance(session_id, int)
         self.assertFalse((self.alternate_cwd / "nmap_results.db").exists())
