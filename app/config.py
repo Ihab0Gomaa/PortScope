@@ -25,6 +25,7 @@ UPLOAD_FOLDER = _configured_path("PORTSCOPE_UPLOAD_FOLDER", os.path.join(PROJECT
 LOG_DIR = _configured_path("PORTSCOPE_LOG_DIR", os.path.join(PROJECT_ROOT, "logs"))
 LOG_FILE = os.path.join(LOG_DIR, "nmap_dashboard.log")
 EXPORT_LOG_FILE = os.path.join(LOG_DIR, "export_log")
+STDERR_LOG_FILE = os.path.join(LOG_DIR, "dashboard.err")
 
 # Flask security
 SECRET_KEY = os.environ.get("SECRET_KEY")

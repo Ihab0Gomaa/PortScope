@@ -4,16 +4,15 @@ import os
 import sys
 import logging
 
+from app.config import EXPORT_LOG_FILE, LOG_DIR, LOG_FILE, STDERR_LOG_FILE
+
 # ----------------------------------------
 # Setup Paths for Logging Directory & Files
 # ----------------------------------------
 
-LOG_DIR = os.path.join(os.path.dirname(__file__), "../../logs")
 os.makedirs(LOG_DIR, exist_ok=True)
 
-MAIN_LOG_FILE = os.path.join(LOG_DIR, "nmap_dashboard.log")
-EXPORT_LOG_FILE = os.path.join(LOG_DIR, "export_log")
-STDERR_LOG_FILE = os.path.join(LOG_DIR, "dashboard.err")
+MAIN_LOG_FILE = LOG_FILE
 
 # -------------------------------
 # Root Logger Configuration (Main)
