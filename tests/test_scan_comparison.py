@@ -16,7 +16,6 @@ from flask import Flask
 from app.routes import (
     compare as compare_routes,
     core as core_routes,
-    my_network as my_network_routes,
     tagging as tagging_routes,
 )
 from app.utils import db_utils
@@ -48,7 +47,6 @@ class ScanComparisonTests(unittest.TestCase):
         app.config["SECRET_KEY"] = "portscope-test-only-secret"
         app.register_blueprint(core_routes.bp)
         app.register_blueprint(compare_routes.bp)
-        app.register_blueprint(my_network_routes.bp)
         app.register_blueprint(tagging_routes.bp)
         self.client = app.test_client()
 
