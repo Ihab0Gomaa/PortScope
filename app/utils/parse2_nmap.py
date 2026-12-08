@@ -181,7 +181,7 @@ def parse_and_insert(xml_path, log_path=None):
 
     timestamp_tokens = [
         part for part in parts
-        if re.fullmatch(r"\\d{8}(?:T|-)\\d{6}", part)
+        if re.fullmatch(r"\d{8}(?:T|-)\d{6}", part)
     ]
     if timestamp_tokens:
         timestamp_token = timestamp_tokens[-1]
