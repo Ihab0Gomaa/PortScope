@@ -241,9 +241,6 @@
   (() => {
     // Clear filters button
     const clearBtn = document.getElementById("clear-filters");
-    const inputs = ["ip", "port", "service"];
-    const selects = ["device_tag", "service_tag"];
-
     clearBtn.addEventListener("click", () => {
       window.location.assign(window.location.pathname);
     });
@@ -298,11 +295,11 @@
         type: "bar",
         data: {
           labels,
-          datasets: [{ label: title, data, backgroundColor: bgColor }]
+          datasets: [{ data, backgroundColor: bgColor }]
         },
         options: {
           responsive: true,
-          plugins: { title: { display: true, text: title } },
+          plugins: { legend: { display: false }, title: { display: false } },
         }
       });
     };
