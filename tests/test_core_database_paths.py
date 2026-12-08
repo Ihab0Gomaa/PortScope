@@ -1,8 +1,6 @@
-"""Tests for consistent SQLite paths in scan deletion and restore routes."""
+"""Tests for the simple scan-session deletion route and configured database path."""
 
 import os
-
-# app.config requires SECRET_KEY at import time; this value is only for tests.
 os.environ.setdefault("SECRET_KEY", "portscope-test-only-secret")
 
 import sqlite3
@@ -34,32 +32,56 @@ class CoreDatabasePathTests(unittest.TestCase):
         db_utils.init_db()
 
         with closing(sqlite3.connect(self.database_path)) as conn, conn:
-            cursor = conn.execute(
-                """
-                INSERT INTO scan_sessions (timestamp, scan_type, xml_path, log_path, log_text)
-                VALUES (?, ?, ?, ?, ?)
-                """,
-                ("2026-12-08 07:00:00", "test", "fixture.xml", "", ""),
-            )
-            self.session_id = cursor.lastrowid
-            conn.execute(
-                """
-                INSERT INTO scan_results (
-                    session_id, ip, hostname, mac_addr, vendor, protocol, port,
-                    state, service, product, version, os, cpe, uptime,
-                    last_boot, script, risk_score
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    self.session_id, "192.0.2.10", "test-host", "", "", "tcp", 22,
-                    "open", "ssh", "OpenSSH", "9.6", "Linux", "", "", "", "", 5,
-                ),
-            )
+            self.target_id = self._insert_session(conn, "target")
+            self.other_id = self._insert_session(conn, "keep")
+
+            for session_id, ip in (
+                (self.target_id, "192.0.2.10"),
+                (self.other_id, "192.0.2.20"),
+            ):
+                conn.execute(
+                    """
+                    INSERT INTO scan_results (
+                        session_id, ip, hostname, mac_addr, vendor, protocol, port,
+                        state, service, product, version, os, cpe, uptime,
+                        last_boot, script, risk_score
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        session_id, ip, "test-host", "", "", "tcp", 22,
+                        "open", "ssh", "OpenSSH", "9.6", "Linux", "", "", "", "", 5,
+                    ),
+                )
+                conn.execute(
+                    """
+                    INSERT INTO tags (session_id, ip, tag_type, tag_value)
+                    VALUES (?, ?, 'device', ?)
+                    """,
+                    (session_id, ip, f"Device {session_id}"),
+                )
+                conn.execute(
+                    """
+                    INSERT INTO uploads (filename, upload_time, session_id)
+                    VALUES (?, ?, ?)
+                    """,
+                    (f"scan-{session_id}.xml", "2026-12-08T07:00:00", session_id),
+                )
 
         app = Flask(__name__)
         app.config["SECRET_KEY"] = "portscope-test-only-secret"
         app.register_blueprint(core.bp)
         self.client = app.test_client()
+
+    @staticmethod
+    def _insert_session(conn, scan_type):
+        cursor = conn.execute(
+            """
+            INSERT INTO scan_sessions (timestamp, scan_type, xml_path, log_path, log_text)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            ("2026-12-08 07:00:00", scan_type, "fixture.xml", "", ""),
+        )
+        return cursor.lastrowid
 
     def tearDown(self):
         os.chdir(self.original_cwd)
@@ -67,40 +89,48 @@ class CoreDatabasePathTests(unittest.TestCase):
         db_utils.DB_PATH = self.original_utils_db_path
         self.temp_dir.cleanup()
 
-    def test_delete_and_restore_use_configured_database_outside_project_directory(self):
+    def test_delete_uses_configured_database_and_removes_only_selected_session(self):
         os.chdir(self.working_directory)
         try:
-            delete_response = self.client.post(f"/delete/{self.session_id}")
-            self.assertEqual(302, delete_response.status_code)
+            response = self.client.post(f"/delete/{self.target_id}")
+            self.assertEqual(302, response.status_code)
 
-            with closing(sqlite3.connect(self.database_path)) as conn, conn:
-                remaining = conn.execute(
-                    "SELECT COUNT(*) FROM scan_sessions"
-                ).fetchone()[0]
-            self.assertEqual(0, remaining)
-
-            restore_response = self.client.post("/undo_delete")
-            self.assertEqual(302, restore_response.status_code)
-
-            with closing(sqlite3.connect(self.database_path)) as conn, conn:
+            with closing(sqlite3.connect(self.database_path)) as conn:
                 sessions = conn.execute(
-                    "SELECT timestamp, scan_type FROM scan_sessions"
+                    "SELECT id FROM scan_sessions ORDER BY id"
                 ).fetchall()
-                restored_results = conn.execute(
-                    """
-                    SELECT COUNT(*)
-                    FROM scan_results
-                    WHERE session_id = (
-                        SELECT id FROM scan_sessions ORDER BY id DESC LIMIT 1
-                    )
-                    """
-                ).fetchone()[0]
+                results = conn.execute(
+                    "SELECT session_id, ip FROM scan_results ORDER BY session_id"
+                ).fetchall()
+                tags = conn.execute(
+                    "SELECT session_id, ip FROM tags ORDER BY session_id"
+                ).fetchall()
+                uploads = conn.execute(
+                    "SELECT session_id, filename FROM uploads ORDER BY session_id"
+                ).fetchall()
 
-            self.assertEqual([("2026-12-08 07:00:00", "test")], sessions)
-            self.assertEqual(1, restored_results)
+            self.assertEqual([(self.other_id,)], sessions)
+            self.assertEqual([(self.other_id, "192.0.2.20")], results)
+            self.assertEqual([(self.other_id, "192.0.2.20")], tags)
+            self.assertEqual([(self.other_id, f"scan-{self.other_id}.xml")], uploads)
             self.assertFalse((self.working_directory / "nmap_results.db").exists())
         finally:
             os.chdir(self.original_cwd)
+
+    def test_missing_session_does_not_delete_other_data(self):
+        response = self.client.post("/delete/99999")
+        self.assertEqual(302, response.status_code)
+
+        with closing(sqlite3.connect(self.database_path)) as conn:
+            session_count = conn.execute("SELECT COUNT(*) FROM scan_sessions").fetchone()[0]
+            result_count = conn.execute("SELECT COUNT(*) FROM scan_results").fetchone()[0]
+
+        self.assertEqual(2, session_count)
+        self.assertEqual(2, result_count)
+
+    def test_undo_route_is_not_part_of_the_application(self):
+        self.assertEqual(404, self.client.get("/undo_preview").status_code)
+        self.assertEqual(404, self.client.post("/undo_delete").status_code)
 
 
 if __name__ == "__main__":
