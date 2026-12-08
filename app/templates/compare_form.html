@@ -2,12 +2,13 @@
 
 {% block content %}
 <!-- Page heading -->
-<section class="dashboard-hero mb-4">
-  <div class="dashboard-hero-copy">
-    <div class="eyebrow"><span class="eyebrow-dot"></span> SCAN REVIEW</div>
+<section class="page-heading mb-4">
+  <div>
+    <div class="eyebrow eyebrow-muted">SCAN REVIEW</div>
     <h1>Compare scan sessions</h1>
     <p>Choose two imported XML sessions to review what changed between them.</p>
   </div>
+  <a href="{{ url_for('core.index') }}" class="btn btn-outline-secondary">Dashboard</a>
 </section>
 
 {% if scans|length >= 2 %}
