@@ -13,9 +13,6 @@
         <a href="{{ url_for('compare.compare_form') }}" class="btn btn-light">
             <i class="bi bi-arrow-left-right me-2" aria-hidden="true"></i>Compare scans
         </a>
-        <a href="{{ url_for('my_network.my_network') }}" class="btn btn-outline-light">
-            <i class="bi bi-diagram-3 me-2" aria-hidden="true"></i>My network
-        </a>
     </div>
 </section>
 
@@ -35,12 +32,10 @@
         </div>
     </article>
     <article class="metric-card">
-        <div class="metric-icon metric-icon-amber"><i class="bi bi-shield-lock" aria-hidden="true"></i></div>
+        <div class="metric-icon metric-icon-amber"><i class="bi bi-arrow-left-right" aria-hidden="true"></i></div>
         <div>
-            <span class="metric-label">Live scanning</span>
-            <strong class="metric-value metric-value-text">
-                {% if live_scanning_enabled %}Opted in{% else %}Disabled by default{% endif %}
-            </strong>
+            <span class="metric-label">Main function</span>
+            <strong class="metric-value metric-value-text">Scan comparison</strong>
         </div>
     </article>
 </section>
@@ -100,62 +95,6 @@
     </article>
 </section>
 
-{% if live_scanning_enabled %}
-<section class="panel-card live-scan-panel mb-4">
-    <div class="panel-heading">
-        <div class="panel-heading-icon panel-heading-icon-warning"><i class="bi bi-radar" aria-hidden="true"></i></div>
-        <div>
-            <h2>Live Nmap scan</h2>
-            <p>Only scan a private lab network explicitly configured in your local environment.</p>
-        </div>
-        <span class="status-pill status-pill-warning ms-auto">Local opt-in enabled</span>
-    </div>
-
-    <form id="scanForm" class="live-scan-form">
-        <div class="live-scan-controls">
-            <div>
-                <label for="scanTarget" class="form-label">Authorized lab target (IPv4/CIDR)</label>
-                <input id="scanTarget" name="target" type="text" class="form-control"
-                       placeholder="192.168.56.0/24" required>
-                <div class="form-text">Must be within PORTSCOPE_AUTHORIZED_CIDRS and contain no more than 256 addresses.</div>
-            </div>
-            <div class="authorization-check">
-                <input class="form-check-input" type="checkbox" id="authorizedTarget" required>
-                <label class="form-check-label" for="authorizedTarget">
-                    I own or administer this lab network and have permission to scan it.
-                </label>
-            </div>
-        </div>
-        <div class="scan-category-grid">
-            {% for name, details in scan_categories.items() %}
-            <button name="category" value="{{ name }}" class="btn btn-outline-primary scan-category-button" type="submit">
-                <strong>{{ name }}</strong><span>{{ details.description }}</span>
-            </button>
-            {% endfor %}
-        </div>
-        <p class="form-text mt-3 mb-0">The server validates the target and authorization again before starting any scan.</p>
-        <div id="scanRequestError" class="alert alert-danger mt-3 mb-0" role="alert" hidden></div>
-    </form>
-</section>
-
-<div class="progress mb-2" style="height: 9px; display: none;" id="scanProgressContainer">
-    <div class="progress-bar progress-bar-striped progress-bar-animated" id="scanProgressBar" style="width: 0%"></div>
-</div>
-<div id="scanTimersInline" class="scan-timers-inline mb-4" style="display: none;">
-    <span>Elapsed: <strong id="scanDurationInline">0s</strong></span>
-    <span>ETA: <strong id="scanETAInline">calculating...</strong></span>
-</div>
-{% else %}
-<section class="live-disabled-panel mb-4" role="status">
-    <div class="live-disabled-icon"><i class="bi bi-shield-lock" aria-hidden="true"></i></div>
-    <div>
-        <h2>Live scanning is disabled by default.</h2>
-        <p>Import an Nmap XML file from your authorized lab to review hosts, services, and changes. Direct scanning stays off unless you explicitly enable it and configure a private lab range in your local <code>.env</code>.</p>
-    </div>
-    <span class="status-pill status-pill-neutral">Protected by default</span>
-</section>
-{% endif %}
-
 <section class="scan-history-section">
     <div class="section-heading">
         <div>
@@ -191,9 +130,6 @@
                             <a href="{{ url_for('scans.view_logs', session_id=scan[0]) }}" class="btn btn-sm btn-outline-secondary">
                                 <i class="bi bi-journal-text me-1" aria-hidden="true"></i>Logs
                             </a>
-                            <a href="{{ url_for('scans.export_pdf', session_id=scan[0]) }}" class="btn btn-sm btn-outline-secondary" target="_blank" rel="noopener">
-                                <i class="bi bi-filetype-pdf me-1" aria-hidden="true"></i>PDF
-                            </a>
                             <form action="{{ url_for('core.delete_scan', session_id=scan[0]) }}" method="post"
                                   onsubmit="return confirm('Are you sure you want to delete scan {{ scan[0] }}?');">
                                 <button type="submit" class="btn btn-sm btn-outline-danger">
@@ -209,18 +145,6 @@
     </div>
 
     <div class="history-footer">
-        {% if undo_available %}
-        <form action="{{ url_for('core.undo_preview') }}" method="get">
-            <button type="submit" class="btn btn-sm btn-outline-secondary">
-                <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>Preview restore
-            </button>
-        </form>
-        {% endif %}
-        <form action="{{ url_for('core.cleanup_orphans') }}" method="post">
-            <button type="submit" class="btn btn-sm btn-outline-secondary">
-                <i class="bi bi-broom me-1" aria-hidden="true"></i>Clean orphaned results
-            </button>
-        </form>
         <a href="{{ url_for('tagging.tag_inventory') }}" class="btn btn-sm btn-outline-secondary">
             <i class="bi bi-tags me-1" aria-hidden="true"></i>Tag inventory
         </a>
@@ -230,177 +154,8 @@
         <div class="empty-state-icon"><i class="bi bi-inbox" aria-hidden="true"></i></div>
         <h3>No scan sessions yet</h3>
         <p>Import an Nmap XML file to create your first scan history entry.</p>
-        {% if undo_available %}
-        <form action="{{ url_for('core.undo_preview') }}" method="get" class="mt-3">
-            <button type="submit" class="btn btn-outline-primary">
-                <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>Preview and restore deleted scan
-            </button>
-        </form>
-        {% endif %}
     </div>
     {% endif %}
 </section>
 
-{% if live_scanning_enabled %}
-<div class="modal fade" id="scanProgressModal" tabindex="-1" aria-labelledby="scanProgressLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content scan-progress-modal">
-            <div class="modal-header">
-                <div>
-                    <span class="eyebrow eyebrow-muted">LIVE SCAN</span>
-                    <h5 class="modal-title" id="scanProgressLabel">Scan in progress</h5>
-                </div>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body">
-                <p class="text-muted mb-3">PortScope is collecting the requested lab scan results.</p>
-                <div class="progress mb-3" style="height: 10px;">
-                    <div id="modalScanProgressBar" class="progress-bar progress-bar-striped progress-bar-animated"
-                         role="progressbar" style="width: 0%" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">0%</div>
-                </div>
-                <div id="scanTimersModal" class="scan-timers-inline">
-                    <span>Elapsed: <strong id="scanDurationModal">0s</strong></span>
-                    <span>ETA: <strong id="scanETAModal">calculating...</strong></span>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-{% endif %}
-
-{% if live_scanning_enabled %}
-<script>
-document.addEventListener("DOMContentLoaded", function () {
-    const form = document.getElementById("scanForm");
-    if (!form) return;
-
-    const modalElement = document.getElementById("scanProgressModal");
-    const modal = window.bootstrap && modalElement
-        ? window.bootstrap.Modal.getOrCreateInstance(modalElement)
-        : null;
-    const modalBar = document.getElementById("modalScanProgressBar");
-    const fallbackBar = document.getElementById("scanProgressBar");
-    const fallbackContainer = document.getElementById("scanProgressContainer");
-    const inlineTimers = document.getElementById("scanTimersInline");
-    const modalTimers = document.getElementById("scanTimersModal");
-    const errorBox = document.getElementById("scanRequestError");
-    let activeEventSource = null;
-    let timerInterval = null;
-
-    function formatTime(seconds) {
-        const mins = Math.floor(seconds / 60);
-        const secs = seconds % 60;
-        return mins > 0 ? mins + "m " + secs + "s" : secs + "s";
-    }
-
-    function setProgress(element, percent) {
-        if (!element) return;
-        element.style.width = percent + "%";
-        element.textContent = percent + "%";
-        element.setAttribute("aria-valuenow", String(percent));
-    }
-
-    function clearActivity() {
-        if (timerInterval) window.clearInterval(timerInterval);
-        timerInterval = null;
-        if (activeEventSource) activeEventSource.close();
-        activeEventSource = null;
-    }
-
-    form.addEventListener("submit", function (event) {
-        event.preventDefault();
-        const submitter = event.submitter;
-        if (!submitter || !submitter.value) return;
-        if (!form.reportValidity()) return;
-
-        clearActivity();
-        if (errorBox) {
-            errorBox.hidden = true;
-            errorBox.textContent = "";
-        }
-
-        setProgress(modalBar, 0);
-        setProgress(fallbackBar, 0);
-        const startTime = Date.now();
-        if (inlineTimers) inlineTimers.style.display = "flex";
-        if (modalTimers) modalTimers.style.display = "flex";
-        if (modal) modal.show();
-        else if (fallbackContainer) fallbackContainer.style.display = "block";
-
-        timerInterval = window.setInterval(function () {
-            const elapsed = Math.floor((Date.now() - startTime) / 1000);
-            const duration = formatTime(elapsed);
-            const inlineDuration = document.getElementById("scanDurationInline");
-            const modalDuration = document.getElementById("scanDurationModal");
-            if (inlineDuration) inlineDuration.textContent = duration;
-            if (modalDuration) modalDuration.textContent = duration;
-        }, 1000);
-
-        const body = new URLSearchParams({
-            category: submitter.value,
-            target: document.getElementById("scanTarget").value.trim(),
-            authorized: document.getElementById("authorizedTarget").checked ? "yes" : "no"
-        });
-
-        fetch("{{ url_for('run_scan.run_scan') }}", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/x-www-form-urlencoded",
-                "X-Requested-With": "XMLHttpRequest"
-            },
-            body: body
-        })
-        .then(async function (response) {
-            const data = await response.json();
-            if (!response.ok) throw new Error(data.error || "Scan request was rejected.");
-            return data;
-        })
-        .then(function (data) {
-            if (!data.log) throw new Error("The server did not return a scan log reference.");
-            activeEventSource = new EventSource("/scan_progress/" + encodeURIComponent(data.log));
-            activeEventSource.onmessage = function (message) {
-                const percent = Number.parseInt(message.data, 10);
-                if (!Number.isFinite(percent)) return;
-                setProgress(modalBar, percent);
-                setProgress(fallbackBar, percent);
-
-                const elapsed = (Date.now() - startTime) / 1000;
-                const eta = percent > 0 && percent < 100
-                    ? formatTime(Math.max(0, Math.round(elapsed / (percent / 100) - elapsed)))
-                    : "0s";
-                const inlineEta = document.getElementById("scanETAInline");
-                const modalEta = document.getElementById("scanETAModal");
-                if (inlineEta) inlineEta.textContent = eta;
-                if (modalEta) modalEta.textContent = eta;
-
-                if (percent >= 100) {
-                    clearActivity();
-                    window.setTimeout(function () {
-                        if (modal) modal.hide();
-                        window.location.reload();
-                    }, 1200);
-                }
-            };
-            activeEventSource.onerror = function () {
-                clearActivity();
-                if (errorBox) {
-                    errorBox.textContent = "The scan progress stream was interrupted. Check the scan log before retrying.";
-                    errorBox.hidden = false;
-                }
-                if (modal) modal.hide();
-            };
-        })
-        .catch(function (error) {
-            clearActivity();
-            if (modal) modal.hide();
-            if (fallbackContainer) fallbackContainer.style.display = "none";
-            if (errorBox) {
-                errorBox.textContent = error.message || "Unable to start the scan.";
-                errorBox.hidden = false;
-            }
-        });
-    });
-});
-</script>
-{% endif %}
 {% endblock %}
