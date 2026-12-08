@@ -1,124 +1,132 @@
-# app/routes/run_scan.py
-# ---------------------
-#  Scan execution and real-time progress streaming
-# ---------------------
+"""Controlled Nmap execution and progress streaming."""
 
-from flask import Blueprint, request, redirect, flash, url_for, jsonify, Response
-from app.utils.scanner_presets import SCAN_CATEGORIES  
-from app.utils.parse2_nmap import parse_and_insert     
-
-import os
-import time
-import logging
-import subprocess
-import shutil
-from threading import Thread
 from datetime import datetime
+import logging
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import time
+from threading import Thread
 import xml.etree.ElementTree as ET
 
-bp = Blueprint("run_scan", __name__)  # 📍 Blueprint for routing scan-related endpoints
+from flask import Blueprint, Response, flash, jsonify, redirect, request, url_for
+from werkzeug.utils import secure_filename
+
+from app.utils.parse2_nmap import parse_and_insert
+from app.utils.scan_scope import (
+    ScanScopeError,
+    live_scanning_enabled,
+    validate_scan_target,
+)
+from app.utils.scanner_presets import SCAN_CATEGORIES
+
+bp = Blueprint("run_scan", __name__)
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+SCANS_DIR = PROJECT_ROOT / "scans"
 
 
-# ---------------------
-#  Run Scan (Background Thread)
-# ---------------------
 @bp.route("/run_scan", methods=["POST"])
 def run_scan():
-    """
-    Starts a background scan using selected category's Nmap arguments.
-    Returns log filename for real-time progress tracking.
-    """
+    """Start a scan only after all local scope and authorization checks pass."""
+    if not live_scanning_enabled():
+        return jsonify({"error": "Live scanning is disabled. Import an Nmap XML file instead."}), 403
 
-    #  Fetch scan category and set scan target range
-    category = request.form.get("category")
-    target = "10.0.0.0/24"
-
-    logging.info("Scan started for category: %s", category)
-
-    #  Invalid category guard
+    category = request.form.get("category", "").strip()
     if category not in SCAN_CATEGORIES:
-        flash("❌ Unknown scan category selected.", "danger")
-        return redirect(url_for("core.index"))
+        return jsonify({"error": "Unknown scan category."}), 400
 
-    #  Generate unique output filenames based on timestamp
-    timestamp = datetime.now().isoformat(timespec="microseconds").replace(":", "-").replace(".", "-")
-    output_dir = "scans"
-    os.makedirs(output_dir, exist_ok=True)
+    if request.form.get("authorized") != "yes":
+        return jsonify({"error": "Confirm that you are authorized to scan this lab network."}), 403
 
-    #  Output XML and log paths (temporary & final)
-    xml_filename = f"scan_{category.replace(' ', '_')}_{timestamp}.xml"
-    tmp_xml_path = os.path.join(output_dir, xml_filename + ".tmp")
-    final_xml_path = os.path.join(output_dir, xml_filename)
+    try:
+        target = validate_scan_target(request.form.get("target", ""))
+    except ScanScopeError as exc:
+        return jsonify({"error": str(exc)}), 400
 
-    log_filename = f"log_{category.replace(' ', '_')}_{timestamp}.txt"
-    log_path = os.path.join(output_dir, log_filename)
+    timestamp = (
+        datetime.now()
+        .isoformat(timespec="microseconds")
+        .replace(":", "-")
+        .replace(".", "-")
+    )
+    output_dir = SCANS_DIR
+    output_dir.mkdir(parents=True, exist_ok=True)
 
-    # ---------------------
-    #  Background scan logic
-    # ---------------------
+    safe_category = category.replace(" ", "_")
+    xml_filename = f"scan_{safe_category}_{timestamp}.xml"
+    tmp_xml_path = output_dir / f"{xml_filename}.tmp"
+    final_xml_path = output_dir / xml_filename
+    log_filename = f"log_{safe_category}_{timestamp}.txt"
+    log_path = output_dir / log_filename
+
     def background_scan():
         try:
-            with open(log_path, "w") as log_file:
-                #  Construct full Nmap command  no sudo for DOCKER sudo for Else
-                #full_cmd = ["sudo", "nmap"] + SCAN_CATEGORIES[category]["nmap_args"] + [
-                full_cmd = ["nmap"] + SCAN_CATEGORIES[category]["nmap_args"] + [
-                    "-oX", tmp_xml_path, target
-                ]
-                logging.info("Running command: %s", " ".join(full_cmd))
+            command = (
+                ["nmap"]
+                + SCAN_CATEGORIES[category]["nmap_args"]
+                + ["-oX", str(tmp_xml_path), target]
+            )
+            logging.info("Starting authorized PortScope scan for %s (%s)", target, category)
 
-                #  Start subprocess and write stdout to log
-                process = subprocess.Popen(full_cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-                for line in process.stdout:
-                    log_file.write(line)
-                    log_file.flush()
-                process.wait()
+            with log_path.open("w", encoding="utf-8") as log_file:
+                log_file.write(f"PortScope target: {target}\n")
+                log_file.write("Authorization confirmation received from the local operator.\n")
+                process = subprocess.Popen(
+                    command,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.STDOUT,
+                    text=True,
+                )
+                if process.stdout is not None:
+                    for line in process.stdout:
+                        log_file.write(line)
+                        log_file.flush()
+                return_code = process.wait()
 
-            time.sleep(1)  # 🧹 Allow disk I/O to catch up
+                if return_code != 0:
+                    log_file.write(f"\n[ERROR] Nmap exited with status {return_code}.\n")
+                    return
 
-            # ✅ Validate XML before renaming
+            if not tmp_xml_path.is_file():
+                raise RuntimeError("Nmap did not produce an XML output file.")
+
             try:
-                ET.parse(tmp_xml_path)  # If XML is invalid, raise exception
-            except ET.ParseError as e:
-                corrupt_path = tmp_xml_path + ".corrupt"
-                shutil.copy(tmp_xml_path, corrupt_path)
-                with open(log_path, "a") as log_file:
-                    log_file.write(f"[FATAL] XML parse error: {e}. Copied to {corrupt_path}\n")
+                ET.parse(str(tmp_xml_path))
+            except ET.ParseError as exc:
+                corrupt_path = tmp_xml_path.with_suffix(tmp_xml_path.suffix + ".corrupt")
+                shutil.copy2(tmp_xml_path, corrupt_path)
+                with log_path.open("a", encoding="utf-8") as log_file:
+                    log_file.write(f"[FATAL] XML parse error: {exc}. Copy: {corrupt_path.name}\n")
                 return
 
-            #  Rename temp XML to final name
-            os.rename(tmp_xml_path, final_xml_path)
+            os.replace(tmp_xml_path, final_xml_path)
+            parse_and_insert(str(final_xml_path), str(log_path))
 
-            #  Parse results and insert into database
-            parse_and_insert(final_xml_path, log_path)
+        except Exception as exc:
+            logging.exception("PortScope background scan failed")
+            with log_path.open("a", encoding="utf-8") as log_file:
+                log_file.write(f"[ERROR] {exc}\n")
 
-        except Exception as e:
-            #  Handle unexpected errors
-            with open(log_path, "a") as log_file:
-                log_file.write(f"[ERROR] {str(e)}\n")
-
-    #  Run scan in background thread (non-blocking)
-    Thread(target=background_scan).start()
-
-    #  Return log filename to frontend for progress tracking
-    return jsonify({"log": log_filename})
+    Thread(target=background_scan, daemon=True).start()
+    return jsonify({"log": log_filename}), 202
 
 
-# ---------------------
-#  Real-Time Scan Progress
-# ---------------------
 @bp.route("/scan_progress/<logfile>")
 def scan_progress(logfile):
-    """
-    Streams real-time progress percent based on log file contents.
-    Frontend consumes this via Server-Sent Events (SSE).
-    """
+    """Stream progress for a generated PortScope log file only."""
+    if (
+        secure_filename(logfile) != logfile
+        or not logfile.startswith("log_")
+        or not logfile.endswith(".txt")
+    ):
+        return jsonify({"error": "Invalid scan log name."}), 400
+
+    log_path = SCANS_DIR / logfile
 
     def stream():
-        log_path = os.path.join("scans", logfile)
         last_pos = 0
         percent = 0
-
-        #  Defined Nmap progress stages & their estimated percentages
         stages = [
             ("Initiating Ping Scan", 10),
             ("Completed Ping Scan", 20),
@@ -130,22 +138,21 @@ def scan_progress(logfile):
             ("Nmap done", 100),
         ]
 
-        #  Monitor the log file for known stage markers
         while percent < 100:
             try:
-                if os.path.exists(log_path):
-                    with open(log_path, "r") as f:
-                        f.seek(last_pos)
-                        lines = f.read()
-                        last_pos = f.tell()
+                if log_path.is_file():
+                    with log_path.open("r", encoding="utf-8", errors="replace") as log_file:
+                        log_file.seek(last_pos)
+                        lines = log_file.read()
+                        last_pos = log_file.tell()
 
-                        for marker, stage_percent in stages:
-                            if marker in lines and stage_percent > percent:
-                                percent = stage_percent
-                                yield f"data: {percent}\n\n"
+                    for marker, stage_percent in stages:
+                        if marker in lines and stage_percent > percent:
+                            percent = stage_percent
+                            yield f"data: {percent}\n\n"
+
                 time.sleep(1)
             except GeneratorExit:
-                break  #  Exit gracefully if client disconnects
+                break
 
     return Response(stream(), content_type="text/event-stream")
-

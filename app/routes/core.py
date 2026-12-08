@@ -7,6 +7,7 @@ from flask import Blueprint, render_template, request, redirect, flash, session,
 from werkzeug.utils import secure_filename
 from app.utils.db_utils import get_scan_summaries, delete_orphaned_results
 from app.utils.scanner_presets import SCAN_CATEGORIES
+from app.utils.scan_scope import live_scanning_enabled
 import sys
 import os, sqlite3, subprocess
 from datetime import datetime
@@ -32,7 +33,7 @@ def index():
     scans = get_scan_summaries(scan_type=scan_type, timestamp=timestamp)
 
     #  Render main dashboard view
-    return render_template("index.html", scans=scans, scan_categories=SCAN_CATEGORIES)
+    return render_template("index.html", scans=scans, scan_categories=SCAN_CATEGORIES, live_scanning_enabled=live_scanning_enabled())
 
 
 # ---------------------

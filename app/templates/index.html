@@ -37,27 +37,53 @@
     <button type="submit" class="btn btn-success btn-sm">Upload</button>
 </form>
 
-<!-- Scan Category Buttons -->
-<form id="scanForm" class="mb-4">
-    <div class="d-grid gap-2">
-        {% for name, details in scan_categories.items() %}
-        <button name="category" value="{{ name }}" class="btn btn-outline-primary" type="submit">
-            <strong>{{ name }}</strong> - {{ details.description }}
-        </button>
-        {% endfor %}
+<!-- Live scanning requires an explicit local opt-in and configured private lab scope. -->
+{% if live_scanning_enabled %}
+<div class="card card-body mb-4">
+    <h5 class="mb-3">Live Nmap Scan</h5>
+    <div class="row g-3 align-items-end mb-3">
+        <div class="col-md-6">
+            <label for="scanTarget" class="form-label">Authorized lab target (IPv4/CIDR)</label>
+            <input id="scanTarget" type="text" class="form-control" placeholder="192.168.56.0/24" required>
+            <div class="form-text">The target must be inside PORTSCOPE_AUTHORIZED_CIDRS in your local .env and cannot exceed 256 addresses.</div>
+        </div>
+        <div class="col-md-6">
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="authorizedTarget" required>
+                <label class="form-check-label" for="authorizedTarget">
+                    I own or administer this lab network and have permission to scan it
+                </label>
+            </div>
+        </div>
     </div>
-</form>
+    <form id="scanForm" class="mb-0">
+        <div class="d-grid gap-2">
+            {% for name, details in scan_categories.items() %}
+            <button name="category" value="{{ name }}" class="btn btn-outline-primary" type="submit">
+                <strong>{{ name }}</strong> - {{ details.description }}
+            </button>
+            {% endfor %}
+        </div>
+    </form>
+    <div class="form-text mt-2">Only scan systems and networks for which you have explicit permission.</div>
+</div>
 
-<!-- Fallback Scan Progress Bar (non-modal) -->
+<!-- Scan Progress -->
 <div class="progress mb-2" style="height: 25px; display: none;" id="scanProgressContainer">
     <div class="progress-bar progress-bar-striped progress-bar-animated bg-info" id="scanProgressBar" style="width: 0%">0%</div>
 </div>
-
-<!-- Timer Display (non-modal) -->
 <div id="scanTimers" class="mb-4" style="display: none;">
     <span class="text-muted">Elapsed: <strong id="scanDuration">0s</strong></span> |
     <span class="text-muted">ETA: <strong id="scanETA">calculating...</strong></span>
 </div>
+{% else %}
+<div class="alert alert-info mb-4" role="status">
+    <strong>Live scanning is disabled by default.</strong>
+    Import an Nmap XML file from your authorized lab to review hosts, services, and changes.
+    To enable live scanning locally, set PORTSCOPE_LIVE_SCANNING=true and configure a narrow,
+    private lab range in PORTSCOPE_AUTHORIZED_CIDRS in your .env file.
+</div>
+{% endif %}
 
 <!-- Scan Sessions Table -->
 {% if scans %}
@@ -138,6 +164,7 @@
 <!-- JavaScript for Running Scans and Updating Progress -->
 <script>
 document.addEventListener("DOMContentLoaded", function () {
+    if (!document.getElementById("scanForm")) return;
     const buttons = document.querySelectorAll("#scanForm button");
     const modal = new bootstrap.Modal(document.getElementById("scanProgressModal"));
     const modalBar = document.getElementById("modalScanProgressBar");
@@ -177,9 +204,17 @@ document.addEventListener("DOMContentLoaded", function () {
                     "Content-Type": "application/x-www-form-urlencoded",
                     "X-Requested-With": "XMLHttpRequest"
                 },
-                body: new URLSearchParams({ category: category })
+                body: new URLSearchParams({
+                    category: category,
+                    target: document.getElementById("scanTarget").value.trim(),
+                    authorized: document.getElementById("authorizedTarget").checked ? "yes" : "no"
+                })
             })
-            .then(response => response.json())
+            .then(async response => {
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || "Scan request was rejected.");
+                return data;
+            })
             .then(data => {
                 if (data.log) {
                     const eventSource = new EventSource(`/scan_progress/${data.log}`);
@@ -213,7 +248,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 }
             })
             .catch(err => {
-                alert("❌ Failed to start scan.");
+                alert(err.message || "❌ Failed to start scan.");
                 console.error(err);
                 if (modal) modal.hide();
                 fallbackContainer.style.display = "none";
