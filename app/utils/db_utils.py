@@ -184,7 +184,7 @@ def delete_orphaned_results():
             results_deleted = cursor.rowcount
 
             if has_request_context():
-                session.pop("last_deleted", None)
+                session.pop("last_deleted_token", None)
 
         # Optimize DB file size after deletion
         with sqlite3.connect(DB_PATH) as vacuum_conn:
@@ -713,6 +713,21 @@ def init_db():
             upload_time TEXT,
             session_id INTEGER,
             FOREIGN KEY(session_id) REFERENCES scan_sessions(id) ON DELETE SET NULL
+        )
+    """)
+
+    # Store one undo snapshot per browser session on the server. Flask's default
+    # session is a signed client-side cookie, so large scan results must not be
+    # serialized into it.
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS scan_deletion_backups (
+            token TEXT PRIMARY KEY,
+            original_session_id INTEGER NOT NULL,
+            session_data TEXT NOT NULL,
+            results_data TEXT NOT NULL,
+            tags_data TEXT NOT NULL,
+            uploads_data TEXT NOT NULL,
+            created_at TEXT NOT NULL
         )
     """)
 
