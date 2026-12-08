@@ -64,6 +64,7 @@ def tag_inventory():
             """, inserts)
 
         conn.commit()
+        conn.close()
         flash("✅ Tags updated successfully!", "success")
         return redirect(url_for("tagging.tag_inventory"))
 
