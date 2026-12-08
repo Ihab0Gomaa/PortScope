@@ -334,5 +334,17 @@ class TagIntegrityTests(unittest.TestCase):
         self.assertEqual(("Previous device label",), row)
 
 
+    def test_scan_detail_matches_ip_only_tag_when_scan_has_no_mac(self):
+        ip = "192.0.2.64"
+        self.insert_result(self.current_session_id, ip, "")
+        self.insert_global_tag(ip, "", device="IP-only device label")
+
+        response = self.client.get(f"/scan/{self.current_session_id}")
+
+        self.assertEqual(200, response.status_code)
+        page = response.get_data(as_text=True)
+        self.assertIn('value="IP-only device label"', page)
+
+
 if __name__ == "__main__":
     unittest.main()
