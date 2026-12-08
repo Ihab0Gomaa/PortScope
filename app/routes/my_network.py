@@ -4,7 +4,8 @@
 # -------------------------
 
 from flask import Blueprint, render_template, request, redirect, flash, url_for
-from app.config import DB_PATH
+from app.config import DB_PATH, LOG_DIR
+import os
 import sqlite3
 import logging
 import ipaddress
@@ -15,7 +16,8 @@ logger.setLevel(logging.INFO)
 logger.propagate = False
 
 if not logger.hasHandlers():
-    handler = logging.FileHandler("logs/mynetwork.log")
+    os.makedirs(LOG_DIR, exist_ok=True)
+    handler = logging.FileHandler(os.path.join(LOG_DIR, "mynetwork.log"), encoding="utf-8")
     handler.setFormatter(logging.Formatter('%(asctime)s - %(levelname)s - %(message)s'))
     logger.addHandler(handler)
 
