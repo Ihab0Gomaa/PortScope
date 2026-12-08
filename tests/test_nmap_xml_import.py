@@ -1,0 +1,140 @@
+"""Regression tests for importing Nmap XML into an isolated SQLite database."""
+
+import os
+
+# app.config requires a secret at import time. This value is test-only and is
+# never used by a deployed PortScope instance.
+os.environ.setdefault("SECRET_KEY", "portscope-test-only-secret")
+
+import shutil
+import sqlite3
+import tempfile
+import unittest
+from pathlib import Path
+
+from app import config
+from app.utils import db_utils, parse2_nmap
+
+
+class NmapXmlImportTests(unittest.TestCase):
+    def setUp(self):
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.temp_root = Path(self.temp_dir.name)
+        self.database_path = self.temp_root / "isolated-test.db"
+
+        self.original_parser_db_path = parse2_nmap.DB_PATH
+        self.original_utils_db_path = db_utils.DB_PATH
+        parse2_nmap.DB_PATH = str(self.database_path)
+        db_utils.DB_PATH = str(self.database_path)
+        db_utils.init_db()
+
+        self.original_cwd = os.getcwd()
+        self.alternate_cwd = self.temp_root / "different-working-directory"
+        self.alternate_cwd.mkdir()
+
+    def tearDown(self):
+        os.chdir(self.original_cwd)
+        parse2_nmap.DB_PATH = self.original_parser_db_path
+        db_utils.DB_PATH = self.original_utils_db_path
+        self.temp_dir.cleanup()
+
+    def test_parser_uses_the_application_database_configuration(self):
+        self.assertEqual(parse2_nmap.DB_PATH, config.DB_PATH)
+
+    def test_imports_hosts_ports_and_metadata_outside_project_working_directory(self):
+        source = Path(__file__).parent / "fixtures" / "sample_nmap.xml"
+        xml_path = self.temp_root / "scan_quick_20261208T070000.xml"
+        shutil.copyfile(source, xml_path)
+
+        os.chdir(self.alternate_cwd)
+        session_id = parse2_nmap.parse_and_insert(str(xml_path))
+        os.chdir(self.original_cwd)
+
+        self.assertIsInstance(session_id, int)
+        self.assertFalse((self.alternate_cwd / "nmap_results.db").exists())
+
+        with sqlite3.connect(self.database_path) as conn:
+            session = conn.execute(
+                "SELECT timestamp, scan_type FROM scan_sessions WHERE id = ?",
+                (session_id,),
+            ).fetchone()
+            self.assertEqual(("20261208 070000", "quick"), session)
+
+            rows = conn.execute(
+                """
+                SELECT ip, protocol, port, state, service, product, version,
+                       os, cpe, uptime, last_boot, script, risk_score
+                FROM scan_results
+                WHERE session_id = ?
+                ORDER BY ip, port
+                """,
+                (session_id,),
+            ).fetchall()
+
+            self.assertEqual(2, len(rows))
+            by_ip = {row[0]: row for row in rows}
+
+            ssh = by_ip["192.0.2.10"]
+            self.assertEqual(
+                (
+                    "192.0.2.10",
+                    "tcp",
+                    22,
+                    "open",
+                    "ssh",
+                    "OpenSSH",
+                    "9.6p1",
+                    "Linux 6.x",
+                    "cpe:/o:linux:linux_kernel",
+                    "86400",
+                    "2026-12-07T07:00:00+00:00",
+                    "sample fixture output",
+                    5,
+                ),
+                ssh,
+            )
+
+            no_ports = by_ip["192.0.2.20"]
+            self.assertIsNone(no_ports[2])
+            self.assertEqual("filtered", no_ports[3])
+            self.assertEqual("All ports filtered or closed", no_ports[4])
+
+            tags = conn.execute(
+                """
+                SELECT tag_type, tag_value
+                FROM tags
+                WHERE session_id = ? AND ip = ?
+                ORDER BY tag_type
+                """,
+                (session_id, "192.0.2.10"),
+            ).fetchall()
+            self.assertEqual(
+                [("device", "Linux Server"), ("service", "Remote Access")],
+                tags,
+            )
+
+            imported_ips = {
+                row[0]
+                for row in conn.execute(
+                    "SELECT DISTINCT ip FROM scan_results WHERE session_id = ?",
+                    (session_id,),
+                )
+            }
+            self.assertNotIn("192.0.2.99", imported_ips)
+
+    def test_malformed_xml_does_not_create_a_scan_session(self):
+        malformed_path = self.temp_root / "scan_custom_20261208T070001.xml"
+        malformed_path.write_text("<nmaprun><host>", encoding="utf-8")
+
+        session_id = parse2_nmap.parse_and_insert(str(malformed_path))
+        self.assertIsNone(session_id)
+
+        with sqlite3.connect(self.database_path) as conn:
+            session_count = conn.execute(
+                "SELECT COUNT(*) FROM scan_sessions"
+            ).fetchone()[0]
+        self.assertEqual(0, session_count)
+
+
+if __name__ == "__main__":
+    unittest.main()
