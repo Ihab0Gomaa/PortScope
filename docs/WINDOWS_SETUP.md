@@ -2,13 +2,25 @@
 
 This guide covers the PortScope workflow: importing an Nmap XML file, reviewing scan details, comparing two scan sessions, and adding basic tags. The application does not execute Nmap scans.
 
+## Recommended daily launch
+
+After installing the dependencies below, double-click `Start-PortScope.bat` in the repository folder. The launcher opens the dashboard and stores the local database, imported XML files, logs, and stable secret under `%LOCALAPPDATA%\\PortScope`. This location is separate from the source code and persists across restarts.
+
+You can use the same launcher from PowerShell:
+
+```powershell
+& .\\.venv\\Scripts\\python.exe run_local.py
+```
+
+Stop the application with Ctrl+C in the launcher's console window. It listens only on `127.0.0.1`.
+
 ## 1. Create a Python environment
 
 Open PowerShell in the repository folder:
 
 ```powershell
-py -3.12 --version
-py -3.12 -m venv .venv
+python --version
+python -m venv .venv
 & .\.venv\Scripts\python.exe -m pip install --upgrade pip
 & .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
