@@ -51,17 +51,51 @@ nmap_dashboard/
 
 
 
-# Development Tips
-If you're not using Docker (for development only):
-python3 -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
-python3 run.py
+# Local Development (without Docker)
 
-# Secrets are read from .env: YOU HAVE TO CREATE ONE
-SECRET_KEY=replace-this-key
+Create and activate a virtual environment.
+
+**Windows PowerShell**
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
+
+**Linux / Kali**
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+Install the dependencies:
+```bash
+python -m pip install -r requirements.txt
+```
+
+Create your local environment file:
+```bash
+cp .env.example .env
+```
+On Windows, use `Copy-Item .env.example .env` in PowerShell.
+
+Generate a private key:
+```bash
+python -c "import secrets; print(secrets.token_hex(32))"
+```
+Paste the generated value into `.env` as `SECRET_KEY=...`. Keep `.env` private; it is excluded by `.gitignore`. Do not commit or share your actual secret.
+
+Start the local application:
+```bash
+python run.py
+```
+The Flask debug server is disabled by default and listens only on `127.0.0.1`. Set `FLASK_DEBUG=1` only when actively debugging locally; do not expose the debug server to a network.
+
+Optional environment settings:
+```env
 PYTHONDONTWRITEBYTECODE=1
 PYTHONUNBUFFERED=1
+```
+
 
 # Getting Started (with Docker) Requirements
 - Docker v20+
