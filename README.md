@@ -26,6 +26,10 @@ PortScope is a Flask-powered dashboard for reviewing Nmap XML scan results, unde
 This repository is a customized fork of [Nmap Dashboard by Yair Martinez](https://github.com/yairemartinez/nmap_dashboard). The upstream MIT license and attribution are retained. PortScope-specific changes are documented in the project pull requests and audit notes.
 Built for personal network reconnaissance. Dockerized for portability. No external dependencies required beyond Docker.
 
+## Windows 11 local setup
+
+For a PowerShell-based local setup, isolated test run, and optional PDF-rendering dependencies, see [the Windows setup guide](docs/WINDOWS_SETUP.md).
+
 Features
 - View and manage Nmap scan results through a web UI
 - Tag devices and ports with custom labels

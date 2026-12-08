@@ -9,7 +9,6 @@ from app.utils.db_utils import (
     get_scan_summaries, get_hosts_and_ports
 )
 from app.utils.risk_utils import compute_host_risk_and_reasons, compute_row_risk_score
-from weasyprint import HTML, logger as weasy_logger
 from app.config import DB_PATH
 from app.utils.tag_suggestions import suggest_tags
 from app.utils.custom_logging import export_logger
@@ -273,6 +272,23 @@ def export_pdf(session_id):
     export_logger.info(f"Starting export for session {session_id}")
 
     try:
+        # Load the native PDF renderer only when PDF export is requested. This
+        # keeps the dashboard and XML-import workflow usable when the optional
+        # Pango runtime is not installed (a common Windows setup difference).
+        try:
+            from weasyprint import HTML
+        except (ImportError, OSError) as dependency_error:
+            export_logger.warning(
+                "PDF export is unavailable because WeasyPrint could not load its native runtime: %s",
+                dependency_error,
+            )
+            return (
+                "PDF export is unavailable because WeasyPrint's native Pango runtime "
+                "could not be loaded. See docs/WINDOWS_SETUP.md for setup instructions.",
+                503,
+                {"Content-Type": "text/plain; charset=utf-8"},
+            )
+
         #  Get current timestamp
         timestamp = datetime.now().strftime("%Y-%m-%d %H:%M")
         filename_ts = datetime.now().strftime("%Y%m%d-%H%M")
