@@ -61,7 +61,7 @@ class NmapXmlImportTests(unittest.TestCase):
                 "SELECT timestamp, scan_type FROM scan_sessions WHERE id = ?",
                 (session_id,),
             ).fetchone()
-            self.assertEqual(("20261208 070000", "quick"), session)
+            self.assertEqual(("2026-12-08 07:00:00", "quick"), session)
 
             rows = conn.execute(
                 """
@@ -124,6 +124,21 @@ class NmapXmlImportTests(unittest.TestCase):
                 )
             }
             self.assertNotIn("192.0.2.99", imported_ips)
+
+    def test_parser_uses_timestamp_before_generated_uuid_suffix(self):
+        source = Path(__file__).resolve().parents[1] / "app" / "static" / "sample_nmap.xml"
+        xml_path = self.temp_root / "scan_security_export_20261208T205900_a1b2c3d4e5.xml"
+        shutil.copyfile(source, xml_path)
+
+        session_id = parse2_nmap.parse_and_insert(str(xml_path))
+
+        with closing(sqlite3.connect(self.database_path)) as conn:
+            metadata = conn.execute(
+                "SELECT timestamp, scan_type FROM scan_sessions WHERE id = ?",
+                (session_id,),
+            ).fetchone()
+
+        self.assertEqual(("2026-12-08 20:59:00", "security"), metadata)
 
     def test_summary_excludes_host_only_fallback_from_services_and_dashboard_counts(self):
         source = Path(__file__).resolve().parents[1] / "app" / "static" / "sample_nmap.xml"
