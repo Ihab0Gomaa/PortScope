@@ -5,7 +5,7 @@
 
 import sqlite3
 import os, sys
-from flask import session, flash, redirect, url_for, has_request_context
+from flask import flash, redirect, url_for
 from app.config import DB_PATH
 from collections import defaultdict
 
@@ -182,9 +182,6 @@ def delete_orphaned_results():
             cursor = conn.cursor()
             cursor.execute("DELETE FROM scan_results WHERE session_id NOT IN (SELECT id FROM scan_sessions)")
             results_deleted = cursor.rowcount
-
-            if has_request_context():
-                session.pop("last_deleted_token", None)
 
         # Optimize DB file size after deletion
         with sqlite3.connect(DB_PATH) as vacuum_conn:
