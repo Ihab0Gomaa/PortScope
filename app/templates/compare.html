@@ -144,6 +144,8 @@
               <thead class="table-light">
                 <tr>
                   <th>Port</th>
+                  <th>Protocol</th>
+                  <th>Change</th>
                   <th>State</th>
                   <th>Service</th>
                   <th>Version</th>
@@ -160,6 +162,16 @@
                 <!-- 🔸 Row Showing Comparison for a Single Port -->
                 <tr>
                   <td>{{ row.port }}</td>
+                  <td>{{ row.protocol | upper }}</td>
+                  <td>
+                    {% if row.change_type == 'added' %}
+                      <span class="badge bg-success">Added</span>
+                    {% elif row.change_type == 'removed' %}
+                      <span class="badge bg-danger">Removed</span>
+                    {% else %}
+                      <span class="badge bg-warning text-dark">Changed</span>
+                    {% endif %}
+                  </td>
 
                   <!-- Compare Each Attribute With Change Highlighting -->
                   <td class="max-100">
@@ -245,7 +257,7 @@
                   <!-- 🔹 Full Details Link -->
                   <td>
                     <a class="btn btn-sm btn-outline-secondary"
-                      href="{{ url_for('compare.full_info', old_id=old_id, new_id=new_id, ip=ip, port=row.port) }}">
+                      href="{{ url_for('compare.full_info', old_id=old_id, new_id=new_id, ip=ip, port=row.port, protocol=row.protocol) }}">
                       Full
                     </a>
                   </td>
