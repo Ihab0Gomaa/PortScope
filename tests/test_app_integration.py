@@ -31,8 +31,6 @@ class ApplicationHttpIntegrationTests(unittest.TestCase):
                     "PORTSCOPE_DATABASE_PATH": str(database_path),
                     "PORTSCOPE_UPLOAD_FOLDER": str(upload_folder),
                     "PORTSCOPE_LOG_DIR": str(log_folder),
-                    "PORTSCOPE_LIVE_SCANNING": "false",
-                    "PORTSCOPE_AUTHORIZED_CIDRS": "",
                     "FLASK_DEBUG": "0",
                     "PYTHONPATH": str(project_root)
                     + os.pathsep
@@ -68,7 +66,7 @@ class ApplicationHttpIntegrationTests(unittest.TestCase):
             self.assertEqual(200, summary["stylesheet_http"])
             self.assertEqual("text/css", summary["stylesheet_content_type"])
             self.assertEqual(0, summary["duplicate_html_ids"])
-            self.assertEqual(403, summary["live_scan_disabled_http"])
+            self.assertEqual(404, summary["excluded_routes_http"])
             self.assertEqual(302, summary["upload_http"])
             self.assertEqual(200, summary["detail_http"])
             self.assertEqual(2, summary["imported_result_rows"])
