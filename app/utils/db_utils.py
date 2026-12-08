@@ -39,7 +39,12 @@ def get_scan_summaries(scan_type=None, timestamp=None):
 def get_dashboard_summary(session_ids):
     """Return aggregate counts for the sessions currently visible on the dashboard."""
     selected_ids = sorted({int(session_id) for session_id in session_ids})
-    summary = {"sessions": len(selected_ids), "host_records": 0, "open_ports": 0}
+    summary = {
+        "sessions": len(selected_ids),
+        "host_records": 0,
+        "port_records": 0,
+        "open_ports": 0,
+    }
     if not selected_ids:
         return summary
 
