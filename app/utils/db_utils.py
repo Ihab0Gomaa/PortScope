@@ -225,6 +225,7 @@ def get_tags(ip, mac=None, session_id=None):
     cursor = conn.cursor()
 
     try:
+        mac_is_ambiguous = False
         if not mac and session_id is not None:
             cursor.execute(
                 """
@@ -240,22 +241,24 @@ def get_tags(ip, mac=None, session_id=None):
             if len(session_macs) == 1:
                 mac = session_macs[0]
             elif len(session_macs) > 1:
-                mac = ""
+                mac_is_ambiguous = True
 
-        normalized_mac = normalize_mac(mac)
-        cursor.execute(
-            """
-            SELECT device_tag, service_tag
-            FROM global_tags
-            WHERE ip = ?
-              AND UPPER(REPLACE(REPLACE(REPLACE(
-                    TRIM(COALESCE(mac_addr, '')), ':', ''
-                  ), '-', ''), ' ', '')) = ?
-            LIMIT 1
-            """,
-            (ip, normalized_mac),
-        )
-        global_row = cursor.fetchone()
+        global_row = None
+        if not mac_is_ambiguous:
+            normalized_mac = normalize_mac(mac)
+            cursor.execute(
+                """
+                SELECT device_tag, service_tag
+                FROM global_tags
+                WHERE ip = ?
+                  AND UPPER(REPLACE(REPLACE(REPLACE(
+                        TRIM(COALESCE(mac_addr, '')), ':', ''
+                      ), '-', ''), ' ', '')) = ?
+                LIMIT 1
+                """,
+                (ip, normalized_mac),
+            )
+            global_row = cursor.fetchone()
         global_device, global_service = (
             global_row if global_row else ("", "")
         )
