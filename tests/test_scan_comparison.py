@@ -136,6 +136,17 @@ class ScanComparisonTests(unittest.TestCase):
         self.assertIn('name="new_id"', page)
         self.assertIn("Compare selected scans", page)
 
+    def test_compare_form_defaults_to_earlier_then_later_session(self):
+        response = self.client.get("/compare")
+
+        self.assertEqual(200, response.status_code)
+        page = response.get_data(as_text=True)
+        earlier_select = page.split('id="old_id"', 1)[1].split("</select>", 1)[0]
+        later_select = page.split('id="new_id"', 1)[1].split("</select>", 1)[0]
+
+        self.assertIn(f'value="{self.old_id}" selected', earlier_select)
+        self.assertIn(f'value="{self.new_id}" selected', later_select)
+
     def test_same_numeric_port_is_compared_independently_for_tcp_and_udp(self):
         # Insert TCP first and UDP second in both sessions. A port-only dictionary
         # key overwrites the TCP record with UDP and loses the actual TCP change.
