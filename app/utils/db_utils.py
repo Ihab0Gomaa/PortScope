@@ -625,5 +625,5 @@ def init_db():
 
     conn.commit()
     conn.close()
-    print("✅ Database initialized with all necessary tables.")
+    print("Database initialized with all necessary tables.")
 

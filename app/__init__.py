@@ -44,10 +44,10 @@ def create_app():
     # Initialize database (once per app context)
     if not os.path.exists(config.DB_PATH):
         with app.app_context():
-            print("🛠 Initializing DB for the first time...")
+            print("Initializing database for the first time...")
             init_db()
     else:
-        print("✅ Using existing database.")
+        print("Using existing database.")
 
     return app
 
