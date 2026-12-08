@@ -4,12 +4,12 @@ This guide covers the PortScope workflow: importing an Nmap XML file, reviewing 
 
 ## Recommended daily launch
 
-After installing the dependencies below, double-click `Start-PortScope.bat` in the repository folder. The launcher opens the dashboard and stores the local database, imported XML files, logs, and stable secret under `%LOCALAPPDATA%\\PortScope`. This location is separate from the source code and persists across restarts.
+After installing the dependencies below, double-click `Start-PortScope.bat` in the repository folder. The launcher opens the dashboard and stores the local database, imported XML files, logs, and stable secret under `%LOCALAPPDATA%\PortScope`. This location is separate from the source code and persists across restarts.
 
 You can use the same launcher from PowerShell:
 
 ```powershell
-& .\\.venv\\Scripts\\python.exe run_local.py
+& .\.venv\Scripts\python.exe run_local.py
 ```
 
 Stop the application with Ctrl+C in the launcher's console window. It listens only on `127.0.0.1`.
