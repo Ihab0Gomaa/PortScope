@@ -10,7 +10,7 @@ from app.config import DB_PATH, UPLOAD_FOLDER
 from app.utils.scanner_presets import SCAN_CATEGORIES
 from app.utils.scan_scope import live_scanning_enabled
 import sys
-import os, sqlite3, subprocess
+import os, sqlite3, subprocess, json, secrets
 from datetime import datetime
 import re
 import logging
@@ -22,6 +22,144 @@ bp = Blueprint("core", __name__)
 # ---------------------
 #  Route: Dashboard Home
 # ---------------------
+def _has_undo_backup(token):
+    """Return whether this browser session has a restorable snapshot."""
+    if not token:
+        return False
+    conn = sqlite3.connect(DB_PATH)
+    try:
+        return conn.execute(
+            "SELECT 1 FROM scan_deletion_backups WHERE token = ?",
+            (token,),
+        ).fetchone() is not None
+    finally:
+        conn.close()
+
+
+def _load_undo_backup(cursor, token):
+    """Decode a server-side deletion snapshot using a session-held token."""
+    cursor.execute(
+        """
+        SELECT session_data, results_data, tags_data, uploads_data
+        FROM scan_deletion_backups
+        WHERE token = ?
+        """,
+        (token,),
+    )
+    row = cursor.fetchone()
+    if not row:
+        return None
+
+    return {
+        "session": json.loads(row[0]),
+        "results": json.loads(row[1]),
+        "tags": json.loads(row[2]),
+        "uploads": json.loads(row[3]),
+    }
+
+
+def _restore_scan_result(cursor, row, new_session_id):
+    """Restore one scan_results row, preserving its ID when it is available."""
+    values = (row[0], new_session_id, *row[2:])
+    columns = """
+        id, session_id, ip, hostname, mac_addr, vendor, protocol, port,
+        state, service, product, version, os, cpe, uptime, last_boot,
+        script, risk_score
+    """
+    placeholders = ", ".join("?" for _ in range(18))
+    try:
+        cursor.execute(
+            f"INSERT INTO scan_results ({columns}) VALUES ({placeholders})",
+            values,
+        )
+    except sqlite3.IntegrityError:
+        # Another row may have reused the old primary key while this scan was
+        # deleted. Keep the data and let SQLite allocate a fresh row ID.
+        cursor.execute(
+            """
+            INSERT INTO scan_results (
+                session_id, ip, hostname, mac_addr, vendor, protocol, port,
+                state, service, product, version, os, cpe, uptime, last_boot,
+                script, risk_score
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (new_session_id, *row[2:]),
+        )
+
+
+def _restore_scan_tag(cursor, row, new_session_id):
+    """Restore one session-local tag and preserve its ID when possible."""
+    try:
+        cursor.execute(
+            """
+            INSERT INTO tags (id, session_id, ip, tag_type, tag_value)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            (row[0], new_session_id, row[2], row[3], row[4]),
+        )
+    except sqlite3.IntegrityError:
+        cursor.execute(
+            """
+            INSERT INTO tags (session_id, ip, tag_type, tag_value)
+            VALUES (?, ?, ?, ?)
+            """,
+            (new_session_id, row[2], row[3], row[4]),
+        )
+
+
+def _restore_upload(cursor, row, new_session_id):
+    """Reconnect a detached upload, or recreate it if its row was removed."""
+    upload_id, filename, upload_time, _old_session_id = row
+    existing = cursor.execute(
+        "SELECT filename, upload_time, session_id FROM uploads WHERE id = ?",
+        (upload_id,),
+    ).fetchone()
+
+    if existing:
+        if (
+            existing[0] == filename
+            and existing[1] == upload_time
+            and existing[2] is None
+        ):
+            cursor.execute(
+                "UPDATE uploads SET session_id = ? WHERE id = ?",
+                (new_session_id, upload_id),
+            )
+        elif (
+            existing[0] == filename
+            and existing[1] == upload_time
+            and existing[2] == new_session_id
+        ):
+            return
+        else:
+            # Do not hijack an upload row that now belongs to something else.
+            cursor.execute(
+                """
+                INSERT INTO uploads (filename, upload_time, session_id)
+                VALUES (?, ?, ?)
+                """,
+                (filename, upload_time, new_session_id),
+            )
+        return
+
+    try:
+        cursor.execute(
+            """
+            INSERT INTO uploads (id, filename, upload_time, session_id)
+            VALUES (?, ?, ?, ?)
+            """,
+            (upload_id, filename, upload_time, new_session_id),
+        )
+    except sqlite3.IntegrityError:
+        cursor.execute(
+            """
+            INSERT INTO uploads (filename, upload_time, session_id)
+            VALUES (?, ?, ?)
+            """,
+            (filename, upload_time, new_session_id),
+        )
+
+
 @bp.route("/")
 def index():
     """
@@ -29,12 +167,16 @@ def index():
     """
     scan_type = request.args.get("scan_type")
     timestamp = request.args.get("timestamp")
-
-    #  Get filtered or all scan summaries
     scans = get_scan_summaries(scan_type=scan_type, timestamp=timestamp)
+    undo_available = _has_undo_backup(session.get("last_deleted_token"))
 
-    #  Render main dashboard view
-    return render_template("index.html", scans=scans, scan_categories=SCAN_CATEGORIES, live_scanning_enabled=live_scanning_enabled())
+    return render_template(
+        "index.html",
+        scans=scans,
+        scan_categories=SCAN_CATEGORIES,
+        live_scanning_enabled=live_scanning_enabled(),
+        undo_available=undo_available,
+    )
 
 
 # ---------------------
@@ -43,27 +185,106 @@ def index():
 @bp.route("/delete/<int:session_id>", methods=["POST"])
 def delete_scan(session_id):
     """
-    Delete a scan session and store it in session for undo capability.
+    Delete a scan and retain a complete server-side snapshot for one-step undo.
+
+    Related result and scan-local tag rows are explicitly removed because
+    SQLite foreign-key enforcement is connection-specific and is not assumed.
+    Upload records are detached, not deleted. XML and log files are retained.
     """
-    conn = sqlite3.connect(DB_PATH)
-    cursor = conn.cursor()
+    conn = sqlite3.connect(DB_PATH, timeout=10.0)
+    token = secrets.token_urlsafe(32)
 
-    #  Save session and results before deletion
-    cursor.execute("SELECT timestamp, scan_type, xml_path, log_path FROM scan_sessions WHERE id = ?", (session_id,))
-    session_data = cursor.fetchone()
+    try:
+        cursor = conn.cursor()
+        cursor.execute("BEGIN IMMEDIATE")
 
-    cursor.execute("SELECT * FROM scan_results WHERE session_id = ?", (session_id,))
-    results_data = cursor.fetchall()
+        cursor.execute(
+            """
+            SELECT id, timestamp, scan_type, xml_path, log_path, log_text
+            FROM scan_sessions
+            WHERE id = ?
+            """,
+            (session_id,),
+        )
+        session_data = cursor.fetchone()
+        if not session_data:
+            conn.rollback()
+            flash("The selected scan session no longer exists.", "warning")
+            return redirect(url_for("core.index"))
 
-    #  Store deleted data in Flask session for undo
-    session["last_deleted"] = {"session": session_data, "results": results_data}
+        cursor.execute(
+            "SELECT * FROM scan_results WHERE session_id = ? ORDER BY id",
+            (session_id,),
+        )
+        results_data = cursor.fetchall()
 
-    #  Delete from database
-    cursor.execute("DELETE FROM scan_sessions WHERE id = ?", (session_id,))
-    conn.commit()
-    conn.close()
+        cursor.execute(
+            """
+            SELECT id, session_id, ip, tag_type, tag_value
+            FROM tags
+            WHERE session_id = ?
+            ORDER BY id
+            """,
+            (session_id,),
+        )
+        tags_data = cursor.fetchall()
 
-    flash("Scan deleted. You can undo this action.", "success")
+        cursor.execute(
+            """
+            SELECT id, filename, upload_time, session_id
+            FROM uploads
+            WHERE session_id = ?
+            ORDER BY id
+            """,
+            (session_id,),
+        )
+        uploads_data = cursor.fetchall()
+
+        previous_token = session.get("last_deleted_token")
+        if previous_token:
+            cursor.execute(
+                "DELETE FROM scan_deletion_backups WHERE token = ?",
+                (previous_token,),
+            )
+
+        cursor.execute(
+            """
+            INSERT INTO scan_deletion_backups (
+                token, original_session_id, session_data, results_data,
+                tags_data, uploads_data, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                token,
+                session_id,
+                json.dumps(session_data, ensure_ascii=False),
+                json.dumps(results_data, ensure_ascii=False),
+                json.dumps(tags_data, ensure_ascii=False),
+                json.dumps(uploads_data, ensure_ascii=False),
+                datetime.now().isoformat(timespec="seconds"),
+            ),
+        )
+
+        cursor.execute("DELETE FROM scan_results WHERE session_id = ?", (session_id,))
+        cursor.execute("DELETE FROM tags WHERE session_id = ?", (session_id,))
+        cursor.execute(
+            "UPDATE uploads SET session_id = NULL WHERE session_id = ?",
+            (session_id,),
+        )
+        cursor.execute("DELETE FROM scan_sessions WHERE id = ?", (session_id,))
+        if cursor.rowcount != 1:
+            raise RuntimeError("The scan session could not be deleted.")
+
+        conn.commit()
+        session["last_deleted_token"] = token
+        flash("Scan deleted. You can undo this action.", "success")
+    except Exception:
+        conn.rollback()
+        logging.exception("Failed to delete scan session %s", session_id)
+        flash("The scan could not be deleted. No changes were saved.", "danger")
+    finally:
+        conn.close()
+
     return redirect(url_for("core.index"))
 
 
@@ -72,44 +293,75 @@ def delete_scan(session_id):
 # ---------------------
 @bp.route("/undo_delete", methods=["POST"])
 def undo_delete():
-    """
-    Restore the last deleted scan from session memory.
-    """
-    deleted = session.get("last_deleted")
-    if not deleted:
+    """Restore the most recently deleted scan from its server-side snapshot."""
+    token = session.get("last_deleted_token")
+    if not token:
         flash("No scan to undo.", "warning")
         return redirect(url_for("core.index"))
 
+    conn = sqlite3.connect(DB_PATH, timeout=10.0)
     try:
-        conn = sqlite3.connect(DB_PATH)
         cursor = conn.cursor()
+        cursor.execute("BEGIN IMMEDIATE")
 
-        #  Re-insert session info
-        cursor.execute("""
-            INSERT INTO scan_sessions (timestamp, scan_type, xml_path, log_path)
-            VALUES (?, ?, ?, ?)
-        """, deleted["session"])
-        new_session_id = cursor.lastrowid
+        deleted = _load_undo_backup(cursor, token)
+        if not deleted:
+            conn.rollback()
+            session.pop("last_deleted_token", None)
+            flash("The restore snapshot is no longer available.", "warning")
+            return redirect(url_for("core.index"))
 
-        #  Re-insert results under new session_id
-        updated_results = [(new_session_id,) + row[2:] for row in deleted["results"]]
-        cursor.executemany("""
-            INSERT INTO scan_results (
-                session_id, ip, hostname, mac_addr, vendor,
-                protocol, port, state, service, product,
-                version, os, cpe, uptime, last_boot, script, risk_score
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        """, updated_results)
+        session_data = deleted["session"]
+        original_id = session_data[0]
+        try:
+            cursor.execute(
+                """
+                INSERT INTO scan_sessions (
+                    id, timestamp, scan_type, xml_path, log_path, log_text
+                ) VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                tuple(session_data),
+            )
+            new_session_id = original_id
+        except sqlite3.IntegrityError:
+            # The old ID may have been reused after deletion. Never overwrite
+            # the new session; restore the deleted scan under a fresh ID.
+            cursor.execute(
+                """
+                INSERT INTO scan_sessions (
+                    timestamp, scan_type, xml_path, log_path, log_text
+                ) VALUES (?, ?, ?, ?, ?)
+                """,
+                tuple(session_data[1:]),
+            )
+            new_session_id = cursor.lastrowid
 
+        for result_row in deleted["results"]:
+            _restore_scan_result(cursor, result_row, new_session_id)
+
+        for tag_row in deleted["tags"]:
+            _restore_scan_tag(cursor, tag_row, new_session_id)
+
+        for upload_row in deleted["uploads"]:
+            _restore_upload(cursor, upload_row, new_session_id)
+
+        cursor.execute(
+            "DELETE FROM scan_deletion_backups WHERE token = ?",
+            (token,),
+        )
         conn.commit()
+
+        session.pop("last_deleted_token", None)
+        flash("Scan, results, tags, and upload records restored successfully.", "info")
+    except Exception:
+        conn.rollback()
+        logging.exception("Failed to restore deleted scan")
+        flash(
+            "The scan could not be restored. Its backup is still available; you can retry.",
+            "danger",
+        )
+    finally:
         conn.close()
-
-        #  Clear undo memory
-        session.pop("last_deleted")
-        flash("Scan restored successfully!", "info")
-
-    except Exception as e:
-        flash(f"❌ Error restoring scan: {e}", "danger")
 
     return redirect(url_for("core.index"))
 
@@ -119,16 +371,31 @@ def undo_delete():
 # ---------------------
 @bp.route("/undo_preview")
 def undo_preview():
-    """
-    Preview details of the last deleted scan session.
-    """
-    deleted = session.get("last_deleted")
-    if not deleted:
+    """Preview the last deleted scan from its server-side snapshot."""
+    token = session.get("last_deleted_token")
+    if not token:
         flash("No scan to preview.", "warning")
         return redirect(url_for("core.index"))
 
-    #  Render preview of deleted scan session + results
-    return render_template("undo_preview.html", session=deleted["session"], results=deleted["results"])
+    conn = sqlite3.connect(DB_PATH)
+    try:
+        cursor = conn.cursor()
+        deleted = _load_undo_backup(cursor, token)
+    finally:
+        conn.close()
+
+    if not deleted:
+        session.pop("last_deleted_token", None)
+        flash("The restore snapshot is no longer available.", "warning")
+        return redirect(url_for("core.index"))
+
+    return render_template(
+        "undo_preview.html",
+        session=deleted["session"],
+        results=deleted["results"],
+        tags=deleted["tags"],
+        uploads=deleted["uploads"],
+    )
 
 
 # ---------------------
