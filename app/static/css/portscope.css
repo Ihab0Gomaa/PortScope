@@ -371,3 +371,25 @@ body.ports-body {
     .dashboard-tools-grid { grid-template-columns: 1fr; }
     .import-form { align-items: stretch; flex-direction: column; }
 }
+
+.scan-risk-legend {
+    padding: .9rem 1rem;
+    border: 1px solid var(--ports-line);
+    border-radius: 12px;
+    background: #fff;
+}
+.legend-box {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    margin-right: .35rem;
+    border-radius: 4px;
+    vertical-align: -3px;
+}
+.compare-legend {
+    padding: .9rem 1rem;
+    border: 1px solid var(--ports-line);
+    border-left: 4px solid var(--ports-blue);
+    border-radius: 12px;
+    background: #f8fafc;
+}
