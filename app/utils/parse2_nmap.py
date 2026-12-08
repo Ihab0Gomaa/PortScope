@@ -7,6 +7,7 @@
 import inspect
 import sys
 import os
+import re
 import sqlite3
 import xml.etree.ElementTree as ET
 from datetime import datetime
@@ -167,11 +168,29 @@ def parse_and_insert(xml_path, log_path=None):
         conn.close()
         return
 
-    # Extract scan metadata from filename
+    # Extract scan metadata from the generated filename. Uploads may end
+    # with a short UUID, so the timestamp is not necessarily the last token.
     filename = os.path.basename(xml_path)
-    parts = filename.replace(".xml", "").split("_")
-    scan_type = parts[1] if len(parts) >= 3 else "custom"
-    timestamp = parts[-1].replace("T", " ") if len(parts) >= 3 else datetime.now().isoformat(timespec="seconds")
+    filename_stem = os.path.splitext(filename)[0]
+    parts = filename_stem.split("_")
+    scan_type = (
+        parts[1]
+        if len(parts) >= 3 and parts[0].lower() == "scan"
+        else "custom"
+    )
+
+    timestamp_tokens = [
+        part for part in parts
+        if re.fullmatch(r"\\d{8}(?:T|-)\\d{6}", part)
+    ]
+    if timestamp_tokens:
+        timestamp_token = timestamp_tokens[-1]
+        timestamp_format = "%Y%m%dT%H%M%S" if "T" in timestamp_token else "%Y%m%d-%H%M%S"
+        timestamp = datetime.strptime(timestamp_token, timestamp_format).strftime("%Y-%m-%d %H:%M:%S")
+    else:
+        # Retain compatibility with older direct parser inputs that used
+        # scan_<type>_<timestamp> without a generated UUID suffix.
+        timestamp = parts[-1].replace("T", " ") if len(parts) >= 3 else datetime.now().isoformat(timespec="seconds")
 
     # Read log text if provided
     log_text = ""
