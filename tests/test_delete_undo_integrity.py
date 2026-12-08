@@ -457,6 +457,31 @@ class DeleteUndoIntegrityTests(unittest.TestCase):
                 ).fetchone()[0],
             )
 
+    def test_orphan_cleanup_does_not_invalidate_a_valid_undo_snapshot(self):
+        self.client.post(f"/delete/{self.target_session_id}")
+
+        cleanup_response = self.client.post("/cleanup_orphans")
+        self.assertEqual(302, cleanup_response.status_code)
+
+        with closing(sqlite3.connect(self.database_path)) as conn:
+            backup_count = conn.execute(
+                "SELECT COUNT(*) FROM scan_deletion_backups"
+            ).fetchone()[0]
+
+        self.assertEqual(1, backup_count)
+        preview_response = self.client.get("/undo_preview")
+        self.assertEqual(200, preview_response.status_code)
+
+        restore_response = self.client.post("/undo_delete")
+        self.assertEqual(302, restore_response.status_code)
+        with closing(sqlite3.connect(self.database_path)) as conn:
+            self.assertIsNotNone(
+                conn.execute(
+                    "SELECT id FROM scan_sessions WHERE id = ?",
+                    (self.target_session_id,),
+                ).fetchone()
+            )
+
     def test_restore_uses_new_id_if_original_session_id_was_reused(self):
         self.client.post(f"/delete/{self.target_session_id}")
 
