@@ -40,8 +40,9 @@ def tag_inventory():
             if not new_ip and not new_mac and not device_tag and not service_tag:
                 continue
 
-            if original_ip and original_mac:
-                #  Existing row: add to updates
+            if original_ip:
+                # The MAC is optional in the schema; IP-only rows are still
+                # existing records and must be editable rather than re-inserted.
                 updates.append((new_ip, new_mac, device_tag, service_tag, original_ip, original_mac))
             elif new_ip:
                 #  New entry: add to inserts (MAC optional)
@@ -70,16 +71,13 @@ def tag_inventory():
     # Fetch and display all tagged hosts
     # ---------------------------------------
     cursor.execute("""
-        SELECT 
-            gt.ip, 
-            COALESCE(gt.mac_addr, sr.mac_addr, '') AS mac_addr, 
-            gt.device_tag, 
-            gt.service_tag
+        SELECT
+            gt.ip,
+            COALESCE(gt.mac_addr, '') AS mac_addr,
+            COALESCE(gt.device_tag, '') AS device_tag,
+            COALESCE(gt.service_tag, '') AS service_tag
         FROM global_tags gt
-        LEFT JOIN scan_results sr 
-            ON gt.ip = sr.ip
-        GROUP BY gt.ip
-        ORDER BY gt.ip
+        ORDER BY gt.ip, gt.mac_addr
     """)
     tagged_hosts = cursor.fetchall()
     conn.close()
@@ -133,6 +131,7 @@ def delete_tag():
         deleted_target = f"[no IP] / {mac}"
 
     else:
+        conn.close()
         flash("❌ No IP or MAC provided for deletion", "danger")
         return redirect(url_for("tagging.tag_inventory"))
 
