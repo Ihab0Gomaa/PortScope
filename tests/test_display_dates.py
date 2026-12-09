@@ -71,11 +71,15 @@ class ScanDisplayDateTests(unittest.TestCase):
         self.assertEqual("nmap", scan_type)
 
     def test_legacy_timestamp_is_preserved_when_no_upload_time_exists(self):
-        with sqlite3.connect(self.database_path) as connection:
+        connection = sqlite3.connect(self.database_path)
+        try:
             connection.execute(
                 "INSERT INTO scan_sessions (id, timestamp, scan_type) VALUES (?, ?, ?)",
                 (2, "2026-12-08T21:02:22", "nmap"),
             )
+            connection.commit()
+        finally:
+            connection.close()
 
         scans = db_utils.get_scan_summaries()
         legacy_scan = next(scan for scan in scans if scan[0] == 2)
