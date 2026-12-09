@@ -1,4 +1,5 @@
 {% extends "layout.html" %}
+{% from "_icons.html" import icon %}
 
 {% block title %}PortScope | Comparison results{% endblock %}
 
@@ -18,7 +19,7 @@
         <strong>Session #{{ old_id }}</strong>
         <small>{{ old_info[0] }} <span>·</span> {{ old_info[1] }}</small>
     </div>
-    <div class="compare-pair-divider"><i class="bi bi-arrow-left-right" aria-hidden="true"></i></div>
+    <div class="compare-pair-divider">{{ icon('arrows-left-right') }}</div>
     <div>
         <span class="compare-session-label">Later scan</span>
         <strong>Session #{{ new_id }}</strong>
@@ -160,7 +161,7 @@
     </details>
     {% else %}
     <div class="history-empty">
-        <i class="bi bi-check2-circle" aria-hidden="true"></i>
+        {{ icon('check-circle') }}
         <h3>No port or service changes found</h3>
         <p>The selected sessions contain no differences in the recorded port details.</p>
     </div>

@@ -1,4 +1,5 @@
 {% extends "layout.html" %}
+{% from "_icons.html" import icon %}
 
 {% block title %}PortScope | Scan #{{ session_id }}{% endblock %}
 
@@ -40,7 +41,7 @@
 {% set filters_active = filters.ip or filters.port or filters.service or filters.device_tag or filters.service_tag %}
 <details class="scan-filters" {% if filters_active %}open{% endif %}>
     <summary>
-        <span><i class="bi bi-funnel me-2" aria-hidden="true"></i>Filter results</span>
+        <span>{{ icon('filter', 'me-2') }}Filter results</span>
         {% if filters_active %}<span class="filter-active-label">Filters applied</span>{% endif %}
     </summary>
     <form method="get" class="scan-filter-form" id="filter-form">
@@ -177,7 +178,7 @@
             {% endif %}
 
             <details class="host-tag-editor">
-                <summary><i class="bi bi-tags me-2" aria-hidden="true"></i>Device tags</summary>
+                <summary>{{ icon('tags', 'me-2') }}Device tags</summary>
                 <div class="host-tag-content">
                     <form method="POST" action="{{ url_for('scans.set_tags_route', session_id=session_id) }}" class="host-tag-form">
                         <input type="hidden" name="ip" value="{{ host.ip }}">
@@ -218,7 +219,7 @@
     </article>
     {% else %}
     <div class="history-empty">
-        <i class="bi bi-search" aria-hidden="true"></i>
+        {{ icon('search') }}
         <h3>No results found</h3>
         <p>Try adjusting or clearing the filters to see more scan records.</p>
         <a href="{{ url_for('scans.scan_detail', session_id=session_id) }}">Clear filters</a>

@@ -84,11 +84,14 @@ def main():
 
         require(homepage_status == 200, f"Homepage returned HTTP {homepage_status}")
         require("PortScope" in homepage, "PortScope branding was not rendered")
-        require("Import Scan (XML)" in homepage, "XML import form was not rendered")
+        require("Bring your XML into focus." in homepage, "XML import panel was not rendered")
         require("No scan sessions yet" in homepage, "Dashboard empty state was not rendered")
-        require("Download sample Nmap XML" in homepage, "Sample XML download link was not rendered")
+        require("Download sample XML" in homepage, "Sample XML download link was not rendered")
         require("summary-card" in homepage, "Dashboard summary cards were not rendered")
-        require("XML scan review" in homepage, "Shared application header was not rendered")
+        require("dashboard-hero" in homepage, "Redesigned dashboard hero was not rendered")
+        require("class=\"ui-icon " in homepage, "Embedded SVG icons were not rendered")
+        require("bootstrap-icons" not in homepage, "External icon font dependency is still present")
+        require("NETWORK SCAN REVIEW" in homepage, "Shared application header was not rendered")
         require("My network" not in homepage, "Removed network registry is still linked")
         require("Live scanning" not in homepage, "Live scan controls are still shown")
 

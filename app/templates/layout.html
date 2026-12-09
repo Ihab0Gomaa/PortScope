@@ -1,14 +1,14 @@
+{% from "_icons.html" import icon %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#f5f7fa">
+    <meta name="theme-color" content="#f2f5f8">
     <meta name="description" content="PortScope — review imported Nmap XML scan results">
     <title>{% block title %}PortScope{% endblock %}</title>
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/portscope.css') }}">
 </head>
@@ -16,10 +16,10 @@
     <nav class="navbar navbar-expand-lg ports-navbar">
         <div class="container-xl">
             <a class="navbar-brand ports-brand" href="{{ url_for('core.index') }}" aria-label="PortScope home">
-                <span class="ports-brand-mark"><i class="bi bi-shield-check" aria-hidden="true"></i></span>
+                <span class="ports-brand-mark">{{ icon('shield-check') }}</span>
                 <span class="ports-brand-copy">
                     <strong>PortScope</strong>
-                    <small>XML scan review</small>
+                    <small>NETWORK SCAN REVIEW</small>
                 </span>
             </a>
 
@@ -29,26 +29,27 @@
             </button>
 
             <div class="collapse navbar-collapse" id="portsMainNav">
+                <span class="ports-nav-meta"><span class="nav-status-dot"></span> LOCAL XML WORKSPACE</span>
                 <ul class="navbar-nav ms-auto align-items-lg-center ports-nav-links">
                     <li class="nav-item">
                         <a class="nav-link {% if request.endpoint in ['core.index', 'scans.scan_detail', 'scans.view_logs'] %}active{% endif %}"
                            href="{{ url_for('core.index') }}"
                            {% if request.endpoint in ['core.index', 'scans.scan_detail', 'scans.view_logs'] %}aria-current="page"{% endif %}>
-                            <i class="bi bi-grid-1x2 me-1" aria-hidden="true"></i>Dashboard
+                            {{ icon('grid', 'nav-icon') }}Dashboard
                         </a>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link {% if request.endpoint in ['compare.compare_form', 'compare.compare_view', 'compare.full_info'] %}active{% endif %}"
                            href="{{ url_for('compare.compare_form') }}"
                            {% if request.endpoint in ['compare.compare_form', 'compare.compare_view', 'compare.full_info'] %}aria-current="page"{% endif %}>
-                            <i class="bi bi-arrow-left-right me-1" aria-hidden="true"></i>Compare
+                            {{ icon('arrows-left-right', 'nav-icon') }}Compare
                         </a>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link {% if request.endpoint == 'tagging.tag_inventory' %}active{% endif %}"
                            href="{{ url_for('tagging.tag_inventory') }}"
                            {% if request.endpoint == 'tagging.tag_inventory' %}aria-current="page"{% endif %}>
-                            <i class="bi bi-tags me-1" aria-hidden="true"></i>Tags
+                            {{ icon('tags', 'nav-icon') }}Tags
                         </a>
                     </li>
                 </ul>
@@ -75,7 +76,8 @@
 
     <footer class="ports-footer">
         <div class="container-xl">
-            <span><strong>PortScope</strong><span class="footer-separator">·</span>Local Nmap XML review</span>
+            <span><strong>PortScope</strong><span class="footer-separator">·</span>Imported XML review</span>
+            <span class="footer-note">LOCAL BY DESIGN <span class="footer-note-dot"></span> NO LIVE SCANNING</span>
         </div>
     </footer>
 
