@@ -25,7 +25,7 @@
         <h2 id="import-heading">Import Scan (XML)</h2>
         <p>Choose an Nmap XML export to add it to your history. Files up to 10 MB are accepted.</p>
         <a href="{{ url_for('static', filename='sample_nmap.xml') }}" download="portscope-sample.xml">
-            <i class="bi bi-download me-1" aria-hidden="true"></i>Try the sample XML
+            <i class="bi bi-download me-1" aria-hidden="true"></i>Download sample Nmap XML
         </a>
     </div>
     <form action="{{ url_for('core.upload_xml') }}" method="post" enctype="multipart/form-data" class="workspace-import-form">
