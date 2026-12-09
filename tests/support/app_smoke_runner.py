@@ -223,11 +223,11 @@ def main():
         require(changed_xml != xml_content, "Comparison fixture did not contain the expected version marker")
         second_boundary = "----PortScopeComparisonBoundary"
         second_prefix = (
-            f"--{second_boundary}\\r\\n"
-            'Content-Disposition: form-data; name="xmlfile"; filename="scan_comparison.xml"\\r\\n'
-            "Content-Type: application/xml\\r\\n\\r\\n"
+            f"--{second_boundary}\r\n"
+            'Content-Disposition: form-data; name="xmlfile"; filename="scan_comparison.xml"\r\n'
+            "Content-Type: application/xml\r\n\r\n"
         ).encode("utf-8")
-        second_suffix = f"\\r\\n--{second_boundary}--\\r\\n".encode("utf-8")
+        second_suffix = f"\r\n--{second_boundary}--\r\n".encode("utf-8")
         second_body = second_prefix + changed_xml + second_suffix
         connection.request(
             "POST",
