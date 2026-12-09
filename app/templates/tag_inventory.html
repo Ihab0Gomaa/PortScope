@@ -6,33 +6,39 @@
 {% block content %}
 <section class="page-heading tag-page-heading">
     <div>
-        <span class="eyebrow eyebrow-muted">DEVICE ORGANIZATION</span>
+        <span class="eyebrow eyebrow-muted">DEVICE ORGANIZATION <span class="scan-heading-separator">/</span> SAVED LABELS</span>
         <h1>Tags</h1>
         <p>Save short labels for devices and the services associated with them.</p>
     </div>
-    <a href="{{ url_for('core.index') }}" class="btn btn-outline-secondary btn-sm">Back to dashboard</a>
+    <a href="{{ url_for('core.index') }}" class="btn btn-outline-secondary btn-sm">
+        {{ icon('arrow-left', 'me-1') }}Back to dashboard
+    </a>
 </section>
 
-<section class="saved-tags-panel">
+<section class="saved-tags-panel saved-tags-panel-refined">
     <div class="saved-tags-heading">
         <div>
+            <span class="eyebrow">YOUR ORGANIZED DEVICES</span>
             <h2>Saved entries</h2>
             <p>Search or edit labels already stored in PortScope.</p>
         </div>
-        <span class="history-count">{{ tagged_hosts|length }} saved</span>
+        <span class="history-count"><strong>{{ tagged_hosts|length }}</strong> {{ 'entry' if tagged_hosts|length == 1 else 'entries' }}</span>
     </div>
 
     {% if tagged_hosts %}
-    <div class="tag-search">
+    <div class="tag-search tag-search-refined">
         <label for="tag-search" class="visually-hidden">Search saved tags</label>
         {{ icon('search') }}
-        <input id="tag-search" type="search" class="form-control" placeholder="Search IP, MAC, or tag">
+        <input id="tag-search" type="search" class="form-control" placeholder="Search by IP, MAC, device or service tag"
+               aria-controls="tag-table-body" aria-describedby="tag-search-help">
+        <small id="tag-search-help">Results update as you type.</small>
     </div>
 
     <form method="POST" action="{{ url_for('tagging.tag_inventory') }}" id="saved-tags-form">
         <input type="hidden" name="total_rows" value="{{ tagged_hosts|length }}">
         <div class="table-responsive tag-table-wrap">
-            <table class="table align-middle tag-table mb-0">
+            <table class="table align-middle tag-table tag-table-refined mb-0">
+                <caption class="visually-hidden">Saved device and service tag entries</caption>
                 <thead>
                     <tr>
                         <th scope="col">IP address</th>
@@ -73,7 +79,7 @@
                 {{ icon('check', 'me-1') }}Save changes
             </button>
         </div>
-        <p id="tag-search-empty" class="tag-search-empty" hidden>No entries match your search.</p>
+        <p id="tag-search-empty" class="tag-search-empty" role="status" hidden>No entries match your search.</p>
     </form>
     {% else %}
     <div class="tag-empty-message">
@@ -86,7 +92,7 @@
     {% endif %}
 </section>
 
-<details class="add-tag-panel" {% if not tagged_hosts %}open{% endif %}>
+<details class="add-tag-panel add-tag-panel-refined" {% if not tagged_hosts %}open{% endif %}>
     <summary>
         <span>{{ icon('plus-circle', 'me-2') }}Add a tag entry</span>
         <small>Save a label for a device</small>
@@ -130,7 +136,12 @@
             let visibleRows = 0;
 
             tableBody.querySelectorAll("tr[data-tag-search]").forEach(row => {
-                const matches = row.dataset.tagSearch.includes(query);
+                const currentValues = Array.from(
+                    row.querySelectorAll("input:not([type='hidden'])"),
+                    input => input.value
+                ).join(" ");
+                const searchableText = (row.dataset.tagSearch + " " + currentValues).toLowerCase();
+                const matches = searchableText.includes(query);
                 row.hidden = !matches;
                 if (matches) visibleRows += 1;
             });

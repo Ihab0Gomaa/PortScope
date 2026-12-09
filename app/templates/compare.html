@@ -6,22 +6,24 @@
 {% block content %}
 <section class="page-heading compare-page-heading">
     <div>
-        <span class="eyebrow eyebrow-muted">SCAN COMPARISON</span>
+        <span class="eyebrow eyebrow-muted">SCAN COMPARISON <span class="scan-heading-separator">/</span> IMPORTED DATA</span>
         <h1>Comparison results</h1>
-        <p>Review the differences between two saved scan sessions.</p>
+        <p>Review the recorded differences between two saved scan sessions.</p>
     </div>
-    <a href="{{ url_for('compare.compare_form') }}" class="btn btn-outline-secondary btn-sm">Change sessions</a>
+    <a href="{{ url_for('compare.compare_form') }}" class="btn btn-outline-secondary btn-sm">
+        {{ icon('arrows-left-right', 'me-1') }}Change sessions
+    </a>
 </section>
 
-<section class="compare-session-pair">
-    <div>
-        <span class="compare-session-label">Earlier scan</span>
+<section class="compare-session-pair compare-session-pair-refined" aria-label="Selected scan sessions">
+    <div class="compare-session-card compare-session-earlier">
+        <span class="compare-session-label"><span class="compare-session-dot"></span>Earlier scan</span>
         <strong>Session #{{ old_id }}</strong>
         <small>{{ old_info[0] }} <span>·</span> {{ old_info[1] }}</small>
     </div>
-    <div class="compare-pair-divider">{{ icon('arrows-left-right') }}</div>
-    <div>
-        <span class="compare-session-label">Later scan</span>
+    <div class="compare-pair-divider" aria-hidden="true">{{ icon('arrows-left-right') }}</div>
+    <div class="compare-session-card compare-session-later">
+        <span class="compare-session-label"><span class="compare-session-dot"></span>Later scan</span>
         <strong>Session #{{ new_id }}</strong>
         <small>{{ new_info[0] }} <span>·</span> {{ new_info[1] }}</small>
     </div>
@@ -31,11 +33,26 @@
 {% for host in diff.port_changes.values() %}
     {% set port_change_count.value = port_change_count.value + (host.side_by_side|length) %}
 {% endfor %}
-<section class="compare-summary-strip" aria-label="Comparison summary">
-    <div><strong>{{ diff.added_hosts|length }}</strong><span>Added hosts</span></div>
-    <div><strong>{{ diff.removed_hosts|length }}</strong><span>Missing hosts</span></div>
-    <div><strong>{{ port_change_count.value }}</strong><span>Port changes</span></div>
+<section class="compare-summary-strip compare-metrics" aria-label="Comparison summary">
+    <div class="compare-metric compare-metric-added">
+        <span class="compare-metric-icon">{{ icon('plus-circle') }}</span>
+        <div><strong>{{ diff.added_hosts|length }}</strong><span>Added hosts</span></div>
+    </div>
+    <div class="compare-metric compare-metric-removed">
+        <span class="compare-metric-icon">{{ icon('search') }}</span>
+        <div><strong>{{ diff.removed_hosts|length }}</strong><span>Hosts missing later</span></div>
+    </div>
+    <div class="compare-metric compare-metric-changed">
+        <span class="compare-metric-icon">{{ icon('activity') }}</span>
+        <div><strong>{{ port_change_count.value }}</strong><span>Port changes</span></div>
+    </div>
 </section>
+
+<div class="compare-change-legend" aria-label="Change types">
+    <span><i class="change-legend-dot change-legend-added"></i>Added</span>
+    <span><i class="change-legend-dot change-legend-removed"></i>Removed</span>
+    <span><i class="change-legend-dot change-legend-changed"></i>Changed</span>
+</div>
 
 <p class="compare-caveat">
     These results compare the records in the two imported XML files. A host missing from the later file is not
@@ -44,16 +61,16 @@
 
 <div class="host-change-lists">
     {% if diff.added_hosts %}
-    <details>
-        <summary>Added hosts <span>{{ diff.added_hosts|length }}</span></summary>
+    <details class="host-change-summary host-change-summary-added">
+        <summary><span>Added hosts</span><strong>{{ diff.added_hosts|length }}</strong></summary>
         <div class="change-list-values">
             {% for ip in diff.added_hosts %}<code>{{ ip }}</code>{% endfor %}
         </div>
     </details>
     {% endif %}
     {% if diff.removed_hosts %}
-    <details>
-        <summary>Hosts missing from the later scan <span>{{ diff.removed_hosts|length }}</span></summary>
+    <details class="host-change-summary host-change-summary-removed">
+        <summary><span>Hosts missing from the later scan</span><strong>{{ diff.removed_hosts|length }}</strong></summary>
         <div class="change-list-values">
             {% for ip in diff.removed_hosts %}<code>{{ ip }}</code>{% endfor %}
         </div>
@@ -64,6 +81,7 @@
 <section class="compare-host-list">
     <div class="host-list-heading">
         <div>
+            <span class="eyebrow">DEVICE-LEVEL REVIEW</span>
             <h2>Changed devices</h2>
             <p>{{ diff.port_changes|length }} devices have port or service differences.</p>
         </div>
@@ -75,9 +93,9 @@
             <div class="compare-host-identity">
                 <code>{{ ip }}</code>
                 {% if host.hostname %}<span>{{ host.hostname }}</span>{% endif %}
-                <small>{{ host.side_by_side|length }} changes</small>
+                <small>{{ host.side_by_side|length }} {{ 'change' if host.side_by_side|length == 1 else 'changes' }}</small>
             </div>
-            <span class="compare-expand-label">View changes</span>
+            <span class="compare-expand-label">Review differences {{ icon('arrow-right') }}</span>
         </summary>
 
         <div class="compare-host-content">
@@ -92,19 +110,19 @@
                 <table class="table align-middle compare-changes-table mb-0">
                     <thead>
                         <tr>
-                            <th>Port</th>
-                            <th>Protocol</th>
-                            <th>Change</th>
-                            <th>Earlier</th>
-                            <th>Later</th>
-                            <th>More</th>
+                            <th scope="col">Port</th>
+                            <th scope="col">Protocol</th>
+                            <th scope="col">Change</th>
+                            <th scope="col">Earlier</th>
+                            <th scope="col">Later</th>
+                            <th scope="col">Details</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for row in host.side_by_side %}
                         <tr>
-                            <td class="port-number">{{ row.port }}</td>
-                            <td>{{ row.protocol|upper }}</td>
+                            <td><span class="port-number">{{ row.port }}</span></td>
+                            <td><span class="protocol-label">{{ row.protocol|upper }}</span></td>
                             <td>
                                 <span class="change-type change-{{ row.change_type }}">
                                     {{ row.change_type }}
@@ -120,7 +138,7 @@
                             </td>
                             <td>
                                 <details class="change-details">
-                                    <summary>Details</summary>
+                                    <summary>View fields</summary>
                                     <div class="change-details-content">
                                         {% for field, label in [
                                             ('state', 'State'),
@@ -147,7 +165,7 @@
                                         {% endfor %}
                                         <a class="change-full-link"
                                            href="{{ url_for('compare.full_info', old_id=old_id, new_id=new_id, ip=ip, port=row.port, protocol=row.protocol) }}">
-                                            Open full comparison
+                                            Open full comparison {{ icon('arrow-right') }}
                                         </a>
                                     </div>
                                 </details>
@@ -160,7 +178,7 @@
         </div>
     </details>
     {% else %}
-    <div class="history-empty">
+    <div class="history-empty compare-no-changes">
         {{ icon('check-circle') }}
         <h3>No port or service changes found</h3>
         <p>The selected sessions contain no differences in the recorded port details.</p>

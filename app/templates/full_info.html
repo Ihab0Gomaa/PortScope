@@ -4,9 +4,9 @@
 {% block title %}PortScope | Port {{ port }}/{{ protocol | upper }}{% endblock %}
 
 {% block content %}
-<section class="page-heading">
+<section class="page-heading full-comparison-heading">
     <div>
-        <span class="eyebrow">COMPARISON DETAIL</span>
+        <span class="eyebrow">COMPARISON DETAIL <span class="scan-heading-separator">/</span> SESSION #{{ old_id }} → #{{ new_id }}</span>
         <h1>Port {{ port }}/{{ protocol | upper }}</h1>
         <p>Field-by-field comparison for <code>{{ ip }}:{{ port }}/{{ protocol | upper }}</code>.</p>
     </div>
@@ -15,7 +15,7 @@
     </a>
 </section>
 
-<section class="port-comparison-panel">
+<section class="port-comparison-panel port-comparison-panel-refined">
     <div class="comparison-legend" aria-label="Comparison legend">
         <span><i class="legend-dot legend-old"></i>Earlier value</span>
         <span><i class="legend-dot legend-new"></i>Later value</span>
@@ -34,7 +34,14 @@
         {% set old_value = old_info[field] or '—' %}
         {% set new_value = new_info[field] or '—' %}
         <article class="detail-compare-field">
-            <h3>{{ field.replace('_', ' ').title() }}</h3>
+            <h3>
+                <span>{{ field.replace('_', ' ').title() }}</span>
+                {% if old_value != new_value %}
+                <span class="field-change-tag field-change-tag-changed">Changed</span>
+                {% else %}
+                <span class="field-change-tag field-change-tag-same">Unchanged</span>
+                {% endif %}
+            </h3>
             <div class="detail-compare-values">
                 <div class="detail-compare-value {% if old_value != new_value %}value-changed-old{% endif %}">
                     <span>Earlier</span>

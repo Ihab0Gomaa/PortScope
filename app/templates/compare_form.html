@@ -4,7 +4,7 @@
 {% block title %}PortScope | Compare scans{% endblock %}
 
 {% block content %}
-<section class="page-heading">
+<section class="page-heading compare-form-heading">
     <div>
         <span class="eyebrow">SCAN REVIEW</span>
         <h1>Compare scan sessions</h1>
@@ -16,27 +16,31 @@
 </section>
 
 {% if scans|length >= 2 %}
-<section class="compare-form-card">
+<section class="compare-form-card compare-form-card-refined">
     <div class="compare-form-intro">
         <span class="compare-form-icon">{{ icon('arrows-left-right') }}</span>
         <div>
+            <span class="eyebrow">COMPARISON SETUP</span>
             <h2>Select two scans</h2>
             <p>Choose an earlier session and a later session from your saved imports.</p>
         </div>
     </div>
     <form action="{{ url_for('compare.compare_view') }}" method="get" class="compare-select-form">
-        <div>
+        <div class="compare-select-field compare-select-field-earlier">
+            <span class="compare-step-label">01 <span>BASELINE</span></span>
             <label for="old_id" class="form-label">Earlier scan</label>
             <select id="old_id" name="old_id" class="form-select" required>
                 {% for scan in scans %}
                 <option value="{{ scan[0] }}" {% if loop.index == 2 %}selected{% endif %}>{{ scan[1] }} — {{ scan[2] }} (#{{ scan[0] }})</option>
                 {% endfor %}
             </select>
+            <small class="compare-field-hint">The reference session used for comparison.</small>
         </div>
         <div class="compare-select-arrow" aria-hidden="true">
             {{ icon('arrow-right') }}
         </div>
-        <div>
+        <div class="compare-select-field compare-select-field-later">
+            <span class="compare-step-label">02 <span>UPDATED RECORD</span></span>
             <label for="new_id" class="form-label">Later scan</label>
             <select id="new_id" name="new_id" class="form-select" required>
                 {% for scan in scans %}
@@ -45,6 +49,7 @@
                 </option>
                 {% endfor %}
             </select>
+            <small class="compare-field-hint">The newer session to compare against.</small>
         </div>
         <div class="compare-select-actions">
             <button type="submit" class="btn btn-primary">
@@ -55,7 +60,7 @@
     </form>
 </section>
 {% else %}
-<div class="empty-state panel-card">
+<div class="empty-state panel-card compare-empty-state">
     <span class="empty-state-icon">{{ icon('arrows-left-right') }}</span>
     {% if scans|length == 1 %}
         <h2>One scan session is available</h2>
