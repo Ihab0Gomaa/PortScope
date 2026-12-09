@@ -5,7 +5,7 @@
 {% block content %}
 <section class="workspace-heading">
     <div>
-        <span class="eyebrow eyebrow-muted">PORTSCOPE WORKSPACE</span>
+        <span class="eyebrow">PORTSCOPE WORKSPACE</span>
         <h1>Scan workspace</h1>
         <p>Import Nmap XML files and review your saved scan sessions.</p>
     </div>
@@ -15,13 +15,32 @@
 </section>
 
 <section class="workspace-summary" aria-label="Scan summary">
-    <span><strong>{{ summary.sessions }}</strong> scan sessions</span>
-    <span><strong>{{ summary.host_records }}</strong> host records</span>
-    <span><strong>{{ summary.open_ports }}</strong> open ports</span>
+    <article class="summary-card">
+        <span class="summary-icon"><i class="bi bi-collection" aria-hidden="true"></i></span>
+        <div>
+            <strong>{{ summary.sessions }}</strong>
+            <span>Scan sessions</span>
+        </div>
+    </article>
+    <article class="summary-card">
+        <span class="summary-icon"><i class="bi bi-pc-display" aria-hidden="true"></i></span>
+        <div>
+            <strong>{{ summary.host_records }}</strong>
+            <span>Host records</span>
+        </div>
+    </article>
+    <article class="summary-card">
+        <span class="summary-icon"><i class="bi bi-diagram-3" aria-hidden="true"></i></span>
+        <div>
+            <strong>{{ summary.open_ports }}</strong>
+            <span>Open ports</span>
+        </div>
+    </article>
 </section>
 
 <section class="import-card" aria-labelledby="import-heading">
     <div class="import-card-copy">
+        <span class="eyebrow">IMPORT NMAP RESULTS</span>
         <h2 id="import-heading">Import Scan (XML)</h2>
         <p>Choose an Nmap XML export to add it to your history. Files up to 10 MB are accepted.</p>
         <a href="{{ url_for('static', filename='sample_nmap.xml') }}" download="portscope-sample.xml">
@@ -29,17 +48,19 @@
         </a>
     </div>
     <form action="{{ url_for('core.upload_xml') }}" method="post" enctype="multipart/form-data" class="workspace-import-form">
-        <label for="xmlfile" class="visually-hidden">Nmap XML file</label>
+        <label for="xmlfile" class="form-label">Nmap XML file</label>
         <input id="xmlfile" type="file" name="xmlfile" accept=".xml,application/xml,text/xml" required class="form-control">
         <button type="submit" class="btn btn-primary">
             <i class="bi bi-upload me-2" aria-hidden="true"></i>Import XML
         </button>
+        <small>Only previously exported XML files are imported. PortScope does not start a scan.</small>
     </form>
 </section>
 
 <section class="history-section" aria-labelledby="history-heading">
     <div class="history-title-row">
         <div>
+            <span class="eyebrow">SAVED RESULTS</span>
             <h2 id="history-heading">Scan history</h2>
             <p>Your imported sessions, ready to review.</p>
         </div>
@@ -124,7 +145,7 @@
     </div>
     {% else %}
     <div class="history-empty">
-        <i class="bi bi-inbox" aria-hidden="true"></i>
+        <span class="history-empty-icon"><i class="bi bi-inbox" aria-hidden="true"></i></span>
         <h3>No scan sessions yet</h3>
         <p>Import an Nmap XML file to start building your scan history.</p>
         <a href="{{ url_for('static', filename='sample_nmap.xml') }}" download="portscope-sample.xml">Download sample XML</a>

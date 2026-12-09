@@ -37,7 +37,9 @@ The displayed score is a small, documented project heuristic. It is not CVSS, do
 
 ### Interface organization
 
-The dashboard, scan review, comparison, tag inventory, and log viewer share one layout and navigation. The tag inventory separates saved labels from the add-entry form so that reading, editing, and adding records are distinct tasks.
+The shared layout provides a small top navigation for Dashboard, Compare, and Tags. The dashboard keeps XML import, summary counts, and saved sessions together. Scan details group records by device identity and reveal technical metadata only when requested. Comparison pages show the differences first and keep field-level information in a separate detail view. The tag inventory keeps saved entries and the add-entry form distinct. The log page presents the imported scan's original output in a readable text view.
+
+The interface uses the existing Bootstrap and Jinja stack. Styling is intentionally restrained: a light background, a compact navigation bar, consistent forms and tables, and a small set of status colors. No charting or front-end framework is required for the current scope.
 
 ### Local runtime and data persistence
 
@@ -49,10 +51,10 @@ Automated tests cover XML validation, database path isolation, parsing, tag iden
 
 ## Current limitations
 
-- Scan details still use a wide results table; a compact summary with expandable technical details remains a useful future UI improvement.
+- Comparison results describe differences between imported XML snapshots only; a missing host does not prove that a device is offline.
+- The risk indicator is an educational heuristic, not CVSS and not a vulnerability finding.
 - There is no authentication or multi-user permission model. The intended use is a local, single-user tool.
-- Results depend on the contents and scope of the imported XML snapshot. Missing hosts or ports are not definitive proof that a device is offline.
-- Risk scores are educational indicators, not a security verdict.
+- Results depend on the contents and scope of each imported XML snapshot.
 
 ## Further work
 
