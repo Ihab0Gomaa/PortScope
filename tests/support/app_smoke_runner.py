@@ -104,6 +104,10 @@ def main():
         require(css_status == 200, f"PortScope stylesheet returned HTTP {css_status}")
         require(css_content_type == "text/css", f"Unexpected stylesheet content type: {css_content_type}")
         require("--ports-navy" in css_content, "PortScope stylesheet design tokens were not served")
+        require(".workspace-heading" in css_content and ".host-card" in css_content,
+                "Simplified dashboard or device-card styles were not served")
+        require(".compare-host-card" in css_content and ".history-table-wrap" in css_content,
+                "Responsive comparison or history styles were not served")
 
         with urlopen(base_url + "/static/sample_nmap.xml", timeout=5) as sample_response:
             sample_status = sample_response.status
