@@ -14,19 +14,22 @@ bp = Blueprint("tagging", __name__)
 # ---------------------------------------
 @bp.route("/tag_inventory", methods=["GET", "POST"])
 def tag_inventory():
-    """
-    View and update global tags (device/service) for (IP, MAC).
-    
-    - GET: Show all current tags in the global_tags table.
-    - POST: Submit updated or new tags via form submission.
-    """
-    conn = sqlite3.connect(DB_PATH)
-    cursor = conn.cursor()
-
+    """View and maintain saved device/service tags."""
     if request.method == "POST":
-        total_rows = int(request.form.get("total_rows", 0))
+        try:
+            total_rows = int(request.form.get("total_rows", "0"))
+        except (TypeError, ValueError):
+            flash("The submitted tag form was invalid. Please try again.", "danger")
+            return redirect(url_for("tagging.tag_inventory"))
+
+        if total_rows < 0 or total_rows > 200:
+            flash("The submitted tag form contains an invalid number of rows.", "danger")
+            return redirect(url_for("tagging.tag_inventory"))
+
         updates = []
         inserts = []
+        deletes = []
+        validation_errors = []
 
         for index in range(1, total_rows + 1):
             original_ip = request.form.get(f"original_ip_{index}", "").strip()
@@ -36,53 +39,106 @@ def tag_inventory():
             device_tag = request.form.get(f"device_tag_{index}", "").strip()
             service_tag = request.form.get(f"service_tag_{index}", "").strip()
 
-            #  Skip rows where all fields are blank (no-op)
-            if not new_ip and not new_mac and not device_tag and not service_tag:
+            has_values = any((new_ip, new_mac, device_tag, service_tag))
+            if not has_values:
                 continue
 
-            if original_ip and original_mac:
-                #  Existing row: add to updates
-                updates.append((new_ip, new_mac, device_tag, service_tag, original_ip, original_mac))
-            elif new_ip:
-                #  New entry: add to inserts (MAC optional)
-                inserts.append((new_ip, new_mac or "", device_tag, service_tag))
+            if original_ip:
+                if not new_ip:
+                    validation_errors.append(f"Row {index}: an IP address is required.")
+                elif not device_tag and not service_tag:
+                    # Clearing both labels removes the saved inventory entry.
+                    deletes.append((original_ip, original_mac))
+                else:
+                    updates.append(
+                        (new_ip, new_mac, device_tag, service_tag, original_ip, original_mac)
+                    )
+            elif not new_ip:
+                validation_errors.append(f"Row {index}: enter an IP address for the new tag.")
+            elif not device_tag and not service_tag:
+                validation_errors.append(f"Row {index}: add a device tag or a service tag.")
+            else:
+                inserts.append((new_ip, new_mac, device_tag, service_tag))
 
-        #  Apply updates to existing global_tags records
-        if updates:
-            cursor.executemany("""
-                UPDATE global_tags
-                SET ip = ?, mac_addr = ?, device_tag = ?, service_tag = ?
-                WHERE ip = ? AND mac_addr = ?
-            """, updates)
+        if validation_errors:
+            flash(" ".join(validation_errors), "warning")
+            return redirect(url_for("tagging.tag_inventory"))
 
-        # Insert new records if not duplicates
-        if inserts:
-            cursor.executemany("""
-                INSERT OR IGNORE INTO global_tags (ip, mac_addr, device_tag, service_tag)
-                VALUES (?, ?, ?, ?)
-            """, inserts)
+        if not updates and not inserts and not deletes:
+            flash("There are no tag changes to save.", "info")
+            return redirect(url_for("tagging.tag_inventory"))
 
-        conn.commit()
-        flash("✅ Tags updated successfully!", "success")
+        conn = sqlite3.connect(DB_PATH, timeout=10.0)
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+
+            for original_ip, original_mac in deletes:
+                conn.execute(
+                    """
+                    DELETE FROM global_tags
+                    WHERE ip = ? AND COALESCE(mac_addr, '') = ?
+                    """,
+                    (original_ip, original_mac),
+                )
+
+            for values in updates:
+                conn.execute(
+                    """
+                    UPDATE global_tags
+                    SET ip = ?, mac_addr = ?, device_tag = ?, service_tag = ?
+                    WHERE ip = ? AND COALESCE(mac_addr, '') = ?
+                    """,
+                    values,
+                )
+
+            for values in inserts:
+                conn.execute(
+                    """
+                    INSERT INTO global_tags (ip, mac_addr, device_tag, service_tag)
+                    VALUES (?, ?, ?, ?)
+                    """,
+                    values,
+                )
+
+            conn.commit()
+        except sqlite3.IntegrityError:
+            conn.rollback()
+            flash(
+                "A tag entry with the same IP and MAC already exists. Review the inventory and try again.",
+                "warning",
+            )
+            return redirect(url_for("tagging.tag_inventory"))
+        except sqlite3.Error:
+            conn.rollback()
+            flash("The tag changes could not be saved. Check the application logs.", "danger")
+            return redirect(url_for("tagging.tag_inventory"))
+        finally:
+            conn.close()
+
+        flash(
+            f"Saved {len(updates) + len(inserts)} tag entr{'y' if len(updates) + len(inserts) == 1 else 'ies'}"
+            f"; removed {len(deletes)} empty entr{'y' if len(deletes) == 1 else 'ies'}.",
+            "success",
+        )
         return redirect(url_for("tagging.tag_inventory"))
 
-    # ---------------------------------------
-    # Fetch and display all tagged hosts
-    # ---------------------------------------
-    cursor.execute("""
-        SELECT 
-            gt.ip, 
-            COALESCE(gt.mac_addr, sr.mac_addr, '') AS mac_addr, 
-            gt.device_tag, 
-            gt.service_tag
-        FROM global_tags gt
-        LEFT JOIN scan_results sr 
-            ON gt.ip = sr.ip
-        GROUP BY gt.ip
-        ORDER BY gt.ip
-    """)
-    tagged_hosts = cursor.fetchall()
-    conn.close()
+    conn = sqlite3.connect(DB_PATH)
+    try:
+        tagged_hosts = conn.execute(
+            """
+            SELECT
+                gt.ip,
+                COALESCE(gt.mac_addr, '') AS mac_addr,
+                COALESCE(gt.device_tag, '') AS device_tag,
+                COALESCE(gt.service_tag, '') AS service_tag
+            FROM global_tags AS gt
+            WHERE TRIM(COALESCE(gt.device_tag, '')) <> ''
+               OR TRIM(COALESCE(gt.service_tag, '')) <> ''
+            ORDER BY gt.ip, gt.mac_addr
+            """
+        ).fetchall()
+    finally:
+        conn.close()
 
     return render_template("tag_inventory.html", tagged_hosts=tagged_hosts)
 
@@ -133,6 +189,7 @@ def delete_tag():
         deleted_target = f"[no IP] / {mac}"
 
     else:
+        conn.close()
         flash("❌ No IP or MAC provided for deletion", "danger")
         return redirect(url_for("tagging.tag_inventory"))
 

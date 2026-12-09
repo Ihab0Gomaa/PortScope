@@ -1,221 +1,229 @@
-# app/routes/core.py
-# ---------------------
-# Core routes: homepage, delete/undo, upload, cleanup
-# ---------------------
-
-from flask import Blueprint, render_template, request, redirect, flash, session, url_for
+from flask import Blueprint, render_template, request, redirect, flash, url_for
 from werkzeug.utils import secure_filename
-from app.utils.db_utils import get_scan_summaries, delete_orphaned_results
-from app.utils.scanner_presets import SCAN_CATEGORIES
+from app.utils.db_utils import get_scan_summaries, get_dashboard_summary
+from app.config import DB_PATH, UPLOAD_FOLDER
 import sys
-import os, sqlite3, subprocess
+import os
+import sqlite3
+import subprocess
 from datetime import datetime
-import re
 import logging
+import xml.etree.ElementTree as ET
+import hashlib
+from uuid import uuid4
 from app.utils import custom_logging
 
-#  Define core blueprint
 bp = Blueprint("core", __name__)
 
-# ---------------------
-#  Route: Dashboard Home
-# ---------------------
 @bp.route("/")
 def index():
-    """
-    Dashboard index page, optionally filtered by scan_type or timestamp.
-    """
+    """Show the imported scan history."""
     scan_type = request.args.get("scan_type")
     timestamp = request.args.get("timestamp")
-
-    #  Get filtered or all scan summaries
     scans = get_scan_summaries(scan_type=scan_type, timestamp=timestamp)
+    summary = get_dashboard_summary(scan[0] for scan in scans)
+    return render_template("index.html", scans=scans, summary=summary)
 
-    #  Render main dashboard view
-    return render_template("index.html", scans=scans, scan_categories=SCAN_CATEGORIES)
 
-
-# ---------------------
-#  Route: Delete a Scan
-# ---------------------
 @bp.route("/delete/<int:session_id>", methods=["POST"])
 def delete_scan(session_id):
-    """
-    Delete a scan session and store it in session for undo capability.
-    """
-    conn = sqlite3.connect("nmap_results.db")
-    cursor = conn.cursor()
-
-    #  Save session and results before deletion
-    cursor.execute("SELECT timestamp, scan_type, xml_path, log_path FROM scan_sessions WHERE id = ?", (session_id,))
-    session_data = cursor.fetchone()
-
-    cursor.execute("SELECT * FROM scan_results WHERE session_id = ?", (session_id,))
-    results_data = cursor.fetchall()
-
-    #  Store deleted data in Flask session for undo
-    session["last_deleted"] = {"session": session_data, "results": results_data}
-
-    #  Delete from database
-    cursor.execute("DELETE FROM scan_sessions WHERE id = ?", (session_id,))
-    conn.commit()
-    conn.close()
-
-    flash("Scan deleted. You can undo this action.", "success")
-    return redirect(url_for("core.index"))
-
-
-# ---------------------
-#  Route: Undo Deletion
-# ---------------------
-@bp.route("/undo_delete", methods=["POST"])
-def undo_delete():
-    """
-    Restore the last deleted scan from session memory.
-    """
-    deleted = session.get("last_deleted")
-    if not deleted:
-        flash("No scan to undo.", "warning")
-        return redirect(url_for("core.index"))
-
+    """Delete one scan session and its database records without an undo snapshot."""
+    conn = sqlite3.connect(DB_PATH, timeout=10.0)
     try:
-        conn = sqlite3.connect("nmap_results.db")
         cursor = conn.cursor()
+        cursor.execute("BEGIN IMMEDIATE")
+        exists = cursor.execute(
+            "SELECT 1 FROM scan_sessions WHERE id = ?",
+            (session_id,),
+        ).fetchone()
+        if not exists:
+            conn.rollback()
+            flash("The selected scan session no longer exists.", "warning")
+            return redirect(url_for("core.index"))
 
-        #  Re-insert session info
-        cursor.execute("""
-            INSERT INTO scan_sessions (timestamp, scan_type, xml_path, log_path)
-            VALUES (?, ?, ?, ?)
-        """, deleted["session"])
-        new_session_id = cursor.lastrowid
-
-        #  Re-insert results under new session_id
-        updated_results = [(new_session_id,) + row[2:] for row in deleted["results"]]
-        cursor.executemany("""
-            INSERT INTO scan_results (
-                session_id, ip, hostname, mac_addr, vendor,
-                protocol, port, state, service, product,
-                version, os, cpe, uptime, last_boot, script, risk_score
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        """, updated_results)
-
+        cursor.execute("DELETE FROM scan_results WHERE session_id = ?", (session_id,))
+        cursor.execute("DELETE FROM tags WHERE session_id = ?", (session_id,))
+        cursor.execute("DELETE FROM uploads WHERE session_id = ?", (session_id,))
+        cursor.execute("DELETE FROM scan_sessions WHERE id = ?", (session_id,))
         conn.commit()
+        flash(
+            "Scan session deleted. The original XML file was not deleted.",
+            "success",
+        )
+    except sqlite3.Error:
+        conn.rollback()
+        logging.exception("Failed to delete scan session %s", session_id)
+        flash("The scan session could not be deleted.", "danger")
+    finally:
         conn.close()
 
-        #  Clear undo memory
-        session.pop("last_deleted")
-        flash("Scan restored successfully!", "info")
-
-    except Exception as e:
-        flash(f"❌ Error restoring scan: {e}", "danger")
-
     return redirect(url_for("core.index"))
 
 
 # ---------------------
-#  Route: Preview Deleted Scan
+# XML import validation
 # ---------------------
-@bp.route("/undo_preview")
-def undo_preview():
-    """
-    Preview details of the last deleted scan session.
-    """
-    deleted = session.get("last_deleted")
-    if not deleted:
-        flash("No scan to preview.", "warning")
-        return redirect(url_for("core.index"))
 
-    #  Render preview of deleted scan session + results
-    return render_template("undo_preview.html", session=deleted["session"], results=deleted["results"])
+MAX_XML_UPLOAD_BYTES = 10 * 1024 * 1024
+
+
+def validate_nmap_xml(file_stream):
+    """Validate an uploaded Nmap XML document before saving or parsing it."""
+    payload = file_stream.read(MAX_XML_UPLOAD_BYTES + 1)
+    file_stream.seek(0)
+
+    if not payload:
+        raise ValueError("The selected XML file is empty.")
+    if len(payload) > MAX_XML_UPLOAD_BYTES:
+        raise ValueError("The XML file is too large. Maximum size is 10 MB.")
+    if b"<!ENTITY" in payload.upper():
+        raise ValueError("XML entity declarations are not supported.")
+
+    try:
+        root = ET.fromstring(payload)
+    except ET.ParseError as exc:
+        raise ValueError(f"The XML file is not well-formed: {exc}") from exc
+
+    if root.tag != "nmaprun":
+        raise ValueError("This file is XML, but it is not an Nmap scan results file.")
+
+    return hashlib.sha256(payload).hexdigest()
+
+
+def _is_duplicate_scan_xml(content_hash):
+    """Check stored source XML files for identical content without changing the DB schema."""
+    try:
+        conn = sqlite3.connect(DB_PATH, timeout=5.0)
+        try:
+            stored_paths = conn.execute(
+                "SELECT xml_path FROM scan_sessions WHERE xml_path IS NOT NULL"
+            ).fetchall()
+        finally:
+            conn.close()
+    except sqlite3.Error:
+        logging.warning("Could not check previous XML imports for duplicates", exc_info=True)
+        return False
+
+    for (stored_path,) in stored_paths:
+        if not stored_path or not os.path.isfile(stored_path):
+            continue
+        digest = hashlib.sha256()
+        try:
+            with open(stored_path, "rb") as existing_file:
+                for chunk in iter(lambda: existing_file.read(64 * 1024), b""):
+                    digest.update(chunk)
+        except OSError:
+            logging.warning("Could not read previous XML file for duplicate check: %s", stored_path)
+            continue
+        if digest.hexdigest() == content_hash:
+            return True
+    return False
+
+
+def _remove_import_artifacts(*paths):
+    """Remove files left behind by an unsuccessful import."""
+    for path in paths:
+        if not path:
+            continue
+        try:
+            if os.path.isfile(path):
+                os.remove(path)
+        except OSError:
+            logging.warning("Could not remove failed import file: %s", path, exc_info=True)
 
 
 # ---------------------
-#  Route: Cleanup Orphaned Results
-# ---------------------
-@bp.route("/cleanup_orphans", methods=["POST"])
-def cleanup_orphans():
-    """
-    Deletes results that belong to non-existent sessions.
-    """
-    deleted_count = delete_orphaned_results()
-    if deleted_count == -1:
-        flash("Database is locked, try again later.", "warning")
-    else:
-        flash(f"Cleaned up {deleted_count} orphaned entries.", "info")
-    return redirect(url_for("core.index"))
-
-
-# ---------------------
-#  Route: Upload + Import XML
+# Route: Upload + Import XML
 # ---------------------
 @bp.route("/upload", methods=["POST"])
 def upload_xml():
-    """
-    Uploads and imports an Nmap XML scan.
-    """
+    """Validate and import one Nmap XML file into the scan history."""
     uploaded = request.files.get("xmlfile")
 
-    # ❌ Validate file
-    if not uploaded or not uploaded.filename.lower().endswith(".xml"):
-        flash("Please select a valid XML file.", "warning")
+    if uploaded is None or not uploaded.filename:
+        flash("Please choose an XML file to import.", "warning")
         return redirect(url_for("core.index"))
 
-    #  Generate unique filename and save
+    if not uploaded.filename.lower().endswith(".xml"):
+        flash("Please choose a file with the .xml extension.", "warning")
+        return redirect(url_for("core.index"))
+
     safe_name = secure_filename(uploaded.filename)
-    timestamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-    saved_name = f"{os.path.splitext(safe_name)[0]}_{timestamp}.xml"
+    if not safe_name:
+        flash("The selected filename is not valid.", "warning")
+        return redirect(url_for("core.index"))
+
+    try:
+        content_hash = validate_nmap_xml(uploaded.stream)
+    except ValueError as exc:
+        flash(str(exc), "danger")
+        return redirect(url_for("core.index"))
+
+    if _is_duplicate_scan_xml(content_hash):
+        flash("This XML file has already been imported.", "info")
+        return redirect(url_for("core.index"))
+
+    timestamp = datetime.now().strftime("%Y%m%dT%H%M%S")
+    stem = os.path.splitext(safe_name)[0] or "nmap_scan"
+    saved_name = f"{stem}_{timestamp}_{uuid4().hex[:10]}.xml"
 
     base_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
-    upload_dir = os.path.join(base_dir, "scans", "imports")
-    os.makedirs(upload_dir, exist_ok=True)
-
-    save_path = os.path.join(upload_dir, saved_name)
-    uploaded.save(save_path)
-
-    #  Build path for corresponding log file
-    log_name = f"log_{os.path.splitext(saved_name)[0].replace('scan_', '')}.txt"
-    log_path = os.path.join(upload_dir, log_name)
-
-    #  Call parser script via subprocess using current virtualenv
-    venv_python = sys.executable
+    os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+    save_path = os.path.join(UPLOAD_FOLDER, saved_name)
+    log_path = os.path.join(UPLOAD_FOLDER, f"log_{os.path.splitext(saved_name)[0]}.txt")
     parse_script = os.path.join(base_dir, "app", "utils", "parse2_nmap.py")
 
     try:
+        uploaded.save(save_path)
         result = subprocess.run(
-            [venv_python, parse_script, save_path, log_path],
+            [sys.executable, parse_script, save_path, log_path],
             check=True,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             text=True,
-            env={**os.environ, "PYTHONPATH": base_dir}
+            env={**os.environ, "PYTHONPATH": base_dir},
         )
-
-        #  Extract session ID from parser output
-        matches = re.findall(r"\b\d+\b", result.stdout)
-        if not matches:
-            logging.warning(f"⚠️  Parser stdout:\n{result.stdout}")
-            logging.warning(f"⚠️  Parser stderr:\n{result.stderr}")
-            flash("Import succeeded, but session ID was not returned properly.", "warning")
+        session_ids = [
+            line.strip()
+            for line in result.stdout.splitlines()
+            if line.strip().isdigit()
+        ]
+        if not session_ids:
+            logging.error(
+                "Parser did not return a session ID. stdout=%r stderr=%r",
+                result.stdout,
+                result.stderr,
+            )
+            _remove_import_artifacts(save_path, log_path)
+            flash("The XML could not be imported. No scan session was created.", "danger")
             return redirect(url_for("core.index"))
+        session_id = int(session_ids[-1])
 
-        session_id = int(matches[-1])  # use last number found
-
-    except subprocess.CalledProcessError as e:
-        logging.error(f"❌ Failed to import scan: {e.stderr}")
-        flash("Import failed. Check server logs for details.", "danger")
+    except subprocess.CalledProcessError as exc:
+        logging.error("Nmap XML parser failed: %s", exc.stderr or exc)
+        _remove_import_artifacts(save_path, log_path)
+        flash("Import failed. Check that the file contains valid Nmap scan data.", "danger")
+        return redirect(url_for("core.index"))
+    except (OSError, RuntimeError):
+        logging.exception("Could not complete Nmap XML import")
+        _remove_import_artifacts(save_path, log_path)
+        flash("The XML import could not be completed. Check the application logs.", "danger")
         return redirect(url_for("core.index"))
 
-    #  Track upload in uploads table
-    db_path = os.path.join(base_dir, "nmap_results.db")
-    conn = sqlite3.connect(db_path)
-    cur = conn.cursor()
-    cur.execute(
-        "INSERT INTO uploads (filename, upload_time, session_id) VALUES (?, ?, ?)",
-        (saved_name, datetime.now().isoformat(), session_id)
-    )
-    conn.commit()
-    conn.close()
+    try:
+        conn = sqlite3.connect(DB_PATH)
+        try:
+            conn.execute(
+                "INSERT INTO uploads (filename, upload_time, session_id) VALUES (?, ?, ?)",
+                (saved_name, datetime.now().isoformat(), session_id),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+    except sqlite3.Error:
+        logging.exception("Imported session %s but could not record its upload history", session_id)
+        flash("The scan was imported, but its upload history could not be saved.", "warning")
+        return redirect(url_for("scans.scan_detail", session_id=session_id))
 
     flash(f"Imported XML as session #{session_id}", "success")
     return redirect(url_for("scans.scan_detail", session_id=session_id))
-

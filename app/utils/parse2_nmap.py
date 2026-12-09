@@ -7,12 +7,14 @@
 import inspect
 import sys
 import os
+import re
 import sqlite3
 import xml.etree.ElementTree as ET
 from datetime import datetime
 
 # Project-specific utility imports
-from app.utils.db_utils import init_db, set_tag
+from app.config import DB_PATH, LOG_DIR
+from app.utils.db_utils import init_db, set_tag, normalize_mac
 from app.utils.risk_utils import compute_row_risk_score
 from app.utils.tag_suggestions import suggest_tags
 import logging
@@ -26,7 +28,7 @@ logger.setLevel(logging.INFO)
 logger.propagate = False
 
 if not logger.handlers:
-    log_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../logs"))
+    log_dir = LOG_DIR
     os.makedirs(log_dir, exist_ok=True)
     log_file = os.path.join(log_dir, "parser.log")
     file_handler = logging.FileHandler(log_file, mode="a", encoding="utf-8")
@@ -36,28 +38,49 @@ if not logger.handlers:
     logger.addHandler(file_handler)
 
 # ----------------------------------------
-# DB path setup (fallback)
+# Project path setup
 # ----------------------------------------
 
-DB_PATH = "nmap_results.db"
+# Use the same configured absolute database path as the rest of the application.
+# This prevents the parser from silently creating a second database when its
+# process is started from a working directory other than the project root.
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "../..")))
 
 # ----------------------------------------
 # Helper functions for tag retrieval
 # ----------------------------------------
 
-def get_existing_tags(cursor, ip):
-    """Fetch existing session-level tags for the given IP."""
-    cursor.execute("SELECT tag_type, tag_value FROM tags WHERE ip = ?", (ip,))
+def get_existing_tags(cursor, session_id, ip):
+    """Fetch session-local tags for this scan session and IP only."""
+    cursor.execute(
+        """
+        SELECT tag_type, tag_value
+        FROM tags
+        WHERE session_id = ? AND ip = ?
+        """,
+        (session_id, ip),
+    )
     return {row[0]: row[1] for row in cursor.fetchall()}
 
-def get_existing_global_tags(cursor, ip):
-    """Fetch existing global tags for the given IP, if any."""
-    cursor.execute("SELECT device_tag, service_tag FROM global_tags WHERE ip = ?", (ip,))
+
+def get_existing_global_tags(cursor, ip, mac=None):
+    """Fetch global tags for the exact IP and normalized MAC identity."""
+    cursor.execute(
+        """
+        SELECT device_tag, service_tag
+        FROM global_tags
+        WHERE ip = ?
+          AND UPPER(REPLACE(REPLACE(REPLACE(
+                TRIM(COALESCE(mac_addr, '')), ':', ''
+              ), '-', ''), ' ', '')) = ?
+        LIMIT 1
+        """,
+        (ip, normalize_mac(mac)),
+    )
     row = cursor.fetchone()
     return {
         "device": row[0] if row and row[0] else None,
-        "service": row[1] if row and row[1] else None
+        "service": row[1] if row and row[1] else None,
     }
 
 # ----------------------------------------
@@ -138,16 +161,40 @@ def parse_and_insert(xml_path, log_path=None):
         root = tree.getroot()
     except ET.ParseError as e:
         logger.error(f"❌ XML Parse Error: {e}")
+        conn.close()
         return
     except Exception as e:
         logger.error(f"❌ Unexpected Error: {e}")
+        conn.close()
         return
 
-    # Extract scan metadata from filename
+    # Extract scan metadata from the generated filename. Uploads may end
+    # with a short UUID, so the timestamp is not necessarily the last token.
     filename = os.path.basename(xml_path)
-    parts = filename.replace(".xml", "").split("_")
-    scan_type = parts[1] if len(parts) >= 3 else "custom"
-    timestamp = parts[-1].replace("T", " ") if len(parts) >= 3 else datetime.now().isoformat(timespec="seconds")
+    filename_stem = os.path.splitext(filename)[0]
+    parts = filename_stem.split("_")
+    scan_type = (
+        parts[1]
+        if (
+            len(parts) >= 3
+            and parts[0].lower() == "scan"
+            and not re.fullmatch(r"\d{8}(?:T|-)\d{6}", parts[1])
+        )
+        else "custom"
+    )
+
+    timestamp_tokens = [
+        part for part in parts
+        if re.fullmatch(r"\d{8}(?:T|-)\d{6}", part)
+    ]
+    if timestamp_tokens:
+        timestamp_token = timestamp_tokens[-1]
+        timestamp_format = "%Y%m%dT%H%M%S" if "T" in timestamp_token else "%Y%m%d-%H%M%S"
+        timestamp = datetime.strptime(timestamp_token, timestamp_format).strftime("%Y-%m-%d %H:%M:%S")
+    else:
+        # Retain compatibility with older direct parser inputs that used
+        # scan_<type>_<timestamp> without a generated UUID suffix.
+        timestamp = parts[-1].replace("T", " ") if len(parts) >= 3 else datetime.now().isoformat(timespec="seconds")
 
     # Read log text if provided
     log_text = ""
@@ -168,10 +215,12 @@ def parse_and_insert(xml_path, log_path=None):
         session_id = cursor.lastrowid
     except Exception as e:
         logger.error(f"❌ Failed to insert scan session: {e}")
+        conn.close()
         return
 
     if not session_id:
         logger.error("❌ session_id is None after insert")
+        conn.close()
         return
 
     total_device_tags = 0
@@ -203,8 +252,8 @@ def parse_and_insert(xml_path, log_path=None):
         uptime, last_boot = extract_uptime_info(host)
 
         # Check for preexisting tags
-        session_tags = get_existing_tags(cursor, addr_ip)
-        global_tags = get_existing_global_tags(cursor, addr_ip)
+        session_tags = get_existing_tags(cursor, session_id, addr_ip)
+        global_tags = get_existing_global_tags(cursor, addr_ip, mac_addr)
         tagged = False
 
         ports_elem = host.find("ports")
@@ -239,7 +288,7 @@ def parse_and_insert(xml_path, log_path=None):
                     tagged = True
 
                 # Risk score computation
-                risk = compute_row_risk_score(port_id, service)
+                risk = compute_row_risk_score(port_id, service) if (state or "").lower() == "open" else 0
                 logger.debug(f"📊 RISK DEBUG: {addr_ip} {port_id}/{service} => {risk}")
 
                 # Assemble entry and insert
@@ -261,7 +310,7 @@ def parse_and_insert(xml_path, log_path=None):
                 "service": "All ports filtered or closed", "product": "", "version": "",
                 "os": os_match, "cpe": cpe, "uptime": uptime, "last_boot": last_boot, "script": ""
             }
-            risk = compute_row_risk_score(None, "All ports filtered or closed")
+            risk = 0
             insert_scan_result(session_id, entry, cursor, risk_score=risk)
 
     conn.commit()

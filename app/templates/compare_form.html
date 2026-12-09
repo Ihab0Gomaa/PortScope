@@ -1,56 +1,60 @@
 {% extends "layout.html" %}
 
 {% block content %}
-<!-- 🔹 Page Header -->
-<h2 class="mb-4">🧪 Compare Scans</h2>
+<!-- Page heading -->
+<section class="page-heading mb-4">
+  <div>
+    <div class="eyebrow eyebrow-muted">SCAN REVIEW</div>
+    <h1>Compare scan sessions</h1>
+    <p>Choose two imported XML sessions to review what changed between them.</p>
+  </div>
+  <a href="{{ url_for('core.index') }}" class="btn btn-outline-secondary">Dashboard</a>
+</section>
 
-<!-- 🔹 Comparison Form -->
-<form action="{{ url_for('compare.compare_view') }}" method="get" class="mb-4">
-
-  <!-- 🔹 Scan Selection Row -->
-  <div class="row mb-3">
-    <!-- 🔸 Old Scan Dropdown -->
+{% if scans|length >= 2 %}
+<form action="{{ url_for('compare.compare_view') }}" method="get" class="panel-card p-4 mb-4">
+  <div class="row g-3 mb-3">
     <div class="col-md-6">
-      <label for="old_id" class="form-label">Old Scan</label>
+      <label for="old_id" class="form-label">Earlier scan</label>
       <select id="old_id" name="old_id" class="form-select" required>
         {% for scan in scans %}
-        <option value="{{ scan[0] }}">{{ scan[1] }} — {{ scan[2] }}</option>
+        <option value="{{ scan[0] }}" {% if loop.index == 2 %}selected{% endif %}>{{ scan[1] }} — {{ scan[2] }} (#{{ scan[0] }})</option>
         {% endfor %}
       </select>
     </div>
-
-    <!-- 🔸 New Scan Dropdown -->
     <div class="col-md-6">
-      <label for="new_id" class="form-label">New Scan</label>
+      <label for="new_id" class="form-label">Later scan</label>
       <select id="new_id" name="new_id" class="form-select" required>
         {% for scan in scans %}
-        <option value="{{ scan[0] }}">{{ scan[1] }} — {{ scan[2] }}</option>
+        <option value="{{ scan[0] }}" {% if loop.index == 1 %}selected{% endif %}>
+          {{ scan[1] }} — {{ scan[2] }} (#{{ scan[0] }})
+        </option>
         {% endfor %}
       </select>
     </div>
   </div>
-
-  <!-- 🔹 Submit & Back Buttons -->
-  <div class="d-flex align-items-center">
-    <button type="submit" class="btn btn-primary me-2">🔍 Compare</button>
-    <a href="{{ url_for('core.index') }}" class="btn btn-secondary">← Back to Dashboard</a>
+  <div class="d-flex flex-wrap gap-2">
+    <button type="submit" class="btn btn-primary">
+      <i class="bi bi-arrow-left-right me-1" aria-hidden="true"></i>Compare selected scans
+    </button>
+    <a href="{{ url_for('core.index') }}" class="btn btn-outline-secondary">Back to dashboard</a>
   </div>
-
-  <!-- 🔹 Client-Side Validation Script -->
-  <script>
-    document.addEventListener("DOMContentLoaded", function () {
-      const form = document.querySelector("form");
-      const oldSelect = document.getElementById("old_id");
-      const newSelect = document.getElementById("new_id");
-
-      form.addEventListener("submit", function (e) {
-        if (oldSelect.value === newSelect.value) {
-          alert("Please select two different scans to compare.");
-          e.preventDefault(); // stop form submission
-        }
-      });
-    });
-  </script>
+  <p class="small text-muted mt-3 mb-0">Select two different sessions. Results describe differences between the saved XML files.</p>
 </form>
+{% else %}
+<div class="empty-state panel-card text-center p-5">
+  <div class="empty-state-icon"><i class="bi bi-arrow-left-right" aria-hidden="true"></i></div>
+  {% if scans|length == 1 %}
+    <h2 class="h4">One scan session is available</h2>
+    <p class="text-muted">A comparison needs two different scan sessions. Import another XML file, then return here.</p>
+  {% else %}
+    <h2 class="h4">No scan sessions to compare yet</h2>
+    <p class="text-muted">Import two Nmap XML files before starting a comparison. You can begin with the sample file on the dashboard.</p>
+  {% endif %}
+  <a href="{{ url_for('core.index') }}" class="btn btn-primary">Go to dashboard</a>
+</div>
+{% endif %}
+
+
 {% endblock %}
 

@@ -1,0 +1,277 @@
+"""Run a local-only HTTP smoke test against the real Flask development server."""
+
+import http.client
+import json
+import os
+from pathlib import Path
+from collections import Counter
+from html.parser import HTMLParser
+import socket
+import sqlite3
+import subprocess
+import sys
+import time
+from urllib.error import URLError
+from urllib.request import urlopen
+
+
+
+class HtmlIdCollector(HTMLParser):
+    """Collect element IDs to detect duplicate identifiers in rendered HTML."""
+
+    def __init__(self):
+        super().__init__()
+        self.ids = []
+
+    def handle_starttag(self, tag, attrs):
+        for name, value in attrs:
+            if name == "id" and value:
+                self.ids.append(value)
+
+
+def require(condition, message):
+    if not condition:
+        raise RuntimeError(message)
+
+
+def main():
+    if len(sys.argv) != 2:
+        raise SystemExit("Usage: app_smoke_runner.py <sample-nmap.xml>")
+
+    project_root = Path(__file__).resolve().parents[2]
+    fixture_path = Path(sys.argv[1]).resolve()
+    require(fixture_path.is_file(), f"XML fixture not found: {fixture_path}")
+
+    database_path = Path(os.environ["PORTSCOPE_DATABASE_PATH"])
+    upload_folder = Path(os.environ["PORTSCOPE_UPLOAD_FOLDER"])
+    log_folder = Path(os.environ["PORTSCOPE_LOG_DIR"])
+
+    # Bind only to loopback and use an available ephemeral port.
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+
+    server_environment = os.environ.copy()
+    server_environment["PORTSCOPE_PORT"] = str(port)
+    server = subprocess.Popen(
+        [sys.executable, str(project_root / "run.py")],
+        cwd=Path.cwd(),
+        env=server_environment,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+
+    base_url = f"http://127.0.0.1:{port}"
+    try:
+        deadline = time.monotonic() + 20
+        last_error = None
+        while time.monotonic() < deadline:
+            if server.poll() is not None:
+                stdout, stderr = server.communicate()
+                raise RuntimeError(
+                    "PortScope exited before becoming ready.\n"
+                    f"STDOUT:\n{stdout}\nSTDERR:\n{stderr}"
+                )
+            try:
+                with urlopen(base_url + "/", timeout=2) as response:
+                    homepage_status = response.status
+                    homepage = response.read().decode("utf-8", errors="replace")
+                break
+            except (URLError, TimeoutError, OSError) as exc:
+                last_error = exc
+                time.sleep(0.2)
+        else:
+            raise RuntimeError(f"PortScope did not start within 20 seconds: {last_error}")
+
+        require(homepage_status == 200, f"Homepage returned HTTP {homepage_status}")
+        require("PortScope" in homepage, "PortScope branding was not rendered")
+        require("Import Scan (XML)" in homepage, "XML import form was not rendered")
+        require("No scan sessions yet" in homepage, "Dashboard empty state was not rendered")
+        require("Download sample Nmap XML" in homepage, "Sample XML download link was not rendered")
+        require("My network" not in homepage, "Removed network registry is still linked")
+        require("Live scanning" not in homepage, "Live scan controls are still shown")
+
+        id_collector = HtmlIdCollector()
+        id_collector.feed(homepage)
+        duplicate_ids = sorted(key for key, count in Counter(id_collector.ids).items() if count > 1)
+        require(not duplicate_ids, f"Dashboard contains duplicate HTML IDs: {duplicate_ids}")
+
+        with urlopen(base_url + "/static/css/portscope.css", timeout=5) as css_response:
+            css_status = css_response.status
+            css_content_type = css_response.headers.get_content_type()
+            css_content = css_response.read().decode("utf-8", errors="replace")
+        require(css_status == 200, f"PortScope stylesheet returned HTTP {css_status}")
+        require(css_content_type == "text/css", f"Unexpected stylesheet content type: {css_content_type}")
+        require("--ports-navy" in css_content, "PortScope stylesheet design tokens were not served")
+
+        with urlopen(base_url + "/static/sample_nmap.xml", timeout=5) as sample_response:
+            sample_status = sample_response.status
+            sample_content_type = sample_response.headers.get_content_type()
+            sample_content = sample_response.read().decode("utf-8", errors="replace")
+        require(sample_status == 200, f"Sample XML returned HTTP {sample_status}")
+        require(
+            sample_content_type in ("application/xml", "text/xml"),
+            f"Unexpected sample XML content type: {sample_content_type}",
+        )
+        require(
+            "<nmaprun" in sample_content and "192.0.2.10" in sample_content,
+            "Sample XML content is incomplete",
+        )
+
+        connection = http.client.HTTPConnection("127.0.0.1", port, timeout=15)
+
+        connection.request("GET", "/compare")
+        empty_compare_response = connection.getresponse()
+        empty_compare_status = empty_compare_response.status
+        empty_compare_html = empty_compare_response.read().decode("utf-8", errors="replace")
+        require(empty_compare_status == 200, f"Empty comparison form returned HTTP {empty_compare_status}")
+        require("No scan sessions to compare yet" in empty_compare_html, "Zero-session comparison state was not rendered")
+
+        # These routes are outside the reduced project scope and should not exist.
+        for method, path in (
+            ("POST", "/run_scan"),
+            ("GET", "/scan_progress/example.txt"),
+            ("GET", "/my_network"),
+            ("GET", "/undo_preview"),
+            ("GET", "/export/1.pdf"),
+        ):
+            connection.request(method, path)
+            removed_response = connection.getresponse()
+            removed_status = removed_response.status
+            removed_response.read()
+            require(removed_status == 404, f"Removed route {path} returned HTTP {removed_status}")
+
+        # Upload a synthetic XML fixture as a normal browser multipart request.
+        boundary = "----PortScopeIntegrationBoundary"
+        xml_content = fixture_path.read_bytes()
+        prefix = (
+            f"--{boundary}\r\n"
+            'Content-Disposition: form-data; name="xmlfile"; filename="scan_integration.xml"\r\n'
+            "Content-Type: application/xml\r\n\r\n"
+        ).encode("utf-8")
+        suffix = f"\r\n--{boundary}--\r\n".encode("utf-8")
+        body = prefix + xml_content + suffix
+
+        connection.request(
+            "POST",
+            "/upload",
+            body=body,
+            headers={
+                "Content-Type": f"multipart/form-data; boundary={boundary}",
+                "Content-Length": str(len(body)),
+            },
+        )
+        upload_response = connection.getresponse()
+        upload_status = upload_response.status
+        redirect_location = upload_response.getheader("Location")
+        upload_response.read()
+        require(upload_status == 302, f"XML upload returned HTTP {upload_status}")
+        require(
+            redirect_location and redirect_location.startswith("/scan/"),
+            f"Unexpected upload redirect: {redirect_location}",
+        )
+
+        connection.request("GET", redirect_location)
+        detail_response = connection.getresponse()
+        detail_status = detail_response.status
+        detail_html = detail_response.read().decode("utf-8", errors="replace")
+        require(detail_status == 200, f"Imported scan detail page returned HTTP {detail_status}")
+        require("192.0.2.10" in detail_html, "Imported host was not rendered on the detail page")
+        require("OpenSSH" in detail_html, "Imported service metadata was not rendered")
+        require("PortScope" in detail_html, "Scan detail page did not use PortScope branding")
+        require("How is the risk indicator calculated?" in detail_html, "Risk methodology explanation was not rendered")
+        require("Rows Shown" in detail_html, "Visible result count was not rendered")
+        require("Not scored" in detail_html, "Non-open port rows were not marked as not scored")
+        require("/static/css/portscope.css" in detail_html, "Scan detail page did not load PortScope styles")
+        require('aria-current="page"' in detail_html, "Shared navigation did not mark the active section")
+        require('const serviceLabels = ["ssh"];' in detail_html, "Host-only fallback label leaked into the service chart")
+
+        connection.request("GET", "/tag_inventory")
+        tag_inventory_response = connection.getresponse()
+        tag_inventory_status = tag_inventory_response.status
+        tag_inventory_html = tag_inventory_response.read().decode("utf-8", errors="replace")
+        require(tag_inventory_status == 200, f"Tag inventory returned HTTP {tag_inventory_status}")
+        require("Saved tag entries" in tag_inventory_html, "Tag inventory did not render the saved entries section")
+        require('value="192.0.2.10"' in tag_inventory_html, "Imported IP tag was not shown in the inventory")
+        require('value="Linux Server"' in tag_inventory_html, "Suggested device tag was not saved to the inventory")
+        require('value="Remote Access"' in tag_inventory_html, "Suggested service tag was not saved to the inventory")
+        require("Add a tag entry" in tag_inventory_html, "Separate tag add form was not rendered")
+
+        connection.request("GET", "/compare")
+        one_scan_compare_response = connection.getresponse()
+        one_scan_compare_html = one_scan_compare_response.read().decode("utf-8", errors="replace")
+        require(one_scan_compare_response.status == 200, f"One-scan comparison form returned HTTP {one_scan_compare_response.status}")
+        require("One scan session is available" in one_scan_compare_html, "One-session comparison state was not rendered")
+        connection.close()
+
+        require(database_path.is_file(), "Configured database file was not created")
+        require(upload_folder.is_dir(), "Configured upload folder was not created")
+        require(log_folder.is_dir(), "Configured application log folder was not created")
+
+        with sqlite3.connect(database_path) as database:
+            sessions = database.execute(
+                "SELECT id, scan_type, xml_path FROM scan_sessions"
+            ).fetchall()
+            result_count = database.execute(
+                "SELECT COUNT(*) FROM scan_results"
+            ).fetchone()[0]
+            upload_count = database.execute(
+                "SELECT COUNT(*) FROM uploads"
+            ).fetchone()[0]
+            tag_count = database.execute(
+                "SELECT COUNT(*) FROM tags"
+            ).fetchone()[0]
+
+        require(len(sessions) == 1, f"Expected one imported scan session, found {len(sessions)}")
+        session_id, scan_type, xml_path = sessions[0]
+        require(scan_type == "integration", f"Unexpected scan type: {scan_type}")
+        require(result_count == 2, f"Expected two imported host rows, found {result_count}")
+        require(upload_count == 1, f"Expected one upload record, found {upload_count}")
+        require(tag_count >= 1, "Parser did not create any suggested tags")
+        require(Path(xml_path).is_file(), "Database XML path does not exist")
+        require(
+            Path(xml_path).parent.resolve() == upload_folder.resolve(),
+            "Uploaded XML was not saved in the configured upload folder",
+        )
+        require(
+            not (Path.cwd() / "nmap_results.db").exists(),
+            "A second database was created in the server working directory",
+        )
+
+        print(
+            "PORTSCOPE_SMOKE_OK "
+            + json.dumps(
+                {
+                    "homepage_http": homepage_status,
+                    "stylesheet_http": css_status,
+                    "stylesheet_content_type": css_content_type,
+                    "sample_xml_http": sample_status,
+                    "sample_xml_content_type": sample_content_type,
+                    "duplicate_html_ids": len(duplicate_ids),
+                    "excluded_routes_http": 404,
+                    "upload_http": upload_status,
+                    "detail_http": detail_status,
+                    "tag_inventory_http": tag_inventory_status,
+                    "empty_compare_http": empty_compare_status,
+                    "session_id": session_id,
+                    "scan_type": scan_type,
+                    "imported_result_rows": result_count,
+                    "upload_records": upload_count,
+                    "tags": tag_count,
+                    "database_path": str(database_path),
+                },
+                sort_keys=True,
+            )
+        )
+    finally:
+        server.terminate()
+        try:
+            server.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            server.kill()
+            server.wait(timeout=5)
+
+
+if __name__ == "__main__":
+    main()

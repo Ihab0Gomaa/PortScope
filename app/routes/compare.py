@@ -77,20 +77,47 @@ def compare_view():
 @bp.route('/compare/full_info')
 def full_info():
     """
-    View detailed side-by-side port/service information for a given IP and port.
-    Used in the comparison results view.
+    View side-by-side details for one protocol + port across two scans.
     """
-    #  Extract parameters from URL query string
     old_id = request.args.get("old_id", type=int)
     new_id = request.args.get("new_id", type=int)
     ip = request.args.get("ip")
     port = request.args.get("port", type=int)
+    protocol = request.args.get("protocol")
 
-    #  Load detailed info (reuses logic from DB utility)
-    old_info, new_info = get_detailed_port_info(old_id, new_id, ip, port)
+    if not old_id or not new_id or not ip or port is None:
+        return "Invalid comparison details request", 400
 
-    #  Render side-by-side comparison of the selected IP+port
-    return render_template("full_info.html", ip=ip, port=port,
-                           old_info=old_info, new_info=new_info,
-                           old_id=old_id, new_id=new_id)
+    old_info, new_info = get_detailed_port_info(
+        old_id, new_id, ip, port, protocol
+    )
 
+    # Added/removed ports have no record on one side. Give the template an
+    # empty mapping instead of None so it can render a clear em dash.
+    empty_info = {
+        "protocol": protocol or "",
+        "port": port,
+        "state": "",
+        "service": "",
+        "version": "",
+        "product": "",
+        "os": "",
+        "cpe": "",
+        "uptime": "",
+        "last_boot": "",
+        "script": "",
+    }
+    old_info = dict(old_info) if old_info is not None else dict(empty_info)
+    new_info = dict(new_info) if new_info is not None else dict(empty_info)
+    protocol = protocol or new_info.get("protocol") or old_info.get("protocol") or ""
+
+    return render_template(
+        "full_info.html",
+        ip=ip,
+        port=port,
+        protocol=protocol,
+        old_info=old_info,
+        new_info=new_info,
+        old_id=old_id,
+        new_id=new_id,
+    )
