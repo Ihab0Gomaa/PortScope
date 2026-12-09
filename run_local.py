@@ -1,4 +1,4 @@
-"""Start PortScope locally with persistent per-user data and an optional browser tab."""
+"""Start PortScope locally with persistent per-user data and browser launch."""
 
 import os
 import secrets
@@ -43,8 +43,8 @@ def configure_local_environment(environ=None, local_app_data=None):
         with os.fdopen(descriptor, "w", encoding="ascii") as secret_file:
             secret_file.write(secret_key + "\n")
 
-    # This launcher deliberately owns the local data paths so temporary
-    # PowerShell settings cannot accidentally redirect a normal app launch.
+    # The launcher owns these paths so old shell variables cannot redirect
+    # a normal start away from the user's persistent PortScope data.
     variables["SECRET_KEY"] = secret_key
     variables["PORTSCOPE_DATABASE_PATH"] = str(data_dir / "portscope.db")
     variables["PORTSCOPE_UPLOAD_FOLDER"] = str(upload_dir)
@@ -56,8 +56,23 @@ def configure_local_environment(environ=None, local_app_data=None):
     return root
 
 
+def _is_port_scope_running(url):
+    """Return True only when the occupied local port serves the PortScope page."""
+    try:
+        with urllib.request.urlopen(url, timeout=2) as response:
+            if response.status != 200:
+                return False
+            page = response.read(128 * 1024).decode("utf-8", errors="replace")
+            return (
+                'name="description" content="PortScope' in page
+                or "<title>PortScope" in page
+            )
+    except (urllib.error.URLError, TimeoutError, OSError):
+        return False
+
+
 def _open_browser_when_ready(url, server_thread, timeout=20):
-    """Open the local dashboard only after the Flask server responds."""
+    """Open the local dashboard after the Flask server responds."""
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline and server_thread.is_alive():
         try:
@@ -77,28 +92,32 @@ def main():
     try:
         port = int(os.environ["PORTSCOPE_PORT"])
     except ValueError as exc:
-        raise SystemExit("PORTSCOPE_PORT must be a valid TCP port number.") from exc
+        raise SystemExit("PortScope could not start: the configured port is invalid.") from exc
 
     if not 1 <= port <= 65535:
-        raise SystemExit("PORTSCOPE_PORT must be between 1 and 65535.")
+        raise SystemExit("PortScope could not start: the configured port must be between 1 and 65535.")
 
+    url = f"http://127.0.0.1:{port}"
     try:
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
             probe.bind(("127.0.0.1", port))
     except OSError as exc:
+        if _is_port_scope_running(url):
+            print("PortScope is already running. Opening the existing dashboard.")
+            webbrowser.open_new_tab(url)
+            return
         raise SystemExit(
-            f"Port {port} is already in use. Stop the other PortScope server "
-            "or set PORTSCOPE_PORT to another available local port."
+            f"Port {port} is already in use by another application. "
+            "Close that application, then start PortScope again."
         ) from exc
 
     from app import create_app
 
     app = create_app()
-    url = f"http://127.0.0.1:{port}"
 
-    print(f"PortScope data folder: {data_root}")
-    print(f"PortScope dashboard: {url}")
-    print("This server is local to this computer. Press Ctrl+C to stop it.")
+    print(f"PortScope is ready: {url}")
+    print(f"Your data is stored in: {data_root}")
+    print("The browser will open automatically. Press Ctrl+C here to close PortScope.")
 
     if os.environ.get("PORTSCOPE_OPEN_BROWSER", "1").strip().lower() not in {
         "0", "false", "no", "off"
@@ -117,4 +136,4 @@ if __name__ == "__main__":
     try:
         main()
     except KeyboardInterrupt:
-        print("\nPortScope stopped.")
+        print("\nPortScope closed.")
