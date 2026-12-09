@@ -217,6 +217,70 @@ def main():
         require(one_scan_compare_response.status == 200, f"One-scan comparison form returned HTTP {one_scan_compare_response.status}")
         require("One scan session is available" in one_scan_compare_html, "One-session comparison state was not rendered")
         require("Select two scans" not in one_scan_compare_html, "Comparison form was shown without two sessions")
+
+        first_session_id = int(redirect_location.rsplit("/", 1)[-1])
+        changed_xml = xml_content.replace(b"9.6p1", b"9.7p1")
+        require(changed_xml != xml_content, "Comparison fixture did not contain the expected version marker")
+        second_boundary = "----PortScopeComparisonBoundary"
+        second_prefix = (
+            f"--{second_boundary}\\r\\n"
+            'Content-Disposition: form-data; name="xmlfile"; filename="scan_comparison.xml"\\r\\n'
+            "Content-Type: application/xml\\r\\n\\r\\n"
+        ).encode("utf-8")
+        second_suffix = f"\\r\\n--{second_boundary}--\\r\\n".encode("utf-8")
+        second_body = second_prefix + changed_xml + second_suffix
+        connection.request(
+            "POST",
+            "/upload",
+            body=second_body,
+            headers={
+                "Content-Type": f"multipart/form-data; boundary={second_boundary}",
+                "Content-Length": str(len(second_body)),
+            },
+        )
+        second_upload_response = connection.getresponse()
+        second_upload_status = second_upload_response.status
+        second_redirect = second_upload_response.getheader("Location")
+        second_upload_response.read()
+        require(second_upload_status == 302, f"Second XML upload returned HTTP {second_upload_status}")
+        require(
+            second_redirect and second_redirect.startswith("/scan/"),
+            f"Unexpected second upload redirect: {second_redirect}",
+        )
+        second_session_id = int(second_redirect.rsplit("/", 1)[-1])
+        require(second_session_id != first_session_id, "Second XML upload reused the first session ID")
+
+        connection.request("GET", "/compare")
+        two_scan_compare_response = connection.getresponse()
+        two_scan_compare_html = two_scan_compare_response.read().decode("utf-8", errors="replace")
+        require(two_scan_compare_response.status == 200, "Two-session comparison form did not return HTTP 200")
+        require("Select two scans" in two_scan_compare_html, "Comparison form was not rendered for two sessions")
+
+        compare_path = (
+            f"/compare/view?old_id={first_session_id}&new_id={second_session_id}"
+        )
+        connection.request("GET", compare_path)
+        comparison_response = connection.getresponse()
+        comparison_status = comparison_response.status
+        comparison_html = comparison_response.read().decode("utf-8", errors="replace")
+        require(comparison_status == 200, f"Comparison results returned HTTP {comparison_status}")
+        require("Comparison results" in comparison_html, "Comparison result heading was not rendered")
+        require("9.6p1" in comparison_html and "9.7p1" in comparison_html,
+                "Changed service versions were not shown side by side")
+        require("Changed devices" in comparison_html, "Changed-device section was not rendered")
+
+        full_info_path = (
+            f"/compare/full_info?old_id={first_session_id}&new_id={second_session_id}"
+            "&ip=192.0.2.10&port=22&protocol=tcp"
+        )
+        connection.request("GET", full_info_path)
+        full_info_response = connection.getresponse()
+        full_info_status = full_info_response.status
+        full_info_html = full_info_response.read().decode("utf-8", errors="replace")
+        require(full_info_status == 200, f"Full port comparison returned HTTP {full_info_status}")
+        require("Port 22/TCP" in full_info_html, "Full port comparison heading was not rendered")
+        require("9.6p1" in full_info_html and "9.7p1" in full_info_html,
+                "Full port comparison did not show both service versions")
         connection.close()
 
         require(database_path.is_file(), "Configured database file was not created")
@@ -237,11 +301,11 @@ def main():
                 "SELECT COUNT(*) FROM tags"
             ).fetchone()[0]
 
-        require(len(sessions) == 1, f"Expected one imported scan session, found {len(sessions)}")
+        require(len(sessions) == 2, f"Expected two imported scan sessions, found {len(sessions)}")
         session_id, scan_type, xml_path = sessions[0]
         require(scan_type == "integration", f"Unexpected scan type: {scan_type}")
-        require(result_count == 2, f"Expected two imported host rows, found {result_count}")
-        require(upload_count == 1, f"Expected one upload record, found {upload_count}")
+        require(result_count == 4, f"Expected four imported host rows across two sessions, found {result_count}")
+        require(upload_count == 2, f"Expected two upload records, found {upload_count}")
         require(tag_count >= 1, "Parser did not create any suggested tags")
         require(Path(xml_path).is_file(), "Database XML path does not exist")
         require(
@@ -266,7 +330,7 @@ def main():
                     "excluded_routes_http": 404,
                     "upload_http": upload_status,
                     "detail_http": detail_status,
-                    "tag_inventory_http": tag_inventory_status,
+                    "tag_inventory_http": tag_inventory_status,\n                    "comparison_http": comparison_status,\n                    "full_port_comparison_http": full_info_status,\n                    "scan_sessions": len(sessions),
                     "scan_log_http": log_response.status,
                     "empty_compare_http": empty_compare_status,
                     "session_id": session_id,
