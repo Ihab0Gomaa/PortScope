@@ -5,7 +5,7 @@
 
 from flask import Blueprint, render_template, request, redirect, flash, url_for, jsonify
 from app.utils.db_utils import (
-    get_scan_details, get_scan_summary, get_tags, set_tag,
+    get_scan_details, get_scan_summary, get_session_info, get_tags, set_tag,
     normalize_mac
 )
 from app.config import DB_PATH
@@ -145,13 +145,8 @@ def scan_detail(session_id):
             filtered_details.append(row)
         details = filtered_details
 
-    cursor.execute(
-        "SELECT timestamp, scan_type FROM scan_sessions WHERE id = ?",
-        (session_id,),
-    )
-    row = cursor.fetchone()
     conn.close()
-    timestamp, scan_type = row if row else ("Unknown", "Unknown")
+    timestamp, scan_type = get_session_info(session_id)
 
     port_counts = {}
     service_counts = {}
