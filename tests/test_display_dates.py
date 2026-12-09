@@ -78,7 +78,8 @@ class ScanDisplayDateTests(unittest.TestCase):
             )
 
         scans = db_utils.get_scan_summaries()
-        self.assertEqual("Dec 08, 2026 · 21:02", scans[0][1])
+        legacy_scan = next(scan for scan in scans if scan[0] == 2)
+        self.assertEqual("Dec 08, 2026 · 21:02", legacy_scan[1])
 
 
 if __name__ == "__main__":
