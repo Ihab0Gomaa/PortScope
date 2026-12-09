@@ -294,6 +294,10 @@ def main():
             result_count = database.execute(
                 "SELECT COUNT(*) FROM scan_results"
             ).fetchone()[0]
+            session_result_count = database.execute(
+                "SELECT COUNT(*) FROM scan_results WHERE session_id = ?",
+                (sessions[0][0],),
+            ).fetchone()[0]
             upload_count = database.execute(
                 "SELECT COUNT(*) FROM uploads"
             ).fetchone()[0]
@@ -338,7 +342,7 @@ def main():
                     "empty_compare_http": empty_compare_status,
                     "session_id": session_id,
                     "scan_type": scan_type,
-                    "imported_result_rows": result_count,
+                    "imported_result_rows": session_result_count,\n                    "total_imported_result_rows": result_count,
                     "upload_records": upload_count,
                     "tags": tag_count,
                     "database_path": str(database_path),
