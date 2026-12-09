@@ -2051,3 +2051,387 @@ body.ports-body {
     .tag-save-row .btn { justify-content: center; }
     .log-panel-heading { align-items: flex-start; }
 }
+
+
+/* ==========================================================================
+   Comfortable workspace pass
+   Clearer reading, stronger contrast and forgiving interaction targets.
+   Presentation only: application data and review behavior stay unchanged.
+   ========================================================================== */
+
+:root {
+    --ink: #243449;
+    --ink-soft: #40536a;
+    --muted: #5f7083;
+    --muted-light: #718195;
+    --line: #dfe6ee;
+    --line-soft: #e9eef4;
+    --canvas: #f4f7fa;
+    --surface: #ffffff;
+    --surface-soft: #f8fafc;
+    --blue: #3567ad;
+    --blue-dark: #274f8d;
+    --blue-soft: #edf3fb;
+}
+
+body.ports-body {
+    color: #26374b;
+    font-size: 15px;
+    line-height: 1.55;
+    background: #f4f7fa;
+}
+
+.ports-main {
+    max-width: 1200px;
+    padding-top: 1.7rem;
+    padding-bottom: 2.8rem;
+}
+
+.ports-navbar {
+    min-height: 68px;
+    padding: .72rem 0;
+    box-shadow: 0 1px 3px rgba(24, 43, 67, .035);
+}
+
+.ports-brand-mark {
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+}
+
+.ports-brand-copy strong { font-size: 1.1rem; }
+.ports-brand-copy small { color: #65758a; font-size: .68rem; }
+.ports-nav-meta { color: #5f7084; font-size: .72rem; }
+.ports-navbar .nav-link {
+    min-height: 42px;
+    padding: .58rem .88rem !important;
+    color: #53657a;
+    font-size: .88rem;
+}
+.ports-navbar .nav-link .ui-icon { width: 16px; height: 16px; }
+.ports-navbar .nav-link.active { color: #244f8d; }
+.ports-navbar .navbar-toggler { min-width: 42px; min-height: 42px; }
+
+.ports-footer {
+    color: #586b80;
+    font-size: .78rem;
+}
+.ports-footer .footer-note { color: #5d7084; font-size: .7rem; }
+
+.eyebrow {
+    color: #63768a;
+    font-size: .7rem;
+    letter-spacing: .09em;
+}
+.page-heading { margin-bottom: 1.35rem; }
+.page-heading h1 {
+    color: #1d344c;
+    font-size: clamp(1.85rem, 3vw, 2.25rem);
+    line-height: 1.18;
+    letter-spacing: -.045em;
+}
+.page-heading p {
+    margin-top: .42rem;
+    color: #586b80;
+    font-size: .92rem;
+    line-height: 1.6;
+}
+
+h2, h3 { line-height: 1.3; }
+.history-title-row h2,
+.host-list-heading h2,
+.saved-tags-heading h2 { font-size: 1.3rem; }
+.history-title-row p,
+.host-list-heading p,
+.saved-tags-heading p {
+    color: #596d82;
+    font-size: .86rem;
+    line-height: 1.55;
+}
+.history-count {
+    padding: .38rem .72rem;
+    color: #53677d;
+    font-size: .77rem;
+}
+
+.summary-label {
+    color: #52677d;
+    font-size: .69rem;
+    letter-spacing: .075em;
+}
+.summary-card-copy strong { font-size: 1.55rem; }
+.summary-card-copy small {
+    color: #5f7185;
+    font-size: .78rem;
+}
+.summary-icon { width: 42px; height: 42px; }
+
+.history-filter > summary,
+.scan-help > summary,
+.scan-filters > summary,
+.add-tag-panel > summary {
+    min-height: 48px;
+    padding: .78rem .95rem;
+    color: #435a70;
+    font-size: .86rem;
+}
+.history-filter-form .form-label,
+.scan-filter-form .form-label,
+.tag-add-form .form-label {
+    color: #465d74;
+    font-size: .8rem;
+    font-weight: 650;
+}
+.history-filter-form,
+.scan-filter-form { gap: .85rem; }
+
+.history-table thead th,
+.tag-table-refined thead th {
+    padding: .78rem .85rem;
+    color: #536a81;
+    font-size: .7rem;
+    font-weight: 750;
+    letter-spacing: .07em;
+}
+.history-table tbody td,
+.tag-table-refined tbody td {
+    padding: .82rem .85rem;
+    color: #3f5369;
+    font-size: .85rem;
+}
+.session-id { font-size: .87rem; }
+.session-caption {
+    color: #60748a;
+    font-size: .75rem;
+}
+.session-date { color: #40566d; font-size: .84rem; }
+.scan-type-chip { font-size: .74rem; }
+.history-row-actions { gap: .55rem; }
+
+.btn {
+    min-height: 42px;
+    padding: .55rem .9rem;
+    border-radius: 8px;
+    font-size: .86rem;
+    font-weight: 650;
+}
+.btn-sm {
+    min-height: 38px;
+    padding: .45rem .72rem;
+    font-size: .79rem;
+}
+.btn-link { min-height: 38px; }
+.form-control,
+.form-select {
+    min-height: 43px;
+    border-color: #cfd9e4;
+    border-radius: 8px;
+    color: #2f4359;
+    font-size: .88rem;
+}
+.form-control::placeholder { color: #718196; opacity: 1; }
+.form-control:focus,
+.form-select:focus {
+    border-color: #7297c5;
+    box-shadow: 0 0 0 .2rem rgba(53, 103, 173, .14);
+}
+.form-control-sm,
+.form-select-sm {
+    min-height: 39px;
+    font-size: .82rem;
+}
+.form-label { margin-bottom: .38rem; }
+
+details > summary { min-height: 42px; }
+details > summary:focus-visible,
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+    outline: 3px solid rgba(53, 103, 173, .48);
+    outline-offset: 3px;
+    border-radius: 6px;
+}
+button:disabled,
+.btn:disabled { cursor: not-allowed; opacity: .62; }
+
+.hero-footnote { color: #d8e3ef; }
+.hero-data-card-foot { font-size: .76rem; }
+.hero-overline { font-size: .68rem; }
+
+.scan-metric-copy span {
+    color: #526980;
+    font-size: .76rem;
+}
+.scan-metric-copy strong { font-size: 1.4rem; }
+.scan-help-refined > summary {
+    color: #435d74;
+    font-size: .84rem;
+}
+.scan-help-summary-note { color: #5e7388; font-size: .72rem; }
+.scan-help-refined p {
+    color: #4f657b;
+    font-size: .82rem;
+    line-height: 1.7;
+}
+.risk-key > span { color: #4f657a; font-size: .73rem; }
+.filter-active-label { color: #315f9a; font-size: .72rem; }
+
+.host-sequence {
+    color: #60758b;
+    font-size: .66rem;
+}
+.host-review-label {
+    color: #5e7186;
+    font-size: .65rem;
+}
+.host-meta-chip {
+    color: #50677d;
+    font-size: .72rem;
+}
+.host-port-overview-label span { color: #536a80; font-size: .72rem; }
+.host-ports-heading h3 { font-size: .95rem; }
+.host-ports-heading p { color: #5e7388; font-size: .76rem; }
+.host-record-count { color: #50677d; font-size: .71rem; }
+.host-card-refined .host-port-table thead th {
+    color: #4d647b;
+    font-size: .69rem;
+}
+.host-card-refined .host-port-table tbody td {
+    color: #40566d;
+    font-size: .81rem;
+}
+.protocol-label,
+.host-card-refined .state-pill,
+.host-card-refined .risk-badge { font-size: .7rem; }
+.host-card-refined .service-name { color: #29465f; font-size: .82rem; }
+.host-card-refined .service-product { color: #586f84; font-size: .73rem; }
+.host-card-refined .port-more > summary { font-size: .72rem; }
+.host-card-refined .port-detail-grid > div > span {
+    color: #526a80;
+    font-size: .71rem;
+}
+.host-card-refined .port-detail-grid > div > strong {
+    color: #405a72;
+    font-size: .77rem;
+}
+.port-no-extra { color: #60758a; font-size: .72rem; }
+.host-no-ports strong { color: #3f5b72; font-size: .82rem; }
+.host-no-ports p { color: #5e7388; font-size: .76rem; }
+.host-card-refined .host-tag-editor > summary { color: #465f76; }
+.host-card-refined .host-tag-editor > summary small {
+    color: #5c7186;
+    font-size: .72rem;
+}
+.host-card-refined .host-tag-form .form-label { color: #50677e; font-size: .76rem; }
+.tag-suggestion { color: #526b82; font-size: .72rem; }
+
+.compare-form-card-refined .compare-form-intro p { color: #586f84; font-size: .82rem; }
+.compare-step-label { color: #526a80; font-size: .71rem; }
+.compare-step-label > span { color: #5c7186; font-size: .64rem; }
+.compare-select-field .form-label { color: #405a72; font-size: .82rem; }
+.compare-select-field .form-select { font-size: .84rem; }
+.compare-field-hint { color: #586f84; font-size: .73rem; }
+.compare-form-card-refined .compare-select-actions p { color: #536a80; font-size: .76rem; }
+.compare-session-card .compare-session-label { color: #526a80; font-size: .72rem; }
+.compare-session-card small { color: #536a80; font-size: .74rem; }
+.compare-metric span:not(.compare-metric-icon) { color: #536a80; font-size: .72rem; }
+.compare-change-legend > span { color: #526a80; font-size: .73rem; }
+.compare-caveat { color: #455d74; font-size: .8rem; line-height: 1.65; }
+.change-type,
+.field-change-tag { font-size: .72rem; }
+.compare-host-identity small { color: #586f84; font-size: .73rem; }
+
+.saved-tags-panel-refined .saved-tags-heading p { color: #586f84; font-size: .82rem; }
+.tag-search-refined .form-control { font-size: .84rem; }
+.tag-search-refined > small { color: #586f84; font-size: .72rem; }
+.tag-table-refined thead th { font-size: .69rem; }
+.tag-table-refined .form-control { font-size: .8rem; }
+.tag-save-row p { color: #536b81; font-size: .76rem; }
+.add-tag-panel-refined > summary { color: #405b72; }
+.add-tag-panel-refined > summary small { color: #5c7186; font-size: .72rem; }
+.add-tag-panel-refined .form-label { color: #4f667d; font-size: .78rem; }
+
+.log-panel-heading strong { color: #304d65; font-size: .86rem; }
+.log-panel-heading span { color: #596f84; font-size: .73rem; }
+.log-readonly-label { color: #536a80; font-size: .66rem; }
+.log-panel .log-viewer {
+    color: #30475e;
+    font-size: .8rem;
+    line-height: 1.75;
+}
+
+.ports-flash-stack .alert {
+    border-radius: 10px;
+    font-size: .86rem;
+    line-height: 1.55;
+}
+
+.skip-to-content {
+    position: absolute;
+    z-index: 2000;
+    top: .6rem;
+    left: .6rem;
+    padding: .7rem 1rem;
+    transform: translateY(-160%);
+    border: 1px solid #c8d6e5;
+    border-radius: 8px;
+    background: #fff;
+    color: #234f8d;
+    font-weight: 700;
+    text-decoration: none;
+    box-shadow: 0 4px 16px rgba(24, 43, 67, .14);
+}
+.skip-to-content:focus { transform: translateY(0); }
+
+@media (max-width: 767.98px) {
+    .ports-main {
+        padding-top: 1.2rem;
+        padding-bottom: 2rem;
+    }
+    .page-heading { gap: .85rem; }
+    .page-heading h1 { font-size: 1.8rem; }
+    .page-heading p { font-size: .88rem; }
+    .history-title-row p,
+    .host-list-heading p,
+    .saved-tags-heading p { font-size: .82rem; }
+    .history-table tbody td { padding: .72rem .65rem; }
+    .scan-metric-copy span { font-size: .72rem; }
+    .compare-session-card small,
+    .compare-session-label { font-size: .7rem; }
+    .compare-metric span:not(.compare-metric-icon) { font-size: .68rem; }
+    .log-panel .log-viewer { font-size: .76rem; }
+}
+
+@media (max-width: 480px) {
+    body.ports-body { font-size: 14px; }
+    .ports-main { padding-inline: .8rem; }
+    .page-heading h1 { font-size: 1.65rem; }
+    .history-count { font-size: .7rem; }
+    .summary-card-copy small { font-size: .73rem; }
+    .scan-metric-copy span { font-size: .68rem; }
+    .history-row-actions .btn { min-height: 40px; }
+    .compare-metrics > .compare-metric { padding: .7rem; }
+}
+
+/* Respect reduced-motion preferences. */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+    }
+}
+
+@media (forced-colors: active) {
+    .ports-navbar .nav-link.active,
+    .risk-badge,
+    .state-pill,
+    .hero-button {
+        border: 1px solid currentColor;
+    }
+}

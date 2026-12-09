@@ -13,7 +13,8 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/portscope.css') }}">
 </head>
 <body class="ports-body">
-    <nav class="navbar navbar-expand-lg ports-navbar">
+    <a class="skip-to-content" href="#main-content">Skip to main content</a>
+    <nav class="navbar navbar-expand-lg ports-navbar" aria-label="Main navigation">
         <div class="container-xl">
             <a class="navbar-brand ports-brand" href="{{ url_for('core.index') }}" aria-label="PortScope home">
                 <span class="ports-brand-mark">{{ icon('shield-check') }}</span>
@@ -57,7 +58,7 @@
         </div>
     </nav>
 
-    <main class="container-xl ports-main">
+    <main id="main-content" class="container-xl ports-main">
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% if messages %}
                 <div class="ports-flash-stack mb-3">
