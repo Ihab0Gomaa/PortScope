@@ -84,11 +84,16 @@ def main():
 
         require(homepage_status == 200, f"Homepage returned HTTP {homepage_status}")
         require("PortScope" in homepage, "PortScope branding was not rendered")
-        require("Bring your XML into focus." in homepage, "XML import panel was not rendered")
-        require("No scan sessions yet" in homepage, "Dashboard empty state was not rendered")
+        require("Network review workspace" in homepage, "Compact workspace heading was not rendered")
+        require("Import an XML file" in homepage, "XML import panel was not rendered")
+        require("Saved sessions" in homepage, "Saved sessions panel was not rendered")
+        require("No saved sessions yet" in homepage, "Dashboard empty state was not rendered")
         require("Download sample XML" in homepage, "Sample XML download link was not rendered")
         require("summary-card" in homepage, "Dashboard summary cards were not rendered")
-        require("dashboard-hero" in homepage, "Redesigned dashboard hero was not rendered")
+        require("dashboard-content-grid" in homepage, "Compact two-column dashboard layout was not rendered")
+        require("workspace-import-panel" in homepage, "Dashboard import panel was not rendered")
+        require("workspace-history-panel" in homepage, "Dashboard session panel was not rendered")
+        require("dashboard-hero" not in homepage, "Oversized promotional hero is still rendered")
         require("class=\"ui-icon " in homepage, "Embedded SVG icons were not rendered")
         require("bootstrap-icons" not in homepage, "External icon font dependency is still present")
         require("NETWORK SCAN REVIEW" in homepage, "Shared application header was not rendered")
@@ -109,6 +114,8 @@ def main():
         require("--ink" in css_content and "--surface" in css_content, "PortScope stylesheet design tokens were not served")
         require(".summary-card" in css_content and ".host-card" in css_content,
                 "Dashboard summary or device-card styles were not served")
+        require(".dashboard-content-grid" in css_content and ".workspace-history-panel" in css_content,
+                "Compact dashboard layout styles were not served")
         require(".compare-host-card" in css_content and ".history-table-wrap" in css_content,
                 "Responsive comparison or history styles were not served")
         require(".detail-compare-grid" in css_content and ".script-comparison-grid" in css_content,
