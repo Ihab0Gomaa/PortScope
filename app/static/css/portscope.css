@@ -568,7 +568,8 @@ body.ports-body {
 .history-filter-actions .btn-link { color: #687486; text-decoration: none; }
 
 .history-table-wrap {
-    overflow: visible;
+    overflow-x: auto;
+    overflow-y: visible;
     border: 1px solid var(--ports-line);
     border-radius: 10px;
     background: #fff;
