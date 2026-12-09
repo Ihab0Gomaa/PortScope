@@ -87,7 +87,7 @@ def main():
         require("Network review workspace" in homepage, "Compact workspace heading was not rendered")
         require("Import an XML file" in homepage, "XML import panel was not rendered")
         require("Saved sessions" in homepage, "Saved sessions panel was not rendered")
-        require("No scan sessions yet" in homepage, "Dashboard empty state was not rendered")
+        require("No saved sessions yet" in homepage, "Dashboard empty state was not rendered")
         require("Download sample XML" in homepage, "Sample XML download link was not rendered")
         require("summary-card" in homepage, "Dashboard summary cards were not rendered")
         require("dashboard-content-grid" in homepage, "Compact two-column dashboard layout was not rendered")
