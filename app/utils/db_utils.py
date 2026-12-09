@@ -5,6 +5,7 @@
 
 import sqlite3
 import os, sys
+from datetime import datetime
 from app.config import DB_PATH
 from collections import defaultdict
 
@@ -12,30 +13,50 @@ from collections import defaultdict
 # 🔍 SCAN SESSION RETRIEVAL
 # ---------------------
 
+def _format_import_time(value):
+    """Format an ISO upload time for the UI without changing stored timestamps."""
+    if not value:
+        return "Unknown date"
+    try:
+        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        return parsed.strftime("%b %d, %Y · %H:%M")
+    except ValueError:
+        return str(value)
+
+
 def get_scan_summaries(scan_type=None, timestamp=None):
-    """
-       Get a list of scan session summaries.
-    Filters by optional scan_type and timestamp.
-    Returns: List of tuples (id, timestamp, scan_type)
-    """
+    """Return session summaries using upload time when it is available."""
     conn = sqlite3.connect(DB_PATH)
-    cursor = conn.cursor()
+    try:
+        cursor = conn.cursor()
+        imported_at = """
+            COALESCE(
+                (SELECT MAX(upload_time) FROM uploads WHERE uploads.session_id = scan_sessions.id),
+                scan_sessions.timestamp
+            )
+        """
+        query = f"""
+            SELECT scan_sessions.id, {imported_at}, scan_sessions.scan_type
+            FROM scan_sessions
+            WHERE 1=1
+        """
+        params = []
+        if scan_type:
+            query += " AND scan_sessions.scan_type LIKE ?"
+            params.append(f"%{scan_type}%")
+        if timestamp:
+            query += f" AND {imported_at} LIKE ?"
+            params.append(f"%{timestamp}%")
+        query += f" ORDER BY {imported_at} DESC"
 
-    query = "SELECT id, timestamp, scan_type FROM scan_sessions WHERE 1=1"
-    params = []
-    if scan_type:
-        query += " AND scan_type LIKE ?"
-        params.append(f"%{scan_type}%")
-    if timestamp:
-        query += " AND timestamp LIKE ?"
-        params.append(f"%{timestamp}%")
-    query += " ORDER BY timestamp DESC"
-
-    cursor.execute(query, params)
-    results = cursor.fetchall()
-    conn.close()
-    return results
-
+        cursor.execute(query, params)
+        results = cursor.fetchall()
+        return [
+            (session_id, _format_import_time(imported_time), scan_type)
+            for session_id, imported_time, scan_type in results
+        ]
+    finally:
+        conn.close()
 def get_dashboard_summary(session_ids):
     """Return aggregate counts for the sessions currently visible on the dashboard."""
     selected_ids = sorted({int(session_id) for session_id in session_ids})
@@ -199,22 +220,31 @@ def get_scan_summary(session_id):
 # ---------------------
 
 def get_session_info(session_id):
-    """
-       Get timestamp and scan_type for a given session.
-    Returns: Tuple (timestamp, scan_type), or ("N/A", "N/A") if not found.
-    """
+    """Return a session's import time and scan type for display."""
     try:
         conn = sqlite3.connect(DB_PATH)
-        cursor = conn.cursor()
-        cursor.execute("SELECT timestamp, scan_type FROM scan_sessions WHERE id=?", (session_id,))
-        result = cursor.fetchone()
-        conn.close()
-        return result if result else ("N/A", "N/A")
-    except Exception as e:
-        print(f"Error in get_session_info: {e}")
+        try:
+            cursor = conn.cursor()
+            cursor.execute(
+                """
+                SELECT
+                    COALESCE(
+                        (SELECT MAX(upload_time) FROM uploads WHERE uploads.session_id = scan_sessions.id),
+                        scan_sessions.timestamp
+                    ),
+                    scan_sessions.scan_type
+                FROM scan_sessions
+                WHERE scan_sessions.id = ?
+                """,
+                (session_id,),
+            )
+            result = cursor.fetchone()
+        finally:
+            conn.close()
+        return (_format_import_time(result[0]), result[1]) if result else ("N/A", "N/A")
+    except sqlite3.Error as exc:
+        print(f"Error in get_session_info: {exc}")
         return ("Error", "Error")
-
-
 def get_hosts_and_ports(session_id):
     """
        Get hosts and ports for a scan session.
