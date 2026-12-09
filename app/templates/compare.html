@@ -1,263 +1,169 @@
 {% extends "layout.html" %}
 
-{% block title %}Scan Comparison{% endblock %}
+{% block title %}PortScope | Comparison results{% endblock %}
 
 {% block content %}
+<section class="page-heading compare-page-heading">
+    <div>
+        <span class="eyebrow eyebrow-muted">SCAN COMPARISON</span>
+        <h1>Comparison results</h1>
+        <p>Review the differences between two saved scan sessions.</p>
+    </div>
+    <a href="{{ url_for('compare.compare_form') }}" class="btn btn-outline-secondary btn-sm">Change sessions</a>
+</section>
 
-<!-- Comparison workspace -->
-<div class="compare-page">
-  <div class="compare-panel">
+<section class="compare-session-pair">
+    <div>
+        <span class="compare-session-label">Earlier scan</span>
+        <strong>Session #{{ old_id }}</strong>
+        <small>{{ old_info[0] }} <span>·</span> {{ old_info[1] }}</small>
+    </div>
+    <div class="compare-pair-divider"><i class="bi bi-arrow-left-right" aria-hidden="true"></i></div>
+    <div>
+        <span class="compare-session-label">Later scan</span>
+        <strong>Session #{{ new_id }}</strong>
+        <small>{{ new_info[0] }} <span>·</span> {{ new_info[1] }}</small>
+    </div>
+</section>
 
-    <section class="page-heading mb-3">
-      <div>
-        <div class="eyebrow eyebrow-muted">SCAN REVIEW</div>
-        <h1>Compare scan sessions</h1>
-        <p>Review differences between two saved Nmap XML snapshots.</p>
-      </div>
-      <a href="{{ url_for('compare.compare_form') }}" class="btn btn-outline-secondary">Change sessions</a>
-    </section>
-    <div class="comparison-notice p-3 mb-4" role="note">
-      This page compares the records saved in these two XML files. A host missing from the later file is not
-      necessarily offline; scan timing, options, and selected scope can affect the results.
+{% set port_change_count = namespace(value=0) %}
+{% for host in diff.port_changes.values() %}
+    {% set port_change_count.value = port_change_count.value + (host.side_by_side|length) %}
+{% endfor %}
+<section class="compare-summary-strip" aria-label="Comparison summary">
+    <div><strong>{{ diff.added_hosts|length }}</strong><span>Added hosts</span></div>
+    <div><strong>{{ diff.removed_hosts|length }}</strong><span>Missing hosts</span></div>
+    <div><strong>{{ port_change_count.value }}</strong><span>Port changes</span></div>
+</section>
+
+<p class="compare-caveat">
+    These results compare the records in the two imported XML files. A host missing from the later file is not
+    necessarily offline; scan timing, options, and selected scope can affect the results.
+</p>
+
+<div class="host-change-lists">
+    {% if diff.added_hosts %}
+    <details>
+        <summary>Added hosts <span>{{ diff.added_hosts|length }}</span></summary>
+        <div class="change-list-values">
+            {% for ip in diff.added_hosts %}<code>{{ ip }}</code>{% endfor %}
+        </div>
+    </details>
+    {% endif %}
+    {% if diff.removed_hosts %}
+    <details>
+        <summary>Hosts missing from the later scan <span>{{ diff.removed_hosts|length }}</span></summary>
+        <div class="change-list-values">
+            {% for ip in diff.removed_hosts %}<code>{{ ip }}</code>{% endfor %}
+        </div>
+    </details>
+    {% endif %}
+</div>
+
+<section class="compare-host-list">
+    <div class="host-list-heading">
+        <div>
+            <h2>Changed devices</h2>
+            <p>{{ diff.port_changes|length }} devices have port or service differences.</p>
+        </div>
     </div>
 
-    {% set port_change_count = namespace(value=0) %}
-    {% for host in diff.port_changes.values() %}
-      {% set port_change_count.value = port_change_count.value + (host.side_by_side|length) %}
-    {% endfor %}
-    <div class="row g-3 mb-3">
-      <div class="col-md-4">
-        <div class="card h-100"><div class="card-body">
-          <div class="text-muted small">Added hosts</div>
-          <div class="h3 mb-0">{{ diff.added_hosts|length }}</div>
-        </div></div>
-      </div>
-      <div class="col-md-4">
-        <div class="card h-100"><div class="card-body">
-          <div class="text-muted small">Removed hosts in this comparison</div>
-          <div class="h3 mb-0">{{ diff.removed_hosts|length }}</div>
-        </div></div>
-      </div>
-      <div class="col-md-4">
-        <div class="card h-100"><div class="card-body">
-          <div class="text-muted small">Port / service changes</div>
-          <div class="h3 mb-0">{{ port_change_count.value }}</div>
-        </div></div>
-      </div>
-    </div>
+    {% for ip, host in diff.port_changes.items() %}
+    <details class="compare-host-card" {% if loop.first %}open{% endif %}>
+        <summary>
+            <div class="compare-host-identity">
+                <code>{{ ip }}</code>
+                {% if host.hostname %}<span>{{ host.hostname }}</span>{% endif %}
+                <small>{{ host.side_by_side|length }} changes</small>
+            </div>
+            <span class="compare-expand-label">View changes</span>
+        </summary>
 
-    <!-- Scan Summary Cards -->
-    <div class="row mb-3">
-      <!-- Old Scan Info -->
-      <div class="col-md-6">
-        <div class="card border-info">
-          <div class="card-body">
-            <h5 class="card-title text-info">Old Scan</h5>
-            <p><strong>ID:</strong> {{ old_id }}</p>
-            <p><strong>Name:</strong> {{ old_info[0] }}</p>
-            <p><strong>Timestamp:</strong> {{ old_info[1] }}</p>
-          </div>
+        <div class="compare-host-content">
+            {% if host.mac or host.tags %}
+            <div class="compare-host-meta">
+                {% if host.mac %}<span>MAC {{ host.mac }}</span>{% endif %}
+                {% for tag in host.tags %}<span>{{ tag }}</span>{% endfor %}
+            </div>
+            {% endif %}
+
+            <div class="table-responsive compare-changes-wrap">
+                <table class="table align-middle compare-changes-table mb-0">
+                    <thead>
+                        <tr>
+                            <th>Port</th>
+                            <th>Protocol</th>
+                            <th>Change</th>
+                            <th>Earlier</th>
+                            <th>Later</th>
+                            <th>More</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in host.side_by_side %}
+                        <tr>
+                            <td class="port-number">{{ row.port }}</td>
+                            <td>{{ row.protocol|upper }}</td>
+                            <td>
+                                <span class="change-type change-{{ row.change_type }}">
+                                    {{ row.change_type }}
+                                </span>
+                            </td>
+                            <td>
+                                <span class="compare-value-old">{{ row.old_state or '—' }}</span>
+                                <small>{{ row.old_svc_ver or '' }}</small>
+                            </td>
+                            <td>
+                                <span class="compare-value-new">{{ row.new_state or '—' }}</span>
+                                <small>{{ row.new_svc_ver or '' }}</small>
+                            </td>
+                            <td>
+                                <details class="change-details">
+                                    <summary>Details</summary>
+                                    <div class="change-details-content">
+                                        {% for field, label in [
+                                            ('state', 'State'),
+                                            ('service', 'Service'),
+                                            ('version', 'Version'),
+                                            ('product', 'Product'),
+                                            ('os', 'Operating system'),
+                                            ('cpe', 'CPE'),
+                                            ('uptime', 'Uptime'),
+                                            ('last_boot', 'Last boot'),
+                                            ('script', 'Script output')
+                                        ] %}
+                                            {% set old_value = row.full_old.get(field, '—') %}
+                                            {% set new_value = row.full_new.get(field, '—') %}
+                                            {% if old_value != new_value %}
+                                            <div class="change-field {% if field == 'script' %}change-field-wide{% endif %}">
+                                                <span>{{ label }}</span>
+                                                <div class="change-field-values">
+                                                    <div><small>Earlier</small>{% if field == 'script' %}<pre>{{ old_value }}</pre>{% else %}<strong>{{ old_value }}</strong>{% endif %}</div>
+                                                    <div><small>Later</small>{% if field == 'script' %}<pre>{{ new_value }}</pre>{% else %}<strong>{{ new_value }}</strong>{% endif %}</div>
+                                                </div>
+                                            </div>
+                                            {% endif %}
+                                        {% endfor %}
+                                        <a class="change-full-link"
+                                           href="{{ url_for('compare.full_info', old_id=old_id, new_id=new_id, ip=ip, port=row.port, protocol=row.protocol) }}">
+                                            Open full comparison
+                                        </a>
+                                    </div>
+                                </details>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
         </div>
-      </div>
-
-      <!-- New Scan Info -->
-      <div class="col-md-6">
-        <div class="card border-success">
-          <div class="card-body">
-            <h5 class="card-title text-success">New Scan</h5>
-            <p><strong>ID:</strong> {{ new_id }}</p>
-            <p><strong>Name:</strong> {{ new_info[0] }}</p>
-            <p><strong>Timestamp:</strong> {{ new_info[1] }}</p>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 🔸 Added Hosts List -->
-    <h2 class="h5 fw-bold mt-4">Added hosts</h2>
-    <ul>
-      {% for ip in diff.added_hosts %}
-        <li>{{ ip }}</li>
-      {% else %}
-        <li><em>No added hosts</em></li>
-      {% endfor %}
-    </ul>
-
-    <!-- 🔸 Removed Hosts List -->
-    <h2 class="h5 fw-bold mt-4">Removed hosts</h2>
-    <ul>
-      {% for ip in diff.removed_hosts %}
-        <li>{{ ip }}</li>
-      {% else %}
-        <li><em>No removed hosts</em></li>
-      {% endfor %}
-    </ul>
-
-    <!-- 🔸 Legend Box for Port Color Coding -->
-    <div class="legend-box compare-legend">
-      <strong>Legend:</strong>
-      <ul class="mb-0">
-        <li><span class="text-success">Green</span>: New value</li>
-        <li><span class="text-danger">Red</span>: Old value that changed</li>
-        <li><span class="text-muted">Gray</span>: No change</li>
-      </ul>
-    </div>
-
-    <!-- 🔸 Port and Service Changes Section -->
-    <h2 class="h5 fw-bold mt-4">Port and service changes</h2>
-    {% for ip, details in diff.port_changes.items() %}
-      <div class="card my-3">
-        <!-- Host Header -->
-        <div class="card-header bg-light">
-          <strong>{{ ip }}</strong>
-          {% if details.hostname %} ({{ details.hostname }}){% endif %}
-          {% if details.mac %} — {{ details.mac }}{% endif %}
-          {% if details.tags %}
-            <span class="badge bg-secondary ms-2">{{ details.tags | join(", ") }}</span>
-          {% endif %}
-        </div>
-
-        <!-- Comparison Tables -->
-        <div class="card-body table-responsive">
-          {% for row in details.side_by_side %}
-            <table class="table table-bordered table-sm table-hover mb-4 align-middle">
-              <thead class="table-light">
-                <tr>
-                  <th>Port</th>
-                  <th>Protocol</th>
-                  <th>Change</th>
-                  <th>State</th>
-                  <th>Service</th>
-                  <th>Version</th>
-                  <th>Product</th>
-                  <th>OS</th>
-                  <th>CPE</th>
-                  <th>Uptime</th>
-                  <th>Boot</th>
-                  <th>Script</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                <!-- 🔸 Row Showing Comparison for a Single Port -->
-                <tr>
-                  <td>{{ row.port }}</td>
-                  <td>{{ row.protocol | upper }}</td>
-                  <td>
-                    {% if row.change_type == 'added' %}
-                      <span class="badge bg-success">Added</span>
-                    {% elif row.change_type == 'removed' %}
-                      <span class="badge bg-danger">Removed</span>
-                    {% else %}
-                      <span class="badge bg-warning text-dark">Changed</span>
-                    {% endif %}
-                  </td>
-
-                  <!-- Compare Each Attribute With Change Highlighting -->
-                  <td class="max-100">
-                    {% if row.old_state != row.new_state %}
-                      <span class="text-danger">{{ row.old_state or '—' }}</span> →
-                      <span class="text-success">{{ row.new_state or '—' }}</span>
-                    {% else %}
-                      <span class="text-muted">No change</span>
-                    {% endif %}
-                  </td>
-
-                  <td class="max-100">
-                    {% if row.full_old.service != row.full_new.service %}
-                      <span class="text-danger">{{ row.full_old.service or '—' }}</span> →
-                      <span class="text-success">{{ row.full_new.service or '—' }}</span>
-                    {% else %}
-                      <span class="text-muted">No change</span>
-                    {% endif %}
-                  </td>
-
-                  <td class="max-150">
-                    {% if row.full_old.version != row.full_new.version %}
-                      <span class="text-danger">{{ row.full_old.version or '—' }}</span> →
-                      <span class="text-success">{{ row.full_new.version or '—' }}</span>
-                    {% else %}
-                      <span class="text-muted">No change</span>
-                    {% endif %}
-                  </td>
-
-                  <td class="max-150">
-                    {% if row.old_product != row.new_product %}
-                      <span class="text-danger">{{ row.old_product or '—' }}</span> →
-                      <span class="text-success">{{ row.new_product or '—' }}</span>
-                    {% else %}
-                      <span class="text-muted">No change</span>
-                    {% endif %}
-                  </td>
-
-                  <td class="max-100">
-                    {% if row.old_os != row.new_os %}
-                      <span class="text-danger">{{ row.old_os or '—' }}</span> →
-                      <span class="text-success">{{ row.new_os or '—' }}</span>
-                    {% else %}
-                      <span class="text-muted">No change</span>
-                    {% endif %}
-                  </td>
-
-                  <td class="max-100">
-                    {% if row.old_cpe != row.new_cpe %}
-                      <span class="text-danger">{{ row.old_cpe or '—' }}</span> →
-                      <span class="text-success">{{ row.new_cpe or '—' }}</span>
-                    {% else %}
-                      <span class="text-muted">No change</span>
-                    {% endif %}
-                  </td>
-
-                  <td class="max-100">
-                    {% if row.old_uptime != row.new_uptime %}
-                      <span class="text-danger">{{ row.old_uptime or '—' }}</span> →
-                      <span class="text-success">{{ row.new_uptime or '—' }}</span>
-                    {% else %}
-                      <span class="text-muted">No change</span>
-                    {% endif %}
-                  </td>
-
-                  <td class="max-100">
-                    {% if row.old_last_boot != row.new_last_boot %}
-                      <span class="text-danger">{{ row.old_last_boot or '—' }}</span> →
-                      <span class="text-success">{{ row.new_last_boot or '—' }}</span>
-                    {% else %}
-                      <span class="text-muted">No change</span>
-                    {% endif %}
-                  </td>
-
-                  <td class="max-100">
-                    {% if row.old_script != row.new_script %}
-                      <span class="text-danger">Changed</span>
-                    {% else %}
-                      <span class="text-muted">No change</span>
-                    {% endif %}
-                  </td>
-
-                  <!-- 🔹 Full Details Link -->
-                  <td>
-                    <a class="btn btn-sm btn-outline-secondary"
-                      href="{{ url_for('compare.full_info', old_id=old_id, new_id=new_id, ip=ip, port=row.port, protocol=row.protocol) }}">
-                      Full
-                    </a>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          {% endfor %}
-        </div>
-      </div>
+    </details>
     {% else %}
-      <p><em>No port/service changes detected.</em></p>
+    <div class="history-empty">
+        <i class="bi bi-check2-circle" aria-hidden="true"></i>
+        <h3>No port or service changes found</h3>
+        <p>The selected sessions contain no differences in the recorded port details.</p>
+    </div>
     {% endfor %}
-  </div>
-</div>
-
-<!-- Page actions -->
-<div class="mt-3 d-flex flex-wrap gap-2">
-  <a href="{{ url_for('compare.compare_form') }}" class="btn btn-outline-primary btn-sm">Compare scans</a>
-  <a href="{{ url_for('core.index') }}" class="btn btn-outline-primary btn-sm">Back to dashboard</a>
-</div>
-
+</section>
 {% endblock %}
-
