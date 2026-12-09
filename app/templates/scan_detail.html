@@ -6,30 +6,49 @@
 {% block content %}
 <section class="page-heading scan-page-heading">
     <div>
-        <span class="eyebrow eyebrow-muted">SCAN SESSION #{{ session_id }}</span>
+        <span class="eyebrow eyebrow-muted">SCAN SESSION #{{ session_id }} <span class="scan-heading-separator">/</span> IMPORTED XML</span>
         <h1>Scan details</h1>
         <p>{{ scan_type }} <span class="scan-heading-separator">·</span> {{ timestamp }}</p>
     </div>
     <div class="scan-page-actions">
-        <a href="{{ url_for('scans.view_logs', session_id=session_id) }}" class="btn btn-outline-secondary btn-sm">View log</a>
-        <a href="{{ url_for('core.index') }}" class="btn btn-outline-secondary btn-sm">All scans</a>
+        <a href="{{ url_for('scans.view_logs', session_id=session_id) }}" class="btn btn-outline-secondary btn-sm">
+            {{ icon('book', 'me-1') }}View log
+        </a>
+        <a href="{{ url_for('core.index') }}" class="btn btn-outline-secondary btn-sm">
+            {{ icon('arrow-left', 'me-1') }}All scans
+        </a>
     </div>
 </section>
 
-<section class="scan-summary-strip" aria-label="Scan summary">
-    <div><strong>{{ summary.total_hosts }}</strong><span>Hosts</span></div>
-    <div><strong>{{ summary.total_ports }}</strong><span>Ports</span></div>
-    <div><strong>{{ summary.open_ports }}</strong><span>Open</span></div>
-    <div><strong>{{ summary.unique_services }}</strong><span>Services</span></div>
+<section class="scan-summary-strip scan-metrics" aria-label="Scan summary">
+    <div class="scan-metric">
+        <span class="scan-metric-icon scan-metric-blue">{{ icon('monitor') }}</span>
+        <div class="scan-metric-copy"><strong>{{ summary.total_hosts }}</strong><span>Host records</span></div>
+    </div>
+    <div class="scan-metric">
+        <span class="scan-metric-icon scan-metric-slate">{{ icon('layers') }}</span>
+        <div class="scan-metric-copy"><strong>{{ summary.total_ports }}</strong><span>Port records</span></div>
+    </div>
+    <div class="scan-metric">
+        <span class="scan-metric-icon scan-metric-teal">{{ icon('network') }}</span>
+        <div class="scan-metric-copy"><strong>{{ summary.open_ports }}</strong><span>Open ports</span></div>
+    </div>
+    <div class="scan-metric">
+        <span class="scan-metric-icon scan-metric-violet">{{ icon('activity') }}</span>
+        <div class="scan-metric-copy"><strong>{{ summary.unique_services }}</strong><span>Unique services</span></div>
+    </div>
 </section>
 
-<details class="scan-help">
-    <summary>How is the risk indicator calculated?</summary>
+<details class="scan-help scan-help-refined">
+    <summary>
+        <span>{{ icon('activity', 'me-2') }}Understand the risk indicator</span>
+        <span class="scan-help-summary-note">Project heuristic · Not a vulnerability verdict</span>
+    </summary>
     <p>
         Risk is a simple project heuristic based on open ports and their configured service weights.
         It is a learning aid, not a CVSS score and not proof that a vulnerability exists.
         <a href="https://github.com/Ihab0Gomaa/PortScope/blob/main/docs/RISK_METHODOLOGY.md"
-           target="_blank" rel="noopener noreferrer">Scoring method</a>
+           target="_blank" rel="noopener noreferrer">Read the scoring method</a>
     </p>
     <div class="risk-key">
         <span><i class="risk-dot risk-low"></i>Low: 0–5</span>
@@ -76,8 +95,8 @@
             </select>
         </div>
         <div class="scan-filter-actions">
-            <button type="submit" class="btn btn-primary btn-sm">Apply</button>
-            {% if filters_active %}<a href="{{ url_for('scans.scan_detail', session_id=session_id) }}">Clear</a>{% endif %}
+            <button type="submit" class="btn btn-primary btn-sm">Apply filters</button>
+            {% if filters_active %}<a href="{{ url_for('scans.scan_detail', session_id=session_id) }}">Clear filters</a>{% endif %}
         </div>
     </form>
 </details>
@@ -85,8 +104,9 @@
 <section class="host-list" aria-label="Scanned devices">
     <div class="host-list-heading">
         <div>
+            <span class="eyebrow">DISCOVERED IN THIS SESSION</span>
             <h2>Devices</h2>
-            <p>{{ host_groups|length }} device records in this view</p>
+            <p>{{ host_groups|length }} device records in the current view</p>
         </div>
     </div>
 
@@ -94,28 +114,46 @@
     {% set score = host.risk_score %}
     {% set risk_label = 'Not scored' if host.open_ports == 0 else ('High' if score >= 12 else ('Medium' if score >= 6 else 'Low')) %}
     {% set risk_class = 'risk-none' if host.open_ports == 0 else ('risk-high' if score >= 12 else ('risk-medium' if score >= 6 else 'risk-low')) %}
-    <article class="host-card">
+    {% set port_ratio = ((host.open_ports / host.port_count) * 100) if host.port_count else 0 %}
+    <article class="host-card host-card-refined">
         <header class="host-card-header">
             <div class="host-identity">
-                <code class="host-ip">{{ host.ip }}</code>
-                {% if host.hostname %}<span class="host-hostname">{{ host.hostname }}</span>{% endif %}
+                <span class="host-sequence">DEVICE {{ "%02d"|format(loop.index) }}</span>
+                <div class="host-address-line">
+                    <code class="host-ip">{{ host.ip }}</code>
+                    {% if host.hostname %}<span class="host-hostname">{{ host.hostname }}</span>{% endif %}
+                </div>
                 <div class="host-meta">
-                    {% if host.os %}<span>{{ host.os }}</span>{% endif %}
-                    {% if host.vendor %}<span>{{ host.vendor }}</span>{% endif %}
-                    {% if host.mac %}<span>MAC {{ host.mac }}</span>{% endif %}
+                    {% if host.os %}<span class="host-meta-chip">{{ icon('monitor') }}{{ host.os }}</span>{% endif %}
+                    {% if host.vendor %}<span class="host-meta-chip">{{ host.vendor }}</span>{% endif %}
+                    {% if host.mac %}<span class="host-meta-chip host-meta-mac">MAC {{ host.mac }}</span>{% endif %}
                 </div>
             </div>
             <div class="host-at-a-glance">
-                <span class="host-port-count">{{ host.open_ports }} open / {{ host.port_count }} ports</span>
-                <span class="risk-badge {{ risk_class }}">{{ risk_label }}{% if host.open_ports %} · {{ score }}{% endif %}</span>
+                <div class="host-risk-stack">
+                    <span class="host-review-label">PROJECT RISK INDICATOR</span>
+                    <span class="risk-badge {{ risk_class }}">{{ risk_label }}{% if host.open_ports %} · {{ score }}{% endif %}</span>
+                </div>
+                <div class="host-port-overview">
+                    <div class="host-port-overview-label">
+                        <strong>{{ host.open_ports }}</strong>
+                        <span>open of {{ host.port_count }} port records</span>
+                    </div>
+                    <div class="host-port-track" role="img" aria-label="{{ host.open_ports }} open of {{ host.port_count }} port records">
+                        <span style="width: {{ port_ratio|round(0) }}%"></span>
+                    </div>
+                </div>
             </div>
         </header>
 
         <div class="host-card-body">
             {% if host.port_count %}
             <div class="host-ports-heading">
-                <h3>Ports and services</h3>
-                <span>{{ host.rows|length }} records</span>
+                <div>
+                    <h3>Ports and services</h3>
+                    <p>Recorded service details for this device</p>
+                </div>
+                <span class="host-record-count">{{ host.rows|length }} {{ 'record' if host.rows|length == 1 else 'records' }}</span>
             </div>
             <div class="table-responsive host-port-table-wrap">
                 <table class="table align-middle host-port-table mb-0">
@@ -126,19 +164,20 @@
                             <th scope="col">State</th>
                             <th scope="col">Service</th>
                             <th scope="col">Risk</th>
-                            <th scope="col">More</th>
+                            <th scope="col">Details</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for row in host.rows %}
                         {% set row_score = row[15] or 0 %}
                         {% set row_open = (row[3] or '')|lower == 'open' %}
+                        {% set row_has_details = row[5] or row[6] or row[7] or row[8] or row[12] or row[13] or row[14] %}
                         <tr>
-                            <td class="port-number">{{ row[2] if row[2] is not none else '—' }}</td>
-                            <td>{{ (row[1] or '—')|upper }}</td>
+                            <td><span class="port-number">{{ row[2] if row[2] is not none else '—' }}</span></td>
+                            <td><span class="protocol-label">{{ (row[1] or '—')|upper }}</span></td>
                             <td>
                                 <span class="state-pill {% if row_open %}state-open{% else %}state-other{% endif %}">
-                                    {{ row[3] or 'Unknown' }}
+                                    <span class="state-indicator"></span>{{ row[3] or 'Unknown' }}
                                 </span>
                             </td>
                             <td>
@@ -155,8 +194,9 @@
                                 {% endif %}
                             </td>
                             <td>
+                                {% if row_has_details %}
                                 <details class="port-more">
-                                    <summary>Details</summary>
+                                    <summary>{{ icon('file', 'me-1') }}View</summary>
                                     <div class="port-detail-grid">
                                         {% if row[5] %}<div><span>Product</span><strong>{{ row[5] }}</strong></div>{% endif %}
                                         {% if row[6] %}<div><span>Version</span><strong>{{ row[6] }}</strong></div>{% endif %}
@@ -167,6 +207,9 @@
                                         {% if row[14] %}<div class="port-script"><span>CPE</span><strong>{{ row[14] }}</strong></div>{% endif %}
                                     </div>
                                 </details>
+                                {% else %}
+                                <span class="port-no-extra">No extra details</span>
+                                {% endif %}
                             </td>
                         </tr>
                         {% endfor %}
@@ -174,11 +217,20 @@
                 </table>
             </div>
             {% else %}
-            <p class="host-no-ports mb-0">No individual port records are available for this device.</p>
+            <div class="host-no-ports">
+                <span class="host-no-ports-icon">{{ icon('network') }}</span>
+                <div>
+                    <strong>No individual port records</strong>
+                    <p class="mb-0">The imported XML contains a host record without port details for this device.</p>
+                </div>
+            </div>
             {% endif %}
 
             <details class="host-tag-editor">
-                <summary>{{ icon('tags', 'me-2') }}Device tags</summary>
+                <summary>
+                    <span>{{ icon('tags', 'me-2') }}Device tags</span>
+                    <small>Edit saved labels</small>
+                </summary>
                 <div class="host-tag-content">
                     <form method="POST" action="{{ url_for('scans.set_tags_route', session_id=session_id) }}" class="host-tag-form">
                         <input type="hidden" name="ip" value="{{ host.ip }}">
