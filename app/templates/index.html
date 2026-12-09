@@ -1,80 +1,79 @@
 {% extends "layout.html" %}
 
-{% block title %}PortScope | Network Overview{% endblock %}
+{% block title %}PortScope | Scan workspace{% endblock %}
 
 {% block content %}
-<section class="dashboard-hero mb-4">
-    <div class="dashboard-hero-copy">
-        <div class="eyebrow"><span class="eyebrow-dot"></span> NMAP SCAN REVIEW</div>
-        <h1>Scan overview</h1>
-        <p>Import Nmap XML files, review their results, and compare scan sessions.</p>
+<section class="workspace-heading">
+    <div>
+        <span class="eyebrow">PORTSCOPE WORKSPACE</span>
+        <h1>Scan workspace</h1>
+        <p>Import Nmap XML files and review your saved scan sessions.</p>
     </div>
-    <div class="dashboard-hero-actions">
-        <a href="{{ url_for('compare.compare_form') }}" class="btn btn-light">
-            <i class="bi bi-arrow-left-right me-2" aria-hidden="true"></i>Compare scans
+    <a href="{{ url_for('compare.compare_form') }}" class="btn btn-outline-primary workspace-compare">
+        <i class="bi bi-arrow-left-right me-2" aria-hidden="true"></i>Compare scans
+    </a>
+</section>
+
+<section class="workspace-summary" aria-label="Scan summary">
+    <article class="summary-card">
+        <span class="summary-icon"><i class="bi bi-collection" aria-hidden="true"></i></span>
+        <div>
+            <strong>{{ summary.sessions }}</strong>
+            <span>Scan sessions</span>
+        </div>
+    </article>
+    <article class="summary-card">
+        <span class="summary-icon"><i class="bi bi-pc-display" aria-hidden="true"></i></span>
+        <div>
+            <strong>{{ summary.host_records }}</strong>
+            <span>Host records</span>
+        </div>
+    </article>
+    <article class="summary-card">
+        <span class="summary-icon"><i class="bi bi-diagram-3" aria-hidden="true"></i></span>
+        <div>
+            <strong>{{ summary.open_ports }}</strong>
+            <span>Open ports</span>
+        </div>
+    </article>
+</section>
+
+<section class="import-card" aria-labelledby="import-heading">
+    <div class="import-card-copy">
+        <span class="eyebrow">IMPORT NMAP RESULTS</span>
+        <h2 id="import-heading">Import Scan (XML)</h2>
+        <p>Choose an Nmap XML export to add it to your history. Files up to 10 MB are accepted.</p>
+        <a href="{{ url_for('static', filename='sample_nmap.xml') }}" download="portscope-sample.xml">
+            <i class="bi bi-download me-1" aria-hidden="true"></i>Download sample Nmap XML
         </a>
     </div>
+    <form action="{{ url_for('core.upload_xml') }}" method="post" enctype="multipart/form-data" class="workspace-import-form">
+        <label for="xmlfile" class="form-label">Nmap XML file</label>
+        <input id="xmlfile" type="file" name="xmlfile" accept=".xml,application/xml,text/xml" required class="form-control">
+        <button type="submit" class="btn btn-primary">
+            <i class="bi bi-upload me-2" aria-hidden="true"></i>Import XML
+        </button>
+        <small>Only previously exported XML files are imported. PortScope does not start a scan.</small>
+    </form>
 </section>
 
-<section class="overview-metrics mb-4" aria-label="Dashboard overview">
-    <article class="metric-card">
-        <div class="metric-icon metric-icon-blue"><i class="bi bi-collection" aria-hidden="true"></i></div>
+<section class="history-section" aria-labelledby="history-heading">
+    <div class="history-title-row">
         <div>
-            <span class="metric-label">Scan sessions</span>
-            <strong class="metric-value">{{ summary.sessions }}</strong>
+            <span class="eyebrow">SAVED RESULTS</span>
+            <h2 id="history-heading">Scan history</h2>
+            <p>Your imported sessions, ready to review.</p>
         </div>
-    </article>
-    <article class="metric-card">
-        <div class="metric-icon metric-icon-green"><i class="bi bi-file-earmark-code" aria-hidden="true"></i></div>
-        <div>
-            <span class="metric-label">Host records</span>
-            <strong class="metric-value metric-value-text">{{ summary.host_records }}</strong>
-        </div>
-    </article>
-    <article class="metric-card">
-        <div class="metric-icon metric-icon-amber"><i class="bi bi-arrow-left-right" aria-hidden="true"></i></div>
-        <div>
-            <span class="metric-label">Open ports</span>
-            <strong class="metric-value metric-value-text">{{ summary.open_ports }}</strong>
-        </div>
-    </article>
-</section>
+        <span class="history-count">{{ scans|length }} sessions</span>
+    </div>
 
-<section class="dashboard-tools-grid mb-4">
-    <article class="panel-card import-panel">
-        <div class="panel-heading">
-            <div class="panel-heading-icon"><i class="bi bi-cloud-arrow-up" aria-hidden="true"></i></div>
-            <div>
-                <h2>Import Scan (XML)</h2>
-                <p>Upload an Nmap XML file to add a scan to your history.</p>
-            </div>
-        </div>
-        <form action="{{ url_for('core.upload_xml') }}" method="post" enctype="multipart/form-data" class="import-form">
-            <div class="import-file-field">
-                <label for="xmlfile" class="form-label">Nmap XML file</label>
-                <input id="xmlfile" type="file" name="xmlfile" accept=".xml,application/xml,text/xml" required class="form-control">
-                <div class="form-text">Choose an XML export generated from a network you are authorized to assess. Files are limited to 10 MB, and identical XML files already imported are skipped.</div>
-            </div>
-            <div class="d-flex flex-wrap align-items-center gap-3">
-                <button type="submit" class="btn btn-primary import-submit">
-                    <i class="bi bi-upload me-2" aria-hidden="true"></i>Import XML
-                </button>
-                <a class="small" href="{{ url_for('static', filename='sample_nmap.xml') }}" download="portscope-sample.xml">
-                    <i class="bi bi-download me-1" aria-hidden="true"></i>Download sample Nmap XML
-                </a>
-            </div>
-        </form>
-    </article>
-
-    <article class="panel-card filter-panel">
-        <div class="panel-heading">
-            <div class="panel-heading-icon panel-heading-icon-muted"><i class="bi bi-funnel" aria-hidden="true"></i></div>
-            <div>
-                <h2>Find a scan</h2>
-                <p>Filter the history by scan category or date.</p>
-            </div>
-        </div>
-        <form method="get" action="{{ url_for('core.index') }}" class="filter-form">
+    {% set filters_active = request.args.get('scan_type') or request.args.get('timestamp') %}
+    <details class="history-filter" {% if filters_active %}open{% endif %}>
+        <summary>
+            <span><i class="bi bi-funnel me-2" aria-hidden="true"></i>Filter history</span>
+            {% if filters_active %}<span class="filter-active-label">Filters applied</span>{% endif %}
+        </summary>
+        <form method="get" action="{{ url_for('core.index') }}" class="history-filter-form">
             <div>
                 <label for="filter_scan_type" class="form-label">Scan type</label>
                 <select id="filter_scan_type" name="scan_type" class="form-select">
@@ -90,35 +89,24 @@
                 <input id="filter_timestamp" type="text" name="timestamp" class="form-control flatpickr"
                        placeholder="Choose date" value="{{ request.args.get('timestamp', '') }}">
             </div>
-            <button type="submit" class="btn btn-outline-primary filter-submit">
-                <i class="bi bi-search me-1" aria-hidden="true"></i>Apply filters
-            </button>
-            {% if request.args.get('scan_type') or request.args.get('timestamp') %}
-            <a href="{{ url_for('core.index') }}" class="btn btn-link filter-clear">Clear filters</a>
-            {% endif %}
+            <div class="history-filter-actions">
+                <button type="submit" class="btn btn-primary">Apply filters</button>
+                {% if filters_active %}
+                <a href="{{ url_for('core.index') }}" class="btn btn-link">Clear</a>
+                {% endif %}
+            </div>
         </form>
-    </article>
-</section>
-
-<section class="scan-history-section">
-    <div class="section-heading">
-        <div>
-            <div class="eyebrow eyebrow-muted">YOUR SCAN HISTORY</div>
-            <h2>Scan sessions</h2>
-            <p>Open a session to review its hosts, ports, services, and basic risk scores.</p>
-        </div>
-        <span class="history-count">{{ scans|length }} shown</span>
-    </div>
+    </details>
 
     {% if scans %}
     <div class="table-responsive history-table-wrap">
-        <table class="table table-hover align-middle history-table mb-0">
+        <table class="table align-middle history-table mb-0">
             <thead>
                 <tr>
                     <th scope="col">Session</th>
-                    <th scope="col">Timestamp</th>
-                    <th scope="col">Scan type</th>
-                    <th scope="col" class="text-end">Actions</th>
+                    <th scope="col">Imported</th>
+                    <th scope="col">Type</th>
+                    <th scope="col" class="text-end">Action</th>
                 </tr>
             </thead>
             <tbody>
@@ -128,19 +116,26 @@
                     <td>{{ scan[1] }}</td>
                     <td><span class="scan-type-chip">{{ scan[2] }}</span></td>
                     <td>
-                        <div class="history-actions">
+                        <div class="history-row-actions">
                             <a href="{{ url_for('scans.scan_detail', session_id=scan[0]) }}" class="btn btn-sm btn-primary">
-                                <i class="bi bi-eye me-1" aria-hidden="true"></i>View
+                                Open session
                             </a>
-                            <a href="{{ url_for('scans.view_logs', session_id=scan[0]) }}" class="btn btn-sm btn-outline-secondary">
-                                <i class="bi bi-journal-text me-1" aria-hidden="true"></i>Logs
-                            </a>
-                            <form action="{{ url_for('core.delete_scan', session_id=scan[0]) }}" method="post"
-                                  onsubmit="return confirm('Are you sure you want to delete scan {{ scan[0] }}?');">
-                                <button type="submit" class="btn btn-sm btn-outline-danger">
-                                    <i class="bi bi-trash me-1" aria-hidden="true"></i>Delete
-                                </button>
-                            </form>
+                            <details class="row-more-actions">
+                                <summary aria-label="More actions for session {{ scan[0] }}">
+                                    <i class="bi bi-three-dots" aria-hidden="true"></i>
+                                </summary>
+                                <div class="row-actions-menu">
+                                    <a href="{{ url_for('scans.view_logs', session_id=scan[0]) }}">
+                                        <i class="bi bi-journal-text me-2" aria-hidden="true"></i>View log
+                                    </a>
+                                    <form action="{{ url_for('core.delete_scan', session_id=scan[0]) }}" method="post"
+                                          onsubmit="return confirm('Delete scan session {{ scan[0] }}? The original XML file will be kept.');">
+                                        <button type="submit" class="text-danger">
+                                            <i class="bi bi-trash me-2" aria-hidden="true"></i>Delete session
+                                        </button>
+                                    </form>
+                                </div>
+                            </details>
                         </div>
                     </td>
                 </tr>
@@ -148,22 +143,13 @@
             </tbody>
         </table>
     </div>
-
-    <div class="history-footer">
-        <a href="{{ url_for('tagging.tag_inventory') }}" class="btn btn-sm btn-outline-secondary">
-            <i class="bi bi-tags me-1" aria-hidden="true"></i>Tag inventory
-        </a>
-    </div>
     {% else %}
-    <div class="empty-state">
-        <div class="empty-state-icon"><i class="bi bi-inbox" aria-hidden="true"></i></div>
+    <div class="history-empty">
+        <span class="history-empty-icon"><i class="bi bi-inbox" aria-hidden="true"></i></span>
         <h3>No scan sessions yet</h3>
-        <p>Start by importing an Nmap XML file. You can use the sample file above to explore the application with synthetic data.</p>
-        <a href="{{ url_for('static', filename='sample_nmap.xml') }}" download="portscope-sample.xml" class="btn btn-outline-primary btn-sm">
-            <i class="bi bi-download me-1" aria-hidden="true"></i>Download sample XML
-        </a>
+        <p>Import an Nmap XML file to start building your scan history.</p>
+        <a href="{{ url_for('static', filename='sample_nmap.xml') }}" download="portscope-sample.xml">Download sample XML</a>
     </div>
     {% endif %}
 </section>
-
 {% endblock %}

@@ -2,6 +2,34 @@
 
 PortScope is a small Flask application for reviewing Nmap scan results imported from XML files. It stores scan sessions in SQLite and provides a dashboard for inspecting hosts, ports, services, comparing two scan sessions, and adding basic device or service tags.
 
+## Quick start
+
+After the one-time setup below, everyday use is simple:
+
+1. Open the project folder.
+2. Double-click **Start-PortScope.bat**.
+3. Your browser opens the local dashboard automatically.
+
+Keep the small console window open while using PortScope. Press **Ctrl+C** in that window when you want to stop the application. Starting it again while it is already running opens the dashboard in another browser tab instead of launching a second server.
+
+## Main screens
+
+- **Dashboard** — import an Nmap XML file, view a few session totals, filter scan history, and open saved sessions.
+- **Scan details** — review grouped devices, ports, services, available metadata, tags, and the project risk indicator.
+- **Compare scans** — select two saved XML sessions and inspect recorded host and port changes.
+- **Comparison detail** — review the earlier and later values for one port.
+- **Tags** — search and maintain reusable device and service labels.
+- **Scan log** — read the log associated with an imported session.
+
+## Project layout
+
+- **app/** — Flask routes, page templates, styles, and application utilities.
+- **docs/** — setup instructions and the risk-scoring explanation.
+- **tests/** — automated application and Windows compatibility tests.
+- **Start-PortScope.bat** — normal one-click Windows launcher.
+- **run_local.py** — local startup configuration used by the launcher.
+- **run.py** — simple development runner.
+
 ## Main functions
 
 - Import an Nmap XML file and save its results as a scan session.
@@ -24,30 +52,24 @@ PortScope reviews existing scan output. It does not run Nmap, perform live netwo
 
 Python 3.12 is covered by the Windows compatibility workflow. From PowerShell in the repository folder, create the environment and install the dependencies:
 
-```powershell
-python --version
-python -m venv .venv
-& .\.venv\Scripts\python.exe -m pip install --upgrade pip
-& .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-```
+    python --version
+    python -m venv .venv
+    .venv\Scripts\python.exe -m pip install --upgrade pip
+    .venv\Scripts\python.exe -m pip install -r requirements.txt
 
-For normal use, double-click **Start-PortScope.bat**. It starts the local application, opens the dashboard in your browser, and keeps the database, uploaded XML files, logs, and generated secret in:
+For normal use, double-click **Start-PortScope.bat**. It starts the local application, opens the dashboard in your browser, and keeps the database, uploaded XML files, logs, and generated secret in the user's local application-data folder:
 
-`%LOCALAPPDATA%\PortScope`
+    %LOCALAPPDATA%\PortScope
 
-The launcher binds only to `127.0.0.1`. Stop it with Ctrl+C in its console window. The app can also be started from PowerShell with:
-
-```powershell
-& .\.venv\Scripts\python.exe run_local.py
-```
+The launcher binds only to 127.0.0.1. Stop it with Ctrl+C in its console window. The app can also be started from PowerShell with the local Python environment by running run_local.py.
 
 For isolated temporary paths and the full verification procedure, see [Windows setup](docs/WINDOWS_SETUP.md).
 
 ## Tests
 
-```powershell
-& .\.venv\Scripts\python.exe -m unittest discover -s tests -v
-```
+Run the automated tests from PowerShell with the project's virtual environment:
+
+    .venv\Scripts\python.exe -m unittest discover -s tests -v
 
 The automated tests use temporary SQLite databases, synthetic XML fixtures, and a local loopback HTTP server. They do not run Nmap or contact external hosts.
 

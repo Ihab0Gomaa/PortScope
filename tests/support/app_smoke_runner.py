@@ -15,7 +15,6 @@ from urllib.error import URLError
 from urllib.request import urlopen
 
 
-
 class HtmlIdCollector(HTMLParser):
     """Collect element IDs to detect duplicate identifiers in rendered HTML."""
 
@@ -46,7 +45,6 @@ def main():
     upload_folder = Path(os.environ["PORTSCOPE_UPLOAD_FOLDER"])
     log_folder = Path(os.environ["PORTSCOPE_LOG_DIR"])
 
-    # Bind only to loopback and use an available ephemeral port.
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
         probe.bind(("127.0.0.1", 0))
         port = probe.getsockname()[1]
@@ -89,6 +87,8 @@ def main():
         require("Import Scan (XML)" in homepage, "XML import form was not rendered")
         require("No scan sessions yet" in homepage, "Dashboard empty state was not rendered")
         require("Download sample Nmap XML" in homepage, "Sample XML download link was not rendered")
+        require("summary-card" in homepage, "Dashboard summary cards were not rendered")
+        require("XML scan review" in homepage, "Shared application header was not rendered")
         require("My network" not in homepage, "Removed network registry is still linked")
         require("Live scanning" not in homepage, "Live scan controls are still shown")
 
@@ -103,7 +103,13 @@ def main():
             css_content = css_response.read().decode("utf-8", errors="replace")
         require(css_status == 200, f"PortScope stylesheet returned HTTP {css_status}")
         require(css_content_type == "text/css", f"Unexpected stylesheet content type: {css_content_type}")
-        require("--ports-navy" in css_content, "PortScope stylesheet design tokens were not served")
+        require("--ink" in css_content and "--surface" in css_content, "PortScope stylesheet design tokens were not served")
+        require(".summary-card" in css_content and ".host-card" in css_content,
+                "Dashboard summary or device-card styles were not served")
+        require(".compare-host-card" in css_content and ".history-table-wrap" in css_content,
+                "Responsive comparison or history styles were not served")
+        require(".detail-compare-grid" in css_content and ".script-comparison-grid" in css_content,
+                "Detailed port comparison styles were not served")
 
         with urlopen(base_url + "/static/sample_nmap.xml", timeout=5) as sample_response:
             sample_status = sample_response.status
@@ -120,7 +126,6 @@ def main():
         )
 
         connection = http.client.HTTPConnection("127.0.0.1", port, timeout=15)
-
         connection.request("GET", "/compare")
         empty_compare_response = connection.getresponse()
         empty_compare_status = empty_compare_response.status
@@ -128,7 +133,6 @@ def main():
         require(empty_compare_status == 200, f"Empty comparison form returned HTTP {empty_compare_status}")
         require("No scan sessions to compare yet" in empty_compare_html, "Zero-session comparison state was not rendered")
 
-        # These routes are outside the reduced project scope and should not exist.
         for method, path in (
             ("POST", "/run_scan"),
             ("GET", "/scan_progress/example.txt"),
@@ -142,7 +146,6 @@ def main():
             removed_response.read()
             require(removed_status == 404, f"Removed route {path} returned HTTP {removed_status}")
 
-        # Upload a synthetic XML fixture as a normal browser multipart request.
         boundary = "----PortScopeIntegrationBoundary"
         xml_content = fixture_path.read_bytes()
         prefix = (
@@ -181,18 +184,25 @@ def main():
         require("OpenSSH" in detail_html, "Imported service metadata was not rendered")
         require("PortScope" in detail_html, "Scan detail page did not use PortScope branding")
         require("How is the risk indicator calculated?" in detail_html, "Risk methodology explanation was not rendered")
-        require("Rows Shown" in detail_html, "Visible result count was not rendered")
+        require("Devices" in detail_html, "Device grouping was not rendered")
+        require("Ports and services" in detail_html, "Port details were not rendered")
         require("Not scored" in detail_html, "Non-open port rows were not marked as not scored")
         require("/static/css/portscope.css" in detail_html, "Scan detail page did not load PortScope styles")
         require('aria-current="page"' in detail_html, "Shared navigation did not mark the active section")
-        require('const serviceLabels = ["ssh"];' in detail_html, "Host-only fallback label leaked into the service chart")
+        require("No individual port records are available for this device." in detail_html, "Host-only device record was not kept visible")
+
+        connection.request("GET", f"/logs/{redirect_location.rsplit('/', 1)[-1]}")
+        log_response = connection.getresponse()
+        log_html = log_response.read().decode("utf-8", errors="replace")
+        require(log_response.status == 200, f"Scan log page returned HTTP {log_response.status}")
+        require("Scan log" in log_html, "Scan log page heading was not rendered")
 
         connection.request("GET", "/tag_inventory")
         tag_inventory_response = connection.getresponse()
         tag_inventory_status = tag_inventory_response.status
         tag_inventory_html = tag_inventory_response.read().decode("utf-8", errors="replace")
         require(tag_inventory_status == 200, f"Tag inventory returned HTTP {tag_inventory_status}")
-        require("Saved tag entries" in tag_inventory_html, "Tag inventory did not render the saved entries section")
+        require("Saved entries" in tag_inventory_html, "Tag inventory did not render the saved entries section")
         require('value="192.0.2.10"' in tag_inventory_html, "Imported IP tag was not shown in the inventory")
         require('value="Linux Server"' in tag_inventory_html, "Suggested device tag was not saved to the inventory")
         require('value="Remote Access"' in tag_inventory_html, "Suggested service tag was not saved to the inventory")
@@ -203,6 +213,7 @@ def main():
         one_scan_compare_html = one_scan_compare_response.read().decode("utf-8", errors="replace")
         require(one_scan_compare_response.status == 200, f"One-scan comparison form returned HTTP {one_scan_compare_response.status}")
         require("One scan session is available" in one_scan_compare_html, "One-session comparison state was not rendered")
+        require("Select two scans" not in one_scan_compare_html, "Comparison form was shown without two sessions")
         connection.close()
 
         require(database_path.is_file(), "Configured database file was not created")
@@ -253,6 +264,7 @@ def main():
                     "upload_http": upload_status,
                     "detail_http": detail_status,
                     "tag_inventory_http": tag_inventory_status,
+                    "scan_log_http": log_response.status,
                     "empty_compare_http": empty_compare_status,
                     "session_id": session_id,
                     "scan_type": scan_type,

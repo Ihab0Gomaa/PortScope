@@ -5,7 +5,7 @@
 
 from flask import Blueprint, render_template, request, redirect, flash, url_for, jsonify
 from app.utils.db_utils import (
-    get_scan_details, get_scan_summary, get_tags, set_tag,
+    get_scan_details, get_scan_summary, get_session_info, get_tags, set_tag,
     normalize_mac
 )
 from app.config import DB_PATH
@@ -145,13 +145,8 @@ def scan_detail(session_id):
             filtered_details.append(row)
         details = filtered_details
 
-    cursor.execute(
-        "SELECT timestamp, scan_type FROM scan_sessions WHERE id = ?",
-        (session_id,),
-    )
-    row = cursor.fetchone()
     conn.close()
-    timestamp, scan_type = row if row else ("Unknown", "Unknown")
+    timestamp, scan_type = get_session_info(session_id)
 
     port_counts = {}
     service_counts = {}
@@ -168,12 +163,57 @@ def scan_detail(session_id):
         if service and service.lower() != "all ports filtered or closed":
             service_counts[service.lower()] = service_counts.get(service.lower(), 0) + 1
 
+    # Build one compact view model per device identity (IP + normalized MAC).
+    # This keeps tag editing attached to the correct device while the UI groups
+    # multiple port rows beneath a single host summary.
+    host_groups_by_key = {}
+    for result in details:
+        ip = result[0]
+        raw_mac = result[10] or ""
+        device_key = (ip, normalize_mac(raw_mac))
+
+        if device_key not in host_groups_by_key:
+            tag_data = tags.get(device_key, {
+                "global": {"device": "", "service": ""},
+                "suggested": {"device": "", "service": ""},
+            })
+            host_groups_by_key[device_key] = {
+                "ip": ip,
+                "mac": raw_mac,
+                "hostname": result[9] or "",
+                "os": result[7] or "",
+                "vendor": result[11] or "",
+                "tags": tag_data,
+                "rows": [],
+                "port_count": 0,
+                "open_ports": 0,
+                "risk_score": 0,
+                "risk_reasons": risk_reasons_by_host.get(ip, []),
+            }
+
+        host = host_groups_by_key[device_key]
+        host["rows"].append(result)
+        host["hostname"] = host["hostname"] or (result[9] or "")
+        host["os"] = host["os"] or (result[7] or "")
+        host["vendor"] = host["vendor"] or (result[11] or "")
+        if result[2] is not None:
+            host["port_count"] += 1
+        if (result[3] or "").lower() == "open":
+            host["open_ports"] += 1
+            host["risk_score"] += int(result[15] or 0)
+
+    host_groups = sorted(
+        host_groups_by_key.values(),
+        key=lambda host: (host["ip"], normalize_mac(host["mac"])),
+    )
+
     return render_template(
         "scan_detail.html",
         session_id=session_id,
         timestamp=timestamp,
         scan_type=scan_type,
         details=details,
+        host_groups=host_groups,
         summary=summary,
         filters={
             "ip": ip_filter,

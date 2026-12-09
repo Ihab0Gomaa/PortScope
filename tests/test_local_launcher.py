@@ -1,10 +1,11 @@
-"""Tests for the per-user PortScope launcher configuration."""
+"""Tests for the per-user PortScope launcher configuration and startup flow."""
 
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import MagicMock, patch
 
-from run_local import configure_local_environment
+from run_local import configure_local_environment, _is_port_scope_running
 
 
 class LocalLauncherTests(unittest.TestCase):
@@ -58,6 +59,24 @@ class LocalLauncherTests(unittest.TestCase):
             )
             self.assertEqual(str(root / "uploads"), environment["PORTSCOPE_UPLOAD_FOLDER"])
             self.assertEqual(str(root / "logs"), environment["PORTSCOPE_LOG_DIR"])
+
+    def test_launcher_recognizes_an_existing_portscope_instance(self):
+        response = MagicMock()
+        response.status = 200
+        response.read.return_value = b'<meta name="description" content="PortScope - local app">'
+
+        with patch("run_local.urllib.request.urlopen") as open_url:
+            open_url.return_value.__enter__.return_value = response
+            self.assertTrue(_is_port_scope_running("http://127.0.0.1:5050"))
+
+    def test_launcher_does_not_mistake_another_local_app_for_portscope(self):
+        response = MagicMock()
+        response.status = 200
+        response.read.return_value = b"<title>Another local application</title>"
+
+        with patch("run_local.urllib.request.urlopen") as open_url:
+            open_url.return_value.__enter__.return_value = response
+            self.assertFalse(_is_port_scope_running("http://127.0.0.1:5050"))
 
 
 if __name__ == "__main__":

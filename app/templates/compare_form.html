@@ -1,60 +1,69 @@
 {% extends "layout.html" %}
 
+{% block title %}PortScope | Compare scans{% endblock %}
+
 {% block content %}
-<!-- Page heading -->
-<section class="page-heading mb-4">
-  <div>
-    <div class="eyebrow eyebrow-muted">SCAN REVIEW</div>
-    <h1>Compare scan sessions</h1>
-    <p>Choose two imported XML sessions to review what changed between them.</p>
-  </div>
-  <a href="{{ url_for('core.index') }}" class="btn btn-outline-secondary">Dashboard</a>
+<section class="page-heading">
+    <div>
+        <span class="eyebrow">SCAN REVIEW</span>
+        <h1>Compare scan sessions</h1>
+        <p>Choose two imported XML sessions to review what changed between them.</p>
+    </div>
+    <a href="{{ url_for('core.index') }}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Dashboard
+    </a>
 </section>
 
 {% if scans|length >= 2 %}
-<form action="{{ url_for('compare.compare_view') }}" method="get" class="panel-card p-4 mb-4">
-  <div class="row g-3 mb-3">
-    <div class="col-md-6">
-      <label for="old_id" class="form-label">Earlier scan</label>
-      <select id="old_id" name="old_id" class="form-select" required>
-        {% for scan in scans %}
-        <option value="{{ scan[0] }}" {% if loop.index == 2 %}selected{% endif %}>{{ scan[1] }} — {{ scan[2] }} (#{{ scan[0] }})</option>
-        {% endfor %}
-      </select>
+<section class="compare-form-card">
+    <div class="compare-form-intro">
+        <span class="compare-form-icon"><i class="bi bi-arrow-left-right" aria-hidden="true"></i></span>
+        <div>
+            <h2>Select two scans</h2>
+            <p>Choose an earlier session and a later session from your saved imports.</p>
+        </div>
     </div>
-    <div class="col-md-6">
-      <label for="new_id" class="form-label">Later scan</label>
-      <select id="new_id" name="new_id" class="form-select" required>
-        {% for scan in scans %}
-        <option value="{{ scan[0] }}" {% if loop.index == 1 %}selected{% endif %}>
-          {{ scan[1] }} — {{ scan[2] }} (#{{ scan[0] }})
-        </option>
-        {% endfor %}
-      </select>
-    </div>
-  </div>
-  <div class="d-flex flex-wrap gap-2">
-    <button type="submit" class="btn btn-primary">
-      <i class="bi bi-arrow-left-right me-1" aria-hidden="true"></i>Compare selected scans
-    </button>
-    <a href="{{ url_for('core.index') }}" class="btn btn-outline-secondary">Back to dashboard</a>
-  </div>
-  <p class="small text-muted mt-3 mb-0">Select two different sessions. Results describe differences between the saved XML files.</p>
-</form>
+    <form action="{{ url_for('compare.compare_view') }}" method="get" class="compare-select-form">
+        <div>
+            <label for="old_id" class="form-label">Earlier scan</label>
+            <select id="old_id" name="old_id" class="form-select" required>
+                {% for scan in scans %}
+                <option value="{{ scan[0] }}" {% if loop.index == 2 %}selected{% endif %}>{{ scan[1] }} — {{ scan[2] }} (#{{ scan[0] }})</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="compare-select-arrow" aria-hidden="true">
+            <i class="bi bi-arrow-right"></i>
+        </div>
+        <div>
+            <label for="new_id" class="form-label">Later scan</label>
+            <select id="new_id" name="new_id" class="form-select" required>
+                {% for scan in scans %}
+                <option value="{{ scan[0] }}" {% if loop.index == 1 %}selected{% endif %}>
+                    {{ scan[1] }} — {{ scan[2] }} (#{{ scan[0] }})
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="compare-select-actions">
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-arrow-left-right me-1" aria-hidden="true"></i>Compare selected scans
+            </button>
+            <p>Select two different sessions. Results describe differences between the saved XML files.</p>
+        </div>
+    </form>
+</section>
 {% else %}
-<div class="empty-state panel-card text-center p-5">
-  <div class="empty-state-icon"><i class="bi bi-arrow-left-right" aria-hidden="true"></i></div>
-  {% if scans|length == 1 %}
-    <h2 class="h4">One scan session is available</h2>
-    <p class="text-muted">A comparison needs two different scan sessions. Import another XML file, then return here.</p>
-  {% else %}
-    <h2 class="h4">No scan sessions to compare yet</h2>
-    <p class="text-muted">Import two Nmap XML files before starting a comparison. You can begin with the sample file on the dashboard.</p>
-  {% endif %}
-  <a href="{{ url_for('core.index') }}" class="btn btn-primary">Go to dashboard</a>
+<div class="empty-state panel-card">
+    <span class="empty-state-icon"><i class="bi bi-arrow-left-right" aria-hidden="true"></i></span>
+    {% if scans|length == 1 %}
+        <h2>One scan session is available</h2>
+        <p>A comparison needs two different scan sessions. Import another XML file, then return here.</p>
+    {% else %}
+        <h2>No scan sessions to compare yet</h2>
+        <p>Import two Nmap XML files before starting a comparison. You can begin with the sample file on the dashboard.</p>
+    {% endif %}
+    <a href="{{ url_for('core.index') }}" class="btn btn-primary">Go to dashboard</a>
 </div>
 {% endif %}
-
-
 {% endblock %}
-

@@ -1,99 +1,75 @@
 {% extends "layout.html" %}
-{% block title %}Full Port Info: {{ ip }}:{{ port }}/{{ protocol | upper }}{% endblock %}
+
+{% block title %}PortScope | Port {{ port }}/{{ protocol | upper }}{% endblock %}
 
 {% block content %}
-<section class="page-heading mb-4">
-  <div>
-    <div class="eyebrow eyebrow-muted">COMPARISON DETAIL</div>
-    <h1>Port {{ port }}/{{ protocol | upper }}</h1>
-    <p>Detailed field-by-field comparison for <strong>{{ ip }}:{{ port }}/{{ protocol | upper }}</strong>.</p>
-  </div>
-  <a href="{{ url_for('compare.compare_view', old_id=old_id, new_id=new_id) }}" class="btn btn-outline-secondary">
-    <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Back to comparison
-  </a>
+<section class="page-heading">
+    <div>
+        <span class="eyebrow">COMPARISON DETAIL</span>
+        <h1>Port {{ port }}/{{ protocol | upper }}</h1>
+        <p>Field-by-field comparison for <code>{{ ip }}:{{ port }}/{{ protocol | upper }}</code>.</p>
+    </div>
+    <a href="{{ url_for('compare.compare_view', old_id=old_id, new_id=new_id) }}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Back to comparison
+    </a>
 </section>
-<section class="compare-panel">
 
-    <!-- 🗂️ Legend for Diff Colors -->
-    <div class="alert alert-light border d-flex align-items-center gap-4 py-2 small">
-      <div><span class="text-danger fw-bold">Red</span>: Changed or removed from old scan</div>
-      <div><span class="text-success fw-bold">Green</span>: Changed or added in new scan</div>
-      <div><span class="text-muted">—</span>: No data or unchanged</div>
+<section class="port-comparison-panel">
+    <div class="comparison-legend" aria-label="Comparison legend">
+        <span><i class="legend-dot legend-old"></i>Earlier value</span>
+        <span><i class="legend-dot legend-new"></i>Later value</span>
+        <span class="legend-note">Highlighted values have changed.</span>
     </div>
 
-    <!-- 🧮 Changed Fields Summary -->
-    {% set changed_fields = [] %}
-    {% for field in ['state', 'service', 'version', 'product', 'os', 'cpe', 'uptime', 'last_boot', 'script'] %}
-      {% if old_info[field] != new_info[field] %}
-        {% set _ = changed_fields.append(field.replace('_', ' ').title()) %}
-      {% endif %}
-    {% endfor %}
-    {% if changed_fields %}
-      <div class="alert alert-warning small">
-        <strong>Changed fields:</strong> {{ changed_fields | join(', ') }}
-      </div>
-    {% endif %}
-
-    <div class="row mt-3">
-      <!-- 📦 OLD SCAN DATA COLUMN -->
-      <div class="col-md-6">
-        <h2 class="h5 fw-bold">Earlier scan</h2>
-        <ul class="list-unstyled small">
-          {% for field in ['state', 'service', 'version', 'product', 'os', 'cpe', 'uptime', 'last_boot'] %}
-          <li><strong>{{ field.replace('_', ' ').title() }}:</strong>
-            <span class="{% if old_info[field] != new_info[field] %}text-danger{% endif %}">
-              {{ old_info[field] or '—' }}
-            </span>
-          </li>
-          {% endfor %}
-
-          <!-- 🧾 OLD Script Block Comparison -->
-          <li><strong>Script:</strong><br>
-            {% if old_info.script %}
-              <pre class="p-2 bg-light rounded border small {% if old_info.script != new_info.script %}border-danger{% endif %}" style="white-space: pre-wrap; word-break: break-word;">
-{% set old_lines = old_info.script.split('\n') %}
-{% set new_lines = new_info.script.split('\n') if new_info.script else [] %}
-{% for line in old_lines %}
-<span class="{% if line not in new_lines %}text-danger{% endif %}">{{ line }}</span>
-{% endfor %}
-              </pre>
-            {% else %}
-              <p class="text-muted">—</p>
-            {% endif %}
-          </li>
-        </ul>
-      </div>
-
-      <!-- 📥 NEW SCAN DATA COLUMN -->
-      <div class="col-md-6">
-        <h5>🔜 New Scan</h5>
-        <ul class="list-unstyled small">
-          {% for field in ['state', 'service', 'version', 'product', 'os', 'cpe', 'uptime', 'last_boot'] %}
-          <li><strong>{{ field.replace('_', ' ').title() }}:</strong>
-            <span class="{% if old_info[field] != new_info[field] %}text-success{% endif %}">
-              {{ new_info[field] or '—' }}
-            </span>
-          </li>
-          {% endfor %}
-
-          <!-- 🧾 NEW Script Block Comparison -->
-          <li><strong>Script:</strong><br>
-            {% if new_info.script %}
-              <pre class="p-2 bg-light rounded border small {% if old_info.script != new_info.script %}border-success{% endif %}" style="white-space: pre-wrap; word-break: break-word;">
-{% set old_lines = old_info.script.split('\n') if old_info.script else [] %}
-{% set new_lines = new_info.script.split('\n') %}
-{% for line in new_lines %}
-<span class="{% if line not in old_lines %}text-success{% endif %}">{{ line }}</span>
-{% endfor %}
-              </pre>
-            {% else %}
-              <p class="text-muted">—</p>
-            {% endif %}
-          </li>
-        </ul>
-      </div>
+    <div class="detail-compare-heading">
+        <div>
+            <h2>Port information</h2>
+            <p>Session #{{ old_id }} compared with session #{{ new_id }}</p>
+        </div>
     </div>
 
+    <div class="detail-compare-grid">
+        {% for field in ['state', 'service', 'version', 'product', 'os', 'cpe', 'uptime', 'last_boot'] %}
+        {% set old_value = old_info[field] or '—' %}
+        {% set new_value = new_info[field] or '—' %}
+        <article class="detail-compare-field">
+            <h3>{{ field.replace('_', ' ').title() }}</h3>
+            <div class="detail-compare-values">
+                <div class="detail-compare-value {% if old_value != new_value %}value-changed-old{% endif %}">
+                    <span>Earlier</span>
+                    <strong>{{ old_value }}</strong>
+                </div>
+                <div class="detail-compare-value {% if old_value != new_value %}value-changed-new{% endif %}">
+                    <span>Later</span>
+                    <strong>{{ new_value }}</strong>
+                </div>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+
+    <section class="script-comparison">
+        <div class="script-comparison-heading">
+            <div>
+                <h3>Script output</h3>
+                <p>Output recorded for this port in each imported scan.</p>
+            </div>
+            {% if old_info.script != new_info.script %}
+            <span class="change-type change-changed">Changed</span>
+            {% else %}
+            <span class="unchanged-label">No change</span>
+            {% endif %}
+        </div>
+        <div class="script-comparison-grid">
+            <div>
+                <span class="script-side-label">Earlier scan</span>
+                <pre class="{% if old_info.script != new_info.script %}script-old-changed{% endif %}">{{ old_info.script or 'No script output recorded.' }}</pre>
+            </div>
+            <div>
+                <span class="script-side-label">Later scan</span>
+                <pre class="{% if old_info.script != new_info.script %}script-new-changed{% endif %}">{{ new_info.script or 'No script output recorded.' }}</pre>
+            </div>
+        </div>
+    </section>
 </section>
 {% endblock %}
-
