@@ -2,6 +2,25 @@
 
 PortScope is a small Flask application for reviewing Nmap scan results imported from XML files. It stores scan sessions in SQLite and provides a dashboard for inspecting hosts, ports, services, comparing two scan sessions, and adding basic device or service tags.
 
+## Quick start
+
+After the one-time setup below, everyday use is simple:
+
+1. Open the project folder.
+2. Double-click **Start-PortScope.bat**.
+3. Your browser opens the local dashboard automatically.
+
+Keep the small console window open while using PortScope. Press **Ctrl+C** in that window when you want to stop the application. Starting it again while it is already running opens the dashboard in another browser tab instead of launching a second server.
+
+## Project layout
+
+- **app/** — Flask routes, page templates, styles, and application utilities.
+- **docs/** — setup instructions and the risk-scoring explanation.
+- **tests/** — automated application and Windows compatibility tests.
+- **Start-PortScope.bat** — normal one-click Windows launcher.
+- **run_local.py** — local startup configuration used by the launcher.
+- **run.py** — simple development runner.
+
 ## Main functions
 
 - Import an Nmap XML file and save its results as a scan session.
