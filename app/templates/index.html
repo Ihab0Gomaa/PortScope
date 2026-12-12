@@ -4,197 +4,195 @@
 {% block title %}PortScope | Workspace{% endblock %}
 
 {% block content %}
-<section class="dashboard-hero" aria-labelledby="workspace-title">
-    <div class="dashboard-hero-copy">
-        <div class="hero-overline"><span class="hero-overline-dot"></span> NETWORK REVIEW <span class="hero-overline-slash">/</span> LOCAL WORKSPACE</div>
-        <h1 id="workspace-title">Your scan data.<br><span>In clear focus.</span></h1>
-        <p>Inspect imported Nmap results, understand hosts and services, and compare saved sessions — all in one focused workspace.</p>
-        <div class="hero-actions">
-            <a href="#import-section" class="hero-button hero-button-primary">
+<div class="dashboard-workspace">
+    <header class="workspace-page-heading" aria-labelledby="workspace-title">
+        <div class="workspace-heading-copy">
+            <span class="workspace-kicker"><span></span> NETWORK REVIEW / LOCAL WORKSPACE</span>
+            <h1 id="workspace-title">Network review workspace</h1>
+            <p>Inspect saved Nmap results, compare sessions, and keep your review organized.</p>
+        </div>
+        <div class="workspace-heading-actions">
+            <a href="#import-section" class="btn btn-primary workspace-primary-action">
                 {{ icon('upload') }} Import XML
             </a>
-            <a href="{{ url_for('compare.compare_form') }}" class="hero-button hero-button-secondary">
-                Compare sessions {{ icon('arrow-right') }}
+            <a href="{{ url_for('compare.compare_form') }}" class="btn btn-outline-primary workspace-secondary-action">
+                {{ icon('arrows-left-right') }} Compare sessions
             </a>
         </div>
-        <div class="hero-footnote"><span></span> Works with exported XML files. PortScope does not initiate scans.</div>
-    </div>
+    </header>
 
-    <div class="hero-visual" aria-hidden="true">
-        <div class="hero-orbit hero-orbit-one"></div>
-        <div class="hero-orbit hero-orbit-two"></div>
-        <div class="hero-data-card">
-            <div class="hero-data-card-head">
+    <section class="workspace-summary" aria-label="Imported scan summary">
+        <article class="summary-card">
+            <span class="summary-icon summary-icon-blue">{{ icon('layers') }}</span>
+            <div class="summary-card-copy">
+                <span class="summary-label">SAVED SESSIONS</span>
+                <strong>{{ summary.sessions }}</strong>
+                <small>Imported XML files</small>
+            </div>
+        </article>
+        <article class="summary-card">
+            <span class="summary-icon summary-icon-teal">{{ icon('monitor') }}</span>
+            <div class="summary-card-copy">
+                <span class="summary-label">HOST RECORDS</span>
+                <strong>{{ summary.host_records }}</strong>
+                <small>Across saved sessions</small>
+            </div>
+        </article>
+        <article class="summary-card">
+            <span class="summary-icon summary-icon-violet">{{ icon('network') }}</span>
+            <div class="summary-card-copy">
+                <span class="summary-label">OPEN PORTS</span>
+                <strong>{{ summary.open_ports }}</strong>
+                <small>Recorded in imported data</small>
+            </div>
+        </article>
+    </section>
+
+    <div class="dashboard-content-grid">
+        <section class="import-card import-card-refined workspace-panel workspace-import-panel"
+                 id="import-section" aria-labelledby="import-heading">
+            <div class="workspace-panel-heading">
+                <span class="workspace-panel-icon">{{ icon('file-code') }}</span>
                 <div>
-                    <span class="hero-data-eyebrow">PORTSCOPE / REVIEW</span>
-                    <strong>XML session view</strong>
+                    <span class="eyebrow">ADD RESULTS</span>
+                    <h2 id="import-heading">Import an XML file</h2>
                 </div>
-                <span class="hero-local-pill"><span></span> LOCAL</span>
             </div>
-            <div class="xml-preview">
-                <div><span class="xml-line-number">01</span><span class="xml-muted">&lt;nmaprun&gt;</span></div>
-                <div><span class="xml-line-number">02</span><span class="xml-indent"></span><span class="xml-tag">&lt;host</span> <span class="xml-attr">status</span><span class="xml-punctuation">=</span><span class="xml-value">"up"</span><span class="xml-tag">&gt;</span></div>
-                <div><span class="xml-line-number">03</span><span class="xml-indent xml-indent-two"></span><span class="xml-tag">&lt;ports&gt;</span></div>
-                <div><span class="xml-line-number">04</span><span class="xml-indent xml-indent-two"></span><span class="xml-tag">&lt;port</span> <span class="xml-attr">protocol</span><span class="xml-punctuation">=</span><span class="xml-value">"tcp"</span><span class="xml-tag">/&gt;</span></div>
-                <div><span class="xml-line-number">05</span><span class="xml-indent"></span><span class="xml-tag">&lt;/host&gt;</span></div>
-                <div><span class="xml-line-number">06</span><span class="xml-muted">&lt;/nmaprun&gt;</span></div>
+
+            <p class="workspace-panel-description">
+                Add a previously exported Nmap file to your local review history.
+            </p>
+
+            <div class="workspace-import-facts" aria-label="Import details">
+                <span>{{ icon('check') }} Nmap XML</span>
+                <span>{{ icon('check') }} Up to 10 MB</span>
+                <span>{{ icon('check') }} Local review</span>
             </div>
-            <div class="hero-data-card-foot">
-                <span><span class="hero-foot-indicator"></span> Imported data</span>
-                <strong>Ready to inspect</strong>
+
+            <form action="{{ url_for('core.upload_xml') }}" method="post"
+                  enctype="multipart/form-data" class="workspace-import-form">
+                <label for="xmlfile" class="form-label">Choose an XML file</label>
+                <input id="xmlfile" type="file" name="xmlfile"
+                       accept=".xml,application/xml,text/xml" required
+                       class="form-control import-file-control">
+                <button type="submit" class="btn btn-primary import-submit">
+                    {{ icon('upload') }} Import results
+                </button>
+                <small>PortScope reviews exported files only. It does not start a scan.</small>
+            </form>
+
+            <a class="sample-download workspace-sample-download"
+               href="{{ url_for('static', filename='sample_nmap.xml') }}"
+               download="portscope-sample.xml">
+                {{ icon('download') }} Download sample XML
+            </a>
+        </section>
+
+        <section class="history-section history-shell workspace-panel workspace-history-panel"
+                 aria-labelledby="history-heading">
+            <div class="history-title-row">
+                <div>
+                    <span class="eyebrow">YOUR IMPORTED DATA</span>
+                    <h2 id="history-heading">Saved sessions</h2>
+                    <p>Open a session to review its hosts, ports, services, and notes.</p>
+                </div>
+                <span class="history-count">
+                    <strong>{{ scans|length }}</strong>
+                    {{ 'session' if scans|length == 1 else 'sessions' }}
+                </span>
             </div>
-        </div>
-        <div class="hero-float-label">{{ icon('activity') }} <span>REVIEW<br>NOT SCANNING</span></div>
-    </div>
-</section>
 
-<section class="workspace-summary" aria-label="Imported scan summary">
-    <article class="summary-card">
-        <span class="summary-icon summary-icon-blue">{{ icon('layers') }}</span>
-        <div class="summary-card-copy">
-            <span class="summary-label">SAVED SESSIONS</span>
-            <strong>{{ summary.sessions }}</strong>
-            <small>Imported XML files</small>
-        </div>
-        <span class="summary-accent summary-accent-blue"></span>
-    </article>
-    <article class="summary-card">
-        <span class="summary-icon summary-icon-teal">{{ icon('monitor') }}</span>
-        <div class="summary-card-copy">
-            <span class="summary-label">HOST RECORDS</span>
-            <strong>{{ summary.host_records }}</strong>
-            <small>Across saved sessions</small>
-        </div>
-        <span class="summary-accent summary-accent-teal"></span>
-    </article>
-    <article class="summary-card">
-        <span class="summary-icon summary-icon-violet">{{ icon('network') }}</span>
-        <div class="summary-card-copy">
-            <span class="summary-label">OPEN PORTS</span>
-            <strong>{{ summary.open_ports }}</strong>
-            <small>Recorded in imported data</small>
-        </div>
-        <span class="summary-accent summary-accent-violet"></span>
-    </article>
-</section>
+            {% set filters_active = request.args.get('scan_type') or request.args.get('timestamp') %}
+            <details class="history-filter" {% if filters_active %}open{% endif %}>
+                <summary>
+                    <span>{{ icon('filter', 'filter-summary-icon') }} Filter sessions</span>
+                    {% if filters_active %}<span class="filter-active-label">Filters applied</span>{% endif %}
+                </summary>
+                <form method="get" action="{{ url_for('core.index') }}" class="history-filter-form">
+                    <div>
+                        <label for="filter_scan_type" class="form-label">Scan type</label>
+                        <select id="filter_scan_type" name="scan_type" class="form-select">
+                            <option value="" {% if not request.args.get('scan_type') %}selected{% endif %}>All types</option>
+                            {% set short_labels = ['Inventory', 'Security', 'System', 'Penetration', 'Compliance', 'custom'] %}
+                            {% for label in short_labels %}
+                            <option value="{{ label }}" {% if request.args.get('scan_type') == label %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label for="filter_timestamp" class="form-label">Date</label>
+                        <input id="filter_timestamp" type="text" name="timestamp"
+                               class="form-control flatpickr" placeholder="Choose date"
+                               value="{{ request.args.get('timestamp', '') }}">
+                    </div>
+                    <div class="history-filter-actions">
+                        <button type="submit" class="btn btn-primary">Apply filters</button>
+                        {% if filters_active %}
+                        <a href="{{ url_for('core.index') }}" class="btn btn-link">Clear</a>
+                        {% endif %}
+                    </div>
+                </form>
+            </details>
 
-<section class="import-card import-card-refined" id="import-section" aria-labelledby="import-heading">
-    <div class="import-card-copy">
-        <div class="import-section-icon">{{ icon('file-code') }}</div>
-        <span class="eyebrow">ADD SCAN RESULTS</span>
-        <h2 id="import-heading">Bring your XML into focus.</h2>
-        <p>Select an Nmap XML export to add it to your local review history. Your existing sessions remain available.</p>
-        <div class="import-facts">
-            <span>{{ icon('check') }} XML format</span>
-            <span>{{ icon('check') }} Up to 10 MB</span>
-            <span>{{ icon('check') }} Local review</span>
-        </div>
-        <a class="sample-download" href="{{ url_for('static', filename='sample_nmap.xml') }}" download="portscope-sample.xml">
-            {{ icon('download') }} Download sample XML
-        </a>
-    </div>
-
-    <form action="{{ url_for('core.upload_xml') }}" method="post" enctype="multipart/form-data" class="workspace-import-form">
-        <label for="xmlfile" class="form-label">SELECT AN NMAP XML FILE</label>
-        <input id="xmlfile" type="file" name="xmlfile" accept=".xml,application/xml,text/xml" required class="form-control import-file-control">
-        <button type="submit" class="btn btn-primary import-submit">
-            {{ icon('upload') }} Import results
-        </button>
-        <small>Only previously exported XML files are imported. PortScope does not start a scan.</small>
-    </form>
-</section>
-
-<section class="history-section history-shell" aria-labelledby="history-heading">
-    <div class="history-title-row">
-        <div>
-            <span class="eyebrow">YOUR IMPORTED DATA</span>
-            <h2 id="history-heading">Scan history</h2>
-            <p>Open a session to inspect its hosts, ports, services and saved notes.</p>
-        </div>
-        <span class="history-count"><strong>{{ scans|length }}</strong> {{ 'session' if scans|length == 1 else 'sessions' }}</span>
-    </div>
-
-    {% set filters_active = request.args.get('scan_type') or request.args.get('timestamp') %}
-    <details class="history-filter" {% if filters_active %}open{% endif %}>
-        <summary>
-            <span>{{ icon('filter', 'filter-summary-icon') }}Filter history</span>
-            {% if filters_active %}<span class="filter-active-label">Filters applied</span>{% endif %}
-        </summary>
-        <form method="get" action="{{ url_for('core.index') }}" class="history-filter-form">
-            <div>
-                <label for="filter_scan_type" class="form-label">Scan type</label>
-                <select id="filter_scan_type" name="scan_type" class="form-select">
-                    <option value="" {% if not request.args.get('scan_type') %}selected{% endif %}>All types</option>
-                    {% set short_labels = ['Inventory', 'Security', 'System', 'Penetration', 'Compliance', 'custom'] %}
-                    {% for label in short_labels %}
-                    <option value="{{ label }}" {% if request.args.get('scan_type') == label %}selected{% endif %}>{{ label }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-            <div>
-                <label for="filter_timestamp" class="form-label">Date</label>
-                <input id="filter_timestamp" type="text" name="timestamp" class="form-control flatpickr"
-                       placeholder="Choose date" value="{{ request.args.get('timestamp', '') }}">
-            </div>
-            <div class="history-filter-actions">
-                <button type="submit" class="btn btn-primary">Apply filters</button>
-                {% if filters_active %}
-                <a href="{{ url_for('core.index') }}" class="btn btn-link">Clear</a>
-                {% endif %}
-            </div>
-        </form>
-    </details>
-
-    {% if scans %}
-    <div class="table-responsive history-table-wrap">
-        <table class="table align-middle history-table mb-0">
-            <thead>
-                <tr>
-                    <th scope="col">SESSION</th>
-                    <th scope="col">IMPORTED AT</th>
-                    <th scope="col">SCAN TYPE</th>
-                    <th scope="col" class="text-end">ACTION</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for scan in scans %}
-                <tr>
-                    <td><span class="session-id">#{{ scan[0] }}</span><small class="session-caption">Imported XML</small></td>
-                    <td><span class="session-date">{{ scan[1] }}</span></td>
-                    <td><span class="scan-type-chip">{{ scan[2] }}</span></td>
-                    <td>
-                        <div class="history-row-actions">
-                            <a href="{{ url_for('scans.scan_detail', session_id=scan[0]) }}" class="btn btn-sm btn-primary">
-                                Open session {{ icon('arrow-right') }}
-                            </a>
-                            <details class="row-more-actions">
-                                <summary aria-label="More actions for session {{ scan[0] }}">{{ icon('more') }}</summary>
-                                <div class="row-actions-menu">
-                                    <a href="{{ url_for('scans.view_logs', session_id=scan[0]) }}">
-                                        {{ icon('book') }}View log
+            {% if scans %}
+            <div class="table-responsive history-table-wrap">
+                <table class="table align-middle history-table mb-0">
+                    <thead>
+                        <tr>
+                            <th scope="col">SESSION</th>
+                            <th scope="col">IMPORTED AT</th>
+                            <th scope="col">SCAN TYPE</th>
+                            <th scope="col" class="text-end">ACTION</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for scan in scans %}
+                        <tr>
+                            <td>
+                                <span class="session-id">#{{ scan[0] }}</span>
+                                <small class="session-caption">Imported XML</small>
+                            </td>
+                            <td><span class="session-date">{{ scan[1] }}</span></td>
+                            <td><span class="scan-type-chip">{{ scan[2] }}</span></td>
+                            <td>
+                                <div class="history-row-actions">
+                                    <a href="{{ url_for('scans.scan_detail', session_id=scan[0]) }}"
+                                       class="btn btn-sm btn-primary">
+                                        Open session {{ icon('arrow-right') }}
                                     </a>
-                                    <form action="{{ url_for('core.delete_scan', session_id=scan[0]) }}" method="post"
-                                          onsubmit="return confirm('Delete scan session {{ scan[0] }}? The original XML file will be kept.');">
-                                        <button type="submit" class="text-danger">
-                                            {{ icon('trash') }}Delete session
-                                        </button>
-                                    </form>
+                                    <details class="row-more-actions">
+                                        <summary aria-label="More actions for session {{ scan[0] }}">
+                                            {{ icon('more') }}
+                                        </summary>
+                                        <div class="row-actions-menu">
+                                            <a href="{{ url_for('scans.view_logs', session_id=scan[0]) }}">
+                                                {{ icon('book') }} View log
+                                            </a>
+                                            <form action="{{ url_for('core.delete_scan', session_id=scan[0]) }}"
+                                                  method="post"
+                                                  onsubmit="return confirm('Delete scan session {{ scan[0] }}? The original XML file will be kept.');">
+                                                <button type="submit" class="text-danger">
+                                                    {{ icon('trash') }} Delete session
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </details>
                                 </div>
-                            </details>
-                        </div>
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="history-empty">
+                <span class="history-empty-icon">{{ icon('inbox') }}</span>
+                <h3>No saved sessions yet</h3>
+                <p>Import an Nmap XML export to create your first review session.</p>
+                <a href="#import-section">Import an XML file</a>
+            </div>
+            {% endif %}
+        </section>
     </div>
-    {% else %}
-    <div class="history-empty">
-        <span class="history-empty-icon">{{ icon('inbox') }}</span>
-        <h3>No scan sessions yet</h3>
-        <p>Import an Nmap XML export to create your first review session.</p>
-        <a href="#import-section">Import an XML file</a>
-    </div>
-    {% endif %}
-</section>
+</div>
 {% endblock %}
