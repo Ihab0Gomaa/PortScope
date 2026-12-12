@@ -10,6 +10,7 @@ from app.utils.db_utils import (
 )
 from app.config import DB_PATH
 from app.utils.tag_suggestions import suggest_tags
+from app.utils.service_reference import get_service_reference
 import sqlite3
 import os
 
@@ -185,6 +186,7 @@ def scan_detail(session_id):
                 "vendor": result[11] or "",
                 "tags": tag_data,
                 "rows": [],
+                "port_references": [],
                 "port_count": 0,
                 "open_ports": 0,
                 "risk_score": 0,
@@ -193,6 +195,9 @@ def scan_detail(session_id):
 
         host = host_groups_by_key[device_key]
         host["rows"].append(result)
+        host["port_references"].append(
+            get_service_reference(result[2], result[1], result[4])
+        )
         host["hostname"] = host["hostname"] or (result[9] or "")
         host["os"] = host["os"] or (result[7] or "")
         host["vendor"] = host["vendor"] or (result[11] or "")

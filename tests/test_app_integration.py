@@ -69,7 +69,7 @@ class ApplicationHttpIntegrationTests(unittest.TestCase):
             self.assertEqual(404, summary["excluded_routes_http"])
             self.assertEqual(302, summary["upload_http"])
             self.assertEqual(200, summary["detail_http"])
-            self.assertEqual(2, summary["imported_result_rows"])
+            self.assertEqual(3, summary["imported_result_rows"])
             print(result.stdout.strip())
             self.assertTrue(database_path.is_file())
             self.assertTrue(upload_folder.is_dir())

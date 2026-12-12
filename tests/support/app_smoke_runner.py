@@ -175,6 +175,17 @@ def main():
 
         boundary = "----PortScopeIntegrationBoundary"
         xml_content = fixture_path.read_bytes()
+        # Add the textbook's Telnet example to this isolated HTTP fixture only.
+        # The downloadable sample_nmap.xml remains unchanged for normal users.
+        telnet_fixture = b"""
+      <port protocol="tcp" portid="23">
+        <state state="open" reason="fixture-only" />
+        <service name="telnet" />
+      </port>
+"""
+        ports_end = b"    </ports>"
+        require(ports_end in xml_content, "Book-port fixture insertion point was not found")
+        xml_content = xml_content.replace(ports_end, telnet_fixture + ports_end, 1)
         prefix = (
             f"--{boundary}\r\n"
             'Content-Disposition: form-data; name="xmlfile"; filename="scan_integration.xml"\r\n'
@@ -209,6 +220,12 @@ def main():
         require(detail_status == 200, f"Imported scan detail page returned HTTP {detail_status}")
         require("192.0.2.10" in detail_html, "Imported host was not rendered on the detail page")
         require("OpenSSH" in detail_html, "Imported service metadata was not rendered")
+        require("Port reference" in detail_html and "Telnet remote login" in detail_html,
+                "Textbook-aligned Telnet port reference was not rendered")
+        require("TEXTBOOK CASE PROJECT 3-1" in detail_html,
+                "Service reference did not identify its textbook context")
+        require("A port assignment is a reference" in detail_html,
+                "Service reference must distinguish registered ports from confirmed services")
         require("PortScope" in detail_html, "Scan detail page did not use PortScope branding")
         require("Understand the risk indicator" in detail_html, "Risk methodology explanation was not rendered")
         require("Devices" in detail_html, "Device grouping was not rendered")
@@ -338,7 +355,7 @@ def main():
         require(len(sessions) == 2, f"Expected two imported scan sessions, found {len(sessions)}")
         session_id, scan_type, xml_path = sessions[0]
         require(scan_type == "integration", f"Unexpected scan type: {scan_type}")
-        require(result_count == 4, f"Expected four imported host rows across two sessions, found {result_count}")
+        require(result_count == 6, f"Expected six imported host rows across two sessions, found {result_count}")
         require(upload_count == 2, f"Expected two upload records, found {upload_count}")
         require(tag_count >= 1, "Parser did not create any suggested tags")
         require(Path(xml_path).is_file(), "Database XML path does not exist")

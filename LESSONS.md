@@ -17,6 +17,12 @@ The application focuses on four connected tasks:
 
 The project intentionally excludes a live scanner, a separate device registry, PDF export, user accounts, multi-user roles, and automated alerting.
 
+## Textbook alignment
+
+The first domain-specific feature is based on *DR. Nesma's Network Security* textbook, Chapter 3, Case Project 3-1 (printed page 216), which asks students to explain common network port numbers and services and names ports 20, 21, 23, 25, 53, and 110. The scan-detail page provides concise reference notes for these ports. It displays the customary service role alongside, but separately from, the service label reported in Nmap XML.
+
+The port reference is educational context only. A registered port number does not prove which service is running, and it does not prove that a vulnerability exists. PortScope does not change the existing heuristic risk score based on this reference data. The service-name and port assignments are checked against the [IANA Service Name and Transport Protocol Port Number Registry](https://www.iana.org/assignments/service-names-port-numbers).
+
 ## Engineering decisions and lessons
 
 ### XML parsing and validation
