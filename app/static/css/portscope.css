@@ -2838,3 +2838,44 @@ button:disabled,
     .dashboard-workspace .history-title-row { align-items: flex-start; }
     .dashboard-workspace .history-row-actions > .btn { padding-inline: .48rem; }
 }
+
+
+/* Collapsible device review cards */
+.host-card-refined > .host-card-header {
+    cursor: pointer;
+    list-style: none;
+    transition: background-color .16s ease;
+}
+.host-card-refined > .host-card-header::-webkit-details-marker { display: none; }
+.host-card-refined > .host-card-header:focus-visible {
+    outline: 3px solid rgba(66, 126, 169, .3);
+    outline-offset: -3px;
+}
+.host-card-refined > .host-card-header:hover {
+    background: #f9fbfc;
+}
+.host-expand-hint {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: .42rem;
+    margin-top: -.08rem;
+    color: #6f8798;
+    font-size: .62rem;
+    font-weight: 650;
+}
+.host-expand-indicator {
+    width: 8px;
+    height: 8px;
+    flex: 0 0 8px;
+    border-right: 1.5px solid #7892a4;
+    border-bottom: 1.5px solid #7892a4;
+    transform: rotate(45deg);
+    transition: transform .16s ease;
+}
+.host-card-refined[open] > .host-card-header .host-expand-indicator {
+    transform: rotate(225deg);
+}
+.host-card-refined[open] > .host-card-header {
+    border-bottom: 1px solid #e9eff3;
+}

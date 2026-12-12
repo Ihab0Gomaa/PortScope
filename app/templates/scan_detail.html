@@ -115,8 +115,8 @@
     {% set risk_label = 'Not scored' if host.open_ports == 0 else ('High' if score >= 12 else ('Medium' if score >= 6 else 'Low')) %}
     {% set risk_class = 'risk-none' if host.open_ports == 0 else ('risk-high' if score >= 12 else ('risk-medium' if score >= 6 else 'risk-low')) %}
     {% set port_ratio = ((host.open_ports / host.port_count) * 100) if host.port_count else 0 %}
-    <article class="host-card host-card-refined">
-        <header class="host-card-header">
+    <details class="host-card host-card-refined" {% if loop.first %}open{% endif %}>
+        <summary class="host-card-header" aria-label="Toggle details for device {{ host.ip }}">
             <div class="host-identity">
                 <span class="host-sequence">DEVICE {{ "%02d"|format(loop.index) }}</span>
                 <div class="host-address-line">
@@ -142,9 +142,13 @@
                     <div class="host-port-track" role="img" aria-label="{{ host.open_ports }} open of {{ host.port_count }} port records">
                         <span style="width: {{ port_ratio|round(0) }}%"></span>
                     </div>
+                    <div class="host-expand-hint">
+                        <span>View ports, services and tags</span>
+                        <span class="host-expand-indicator" aria-hidden="true"></span>
+                    </div>
                 </div>
             </div>
-        </header>
+        </summary>
 
         <div class="host-card-body">
             {% if host.port_count %}
@@ -268,7 +272,7 @@
                 </div>
             </details>
         </div>
-    </article>
+    </details>
     {% else %}
     <div class="history-empty">
         {{ icon('search') }}
