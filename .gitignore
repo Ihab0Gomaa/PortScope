@@ -18,18 +18,11 @@ env/
 *.sqlite
 *.sqlite3
 
-# Runtime logs
-*.log
-logs/*
-!logs/.gitkeep
+# Runtime logs (created automatically when the application starts)
+/logs/
 
-# Imported XML and generated local scan files
-scans/imports/*
-!scans/imports/.keep
-
-# Local archive/import backups
-archive/imports_backup/*
-!archive/imports_backup/.keep
+# Imported XML files (created automatically on first import)
+/scans/imports/
 
 # Editor and operating-system files
 .vscode/
