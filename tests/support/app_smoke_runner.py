@@ -87,6 +87,11 @@ def main():
         require("Network review workspace" in homepage, "Compact workspace heading was not rendered")
         require("Import an XML file" in homepage, "XML import panel was not rendered")
         require("Saved sessions" in homepage, "Saved sessions panel was not rendered")
+        history_position = homepage.find('class="history-section history-shell workspace-panel workspace-history-panel"')
+        import_position = homepage.find('class="import-card import-card-refined workspace-panel workspace-import-panel"')
+        require(history_position >= 0 and import_position >= 0 and history_position < import_position,
+                "Dashboard reading and keyboard order should place saved sessions before XML import")
+        require("portscope-refresh.css" in homepage, "Shared visual refresh stylesheet was not linked")
         require("No saved sessions yet" in homepage, "Dashboard empty state was not rendered")
         require("Download sample XML" in homepage, "Sample XML download link was not rendered")
         require("summary-card" in homepage, "Dashboard summary cards were not rendered")
@@ -120,6 +125,18 @@ def main():
                 "Responsive comparison or history styles were not served")
         require(".detail-compare-grid" in css_content and ".script-comparison-grid" in css_content,
                 "Detailed port comparison styles were not served")
+
+        with urlopen(base_url + "/static/css/portscope-refresh.css", timeout=5) as refresh_css_response:
+            refresh_css_status = refresh_css_response.status
+            refresh_css_content_type = refresh_css_response.headers.get_content_type()
+            refresh_css_content = refresh_css_response.read().decode("utf-8", errors="replace")
+        require(refresh_css_status == 200, f"Visual refresh stylesheet returned HTTP {refresh_css_status}")
+        require(refresh_css_content_type == "text/css",
+                f"Unexpected visual refresh stylesheet content type: {refresh_css_content_type}")
+        require("--canvas" in refresh_css_content and ".workspace-history-panel" in refresh_css_content,
+                "Shared visual refresh design tokens or dashboard styles were not served")
+        require("@media (prefers-reduced-motion: reduce)" in refresh_css_content,
+                "Reduced-motion accessibility styles were not served")
 
         with urlopen(base_url + "/static/sample_nmap.xml", timeout=5) as sample_response:
             sample_status = sample_response.status
@@ -341,6 +358,8 @@ def main():
                     "homepage_http": homepage_status,
                     "stylesheet_http": css_status,
                     "stylesheet_content_type": css_content_type,
+                    "refresh_stylesheet_http": refresh_css_status,
+                    "refresh_stylesheet_content_type": refresh_css_content_type,
                     "sample_xml_http": sample_status,
                     "sample_xml_content_type": sample_content_type,
                     "duplicate_html_ids": len(duplicate_ids),

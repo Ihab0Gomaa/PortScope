@@ -49,45 +49,6 @@
     </section>
 
     <div class="dashboard-content-grid">
-        <section class="import-card import-card-refined workspace-panel workspace-import-panel"
-                 id="import-section" aria-labelledby="import-heading">
-            <div class="workspace-panel-heading">
-                <span class="workspace-panel-icon">{{ icon('file-code') }}</span>
-                <div>
-                    <span class="eyebrow">ADD RESULTS</span>
-                    <h2 id="import-heading">Import an XML file</h2>
-                </div>
-            </div>
-
-            <p class="workspace-panel-description">
-                Add a previously exported Nmap file to your local review history.
-            </p>
-
-            <div class="workspace-import-facts" aria-label="Import details">
-                <span>{{ icon('check') }} Nmap XML</span>
-                <span>{{ icon('check') }} Up to 10 MB</span>
-                <span>{{ icon('check') }} Local review</span>
-            </div>
-
-            <form action="{{ url_for('core.upload_xml') }}" method="post"
-                  enctype="multipart/form-data" class="workspace-import-form">
-                <label for="xmlfile" class="form-label">Choose an XML file</label>
-                <input id="xmlfile" type="file" name="xmlfile"
-                       accept=".xml,application/xml,text/xml" required
-                       class="form-control import-file-control">
-                <button type="submit" class="btn btn-primary import-submit">
-                    {{ icon('upload') }} Import results
-                </button>
-                <small>PortScope reviews exported files only. It does not start a scan.</small>
-            </form>
-
-            <a class="sample-download workspace-sample-download"
-               href="{{ url_for('static', filename='sample_nmap.xml') }}"
-               download="portscope-sample.xml">
-                {{ icon('download') }} Download sample XML
-            </a>
-        </section>
-
         <section class="history-section history-shell workspace-panel workspace-history-panel"
                  aria-labelledby="history-heading">
             <div class="history-title-row">
@@ -193,6 +154,46 @@
             </div>
             {% endif %}
         </section>
+
+        <section class="import-card import-card-refined workspace-panel workspace-import-panel"
+                 id="import-section" aria-labelledby="import-heading">
+            <div class="workspace-panel-heading">
+                <span class="workspace-panel-icon">{{ icon('file-code') }}</span>
+                <div>
+                    <span class="eyebrow">ADD RESULTS</span>
+                    <h2 id="import-heading">Import an XML file</h2>
+                </div>
+            </div>
+
+            <p class="workspace-panel-description">
+                Add a previously exported Nmap file to your local review history.
+            </p>
+
+            <div class="workspace-import-facts" aria-label="Import details">
+                <span>{{ icon('check') }} Nmap XML</span>
+                <span>{{ icon('check') }} Up to 10 MB</span>
+                <span>{{ icon('check') }} Local review</span>
+            </div>
+
+            <form action="{{ url_for('core.upload_xml') }}" method="post"
+                  enctype="multipart/form-data" class="workspace-import-form">
+                <label for="xmlfile" class="form-label">Choose an XML file</label>
+                <input id="xmlfile" type="file" name="xmlfile"
+                       accept=".xml,application/xml,text/xml" required
+                       class="form-control import-file-control">
+                <button type="submit" class="btn btn-primary import-submit">
+                    {{ icon('upload') }} Import results
+                </button>
+                <small>PortScope reviews exported files only. It does not start a scan.</small>
+            </form>
+
+            <a class="sample-download workspace-sample-download"
+               href="{{ url_for('static', filename='sample_nmap.xml') }}"
+               download="portscope-sample.xml">
+                {{ icon('download') }} Download sample XML
+            </a>
+        </section>
+
     </div>
 </div>
 {% endblock %}
