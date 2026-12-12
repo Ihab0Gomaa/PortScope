@@ -196,6 +196,12 @@ def main():
         require("Understand the risk indicator" in detail_html, "Risk methodology explanation was not rendered")
         require("Devices" in detail_html, "Device grouping was not rendered")
         require("Ports and services" in detail_html, "Port details were not rendered")
+        require('<summary class="host-card-header"' in detail_html,
+                "Device cards are not collapsible")
+        require('class="host-card host-card-refined" open' in detail_html,
+                "The first device card should be expanded by default")
+        require(detail_html.count('class="host-card host-card-refined"') >= 2,
+                "The smoke fixture should render both device cards")
         require("Not scored" in detail_html, "Non-open port rows were not marked as not scored")
         require("/static/css/portscope.css" in detail_html, "Scan detail page did not load PortScope styles")
         require('aria-current="page"' in detail_html, "Shared navigation did not mark the active section")
