@@ -409,3 +409,89 @@ details>summary { cursor:pointer; }
     transition-duration: .01ms !important;
   }
 }
+
+/* Textbook-aligned common-port reference */
+.service-reference {
+  margin-top: .28rem;
+}
+.service-reference > summary {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .28rem;
+  min-height: 25px;
+  color: #466a83;
+  font-size: .64rem;
+  font-weight: 650;
+  line-height: 1.35;
+  list-style: none;
+}
+.service-reference > summary::-webkit-details-marker { display: none; }
+.service-reference > summary::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin-left: .12rem;
+  border-right: 1px solid #7793a7;
+  border-bottom: 1px solid #7793a7;
+  transform: rotate(45deg) translateY(-1px);
+  transition: transform .14s ease;
+}
+.service-reference[open] > summary::after {
+  transform: rotate(225deg) translate(-1px, -1px);
+}
+.service-reference-label {
+  padding: .16rem .34rem;
+  border: 1px solid #dce8ef;
+  border-radius: 5px;
+  background: #f4f8fa;
+  color: #54758c;
+  font-size: .57rem;
+  font-weight: 780;
+  letter-spacing: .035em;
+  text-transform: uppercase;
+}
+.service-reference-content {
+  width: min(100%, 360px);
+  margin-top: .38rem;
+  padding: .72rem .78rem;
+  border: 1px solid #dfe8ee;
+  border-radius: 9px;
+  background: #f9fbfc;
+  box-shadow: 0 3px 10px rgba(27, 55, 76, .035);
+  white-space: normal;
+}
+.service-reference-kicker {
+  display: block;
+  margin-bottom: .36rem;
+  color: #7890a1;
+  font-size: .57rem;
+  font-weight: 800;
+  letter-spacing: .075em;
+}
+.service-reference-content > p {
+  margin: 0 0 .38rem;
+  color: #526d81;
+  font-size: .68rem;
+  line-height: 1.5;
+}
+.service-reference-content > .service-reference-detection {
+  color: #3f6e62;
+  font-size: .65rem;
+}
+.service-reference-content > .service-reference-caveat {
+  padding-top: .38rem;
+  border-top: 1px solid #e6edf1;
+  color: #7b8e9c;
+  font-size: .62rem;
+}
+.service-reference-content > a {
+  color: #326b98;
+  font-size: .64rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+.service-reference-content > a:hover { text-decoration: underline; }
+@media (max-width: 767.98px) {
+  .service-reference-content { width: min(100%, 300px); }
+}

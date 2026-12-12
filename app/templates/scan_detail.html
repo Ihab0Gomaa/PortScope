@@ -173,6 +173,7 @@
                     </thead>
                     <tbody>
                         {% for row in host.rows %}
+                        {% set port_reference = host.port_references[loop.index0] %}
                         {% set row_score = row[15] or 0 %}
                         {% set row_open = (row[3] or '')|lower == 'open' %}
                         {% set row_has_details = row[5] or row[6] or row[7] or row[8] or row[12] or row[13] or row[14] %}
@@ -187,6 +188,27 @@
                             <td>
                                 <strong class="service-name">{{ row[4] or ('Host record' if row[2] is none else 'Unknown') }}</strong>
                                 {% if row[5] %}<span class="service-product">{{ row[5] }}</span>{% endif %}
+                                {% if port_reference %}
+                                <details class="service-reference">
+                                    <summary>
+                                        <span class="service-reference-label">Port reference</span>
+                                        <span>{{ port_reference.service_title }}</span>
+                                    </summary>
+                                    <div class="service-reference-content">
+                                        <span class="service-reference-kicker">
+                                            TEXTBOOK CASE PROJECT 3-1 · {{ port_reference.port }}/{{ port_reference.protocol|upper }}
+                                        </span>
+                                        <p>{{ port_reference.description }}</p>
+                                        <p class="service-reference-detection">{{ port_reference.detection_note }}</p>
+                                        <p class="service-reference-caveat">
+                                            A port assignment is a reference, not proof that this service is running
+                                            or that a vulnerability exists.
+                                        </p>
+                                        <a href="https://www.iana.org/assignments/service-names-port-numbers"
+                                           target="_blank" rel="noopener noreferrer">IANA service registry</a>
+                                    </div>
+                                </details>
+                                {% endif %}
                             </td>
                             <td>
                                 {% if row_open %}
