@@ -1,153 +1,119 @@
 {% extends "layout.html" %}
 {% from "_icons.html" import icon %}
+{% from "partials/_components.html" import page_heading %}
 
 {% block title %}PortScope | Tags{% endblock %}
 
 {% block content %}
-<section class="page-heading tag-page-heading">
-    <div>
-        <span class="eyebrow eyebrow-muted">DEVICE ORGANIZATION <span class="scan-heading-separator">/</span> SAVED LABELS</span>
-        <h1>Tags</h1>
-        <p>Save short labels for devices and the services associated with them.</p>
-    </div>
-    <a href="{{ url_for('core.index') }}" class="btn btn-outline-secondary btn-sm">
-        {{ icon('arrow-left', 'me-1') }}Back to dashboard
-    </a>
-</section>
+<div class="tag-library-page">
+    {% call page_heading('DEVICE ORGANIZATION / SAVED LABELS', 'Tag library', 'Keep device and service labels consistent across the scan sessions you review.') %}
+        <a href="{{ url_for('core.index') }}" class="action-link">{{ icon('arrow-left') }} Overview</a>
+    {% endcall %}
 
-<section class="saved-tags-panel saved-tags-panel-refined">
-    <div class="saved-tags-heading">
-        <div>
-            <span class="eyebrow">YOUR ORGANIZED DEVICES</span>
-            <h2>Saved entries</h2>
-            <p>Search or edit labels already stored in PortScope.</p>
+    <section class="tag-library-panel">
+        <div class="tag-library-heading">
+            <div>
+                <span class="section-kicker">YOUR ORGANIZED DEVICES</span>
+                <h2>Saved entries</h2>
+                <p>Search or edit labels already stored in this workspace.</p>
+            </div>
+            <span class="tag-entry-count"><strong>{{ tagged_hosts|length }}</strong> {{ 'entry' if tagged_hosts|length == 1 else 'entries' }}</span>
         </div>
-        <span class="history-count"><strong>{{ tagged_hosts|length }}</strong> {{ 'entry' if tagged_hosts|length == 1 else 'entries' }}</span>
-    </div>
 
-    {% if tagged_hosts %}
-    <div class="tag-search tag-search-refined">
-        <label for="tag-search" class="visually-hidden">Search saved tags</label>
-        {{ icon('search') }}
-        <input id="tag-search" type="search" class="form-control" placeholder="Search by IP, MAC, device or service tag"
-               aria-controls="tag-table-body" aria-describedby="tag-search-help">
-        <small id="tag-search-help">Results update as you type.</small>
-    </div>
+        {% if tagged_hosts %}
+        <div class="tag-search-bar">
+            <label class="visually-hidden" for="tag-search">Search saved tag entries</label>
+            {{ icon('search') }}
+            <input id="tag-search" type="search" class="form-control" placeholder="Search IP, MAC, device tag or service tag"
+                   aria-controls="tag-table-body" aria-describedby="tag-search-help">
+            <small id="tag-search-help">Search updates as you type.</small>
+        </div>
 
-    <form method="POST" action="{{ url_for('tagging.tag_inventory') }}" id="saved-tags-form">
-        <input type="hidden" name="total_rows" value="{{ tagged_hosts|length }}">
-        <div class="table-responsive tag-table-wrap">
-            <table class="table align-middle tag-table tag-table-refined mb-0">
-                <caption class="visually-hidden">Saved device and service tag entries</caption>
-                <thead>
-                    <tr>
-                        <th scope="col">IP address</th>
-                        <th scope="col">MAC address</th>
-                        <th scope="col">Device tag</th>
-                        <th scope="col">Service tag</th>
-                    </tr>
-                </thead>
-                <tbody id="tag-table-body">
-                    {% for ip, mac, device, service in tagged_hosts %}
-                    <tr data-tag-search="{{ ((ip or '') ~ ' ' ~ (mac or '') ~ ' ' ~ (device or '') ~ ' ' ~ (service or ''))|lower }}">
-                        <td>
-                            <input type="text" class="form-control form-control-sm" name="ip_{{ loop.index }}"
-                                   value="{{ ip or '' }}" aria-label="IP address for entry {{ loop.index }}" required>
-                            <input type="hidden" name="original_ip_{{ loop.index }}" value="{{ ip or '' }}">
-                        </td>
-                        <td>
-                            <input type="text" class="form-control form-control-sm" name="mac_{{ loop.index }}"
-                                   value="{{ mac or '' }}" aria-label="MAC address for entry {{ loop.index }}">
-                            <input type="hidden" name="original_mac_{{ loop.index }}" value="{{ mac or '' }}">
-                        </td>
-                        <td>
-                            <input type="text" class="form-control form-control-sm" name="device_tag_{{ loop.index }}"
-                                   value="{{ device or '' }}" aria-label="Device tag for entry {{ loop.index }}">
-                        </td>
-                        <td>
-                            <input type="text" class="form-control form-control-sm" name="service_tag_{{ loop.index }}"
-                                   value="{{ service or '' }}" aria-label="Service tag for entry {{ loop.index }}">
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+        <form method="POST" action="{{ url_for('tagging.tag_inventory') }}" id="saved-tags-form">
+            <input type="hidden" name="total_rows" value="{{ tagged_hosts|length }}">
+            <div class="table-viewport">
+                <table class="data-table tag-data-table">
+                    <caption class="visually-hidden">Saved device and service tag entries</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">IP ADDRESS</th>
+                            <th scope="col">MAC ADDRESS</th>
+                            <th scope="col">DEVICE TAG</th>
+                            <th scope="col">SERVICE TAG</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tag-table-body">
+                        {% for ip, mac, device, service in tagged_hosts %}
+                        <tr data-tag-search="{{ ((ip or '') ~ ' ' ~ (mac or '') ~ ' ' ~ (device or '') ~ ' ' ~ (service or ''))|lower }}">
+                            <td>
+                                <input type="text" class="form-control" name="ip_{{ loop.index }}"
+                                       value="{{ ip or '' }}" aria-label="IP address for entry {{ loop.index }}" required>
+                                <input type="hidden" name="original_ip_{{ loop.index }}" value="{{ ip or '' }}">
+                            </td>
+                            <td>
+                                <input type="text" class="form-control" name="mac_{{ loop.index }}"
+                                       value="{{ mac or '' }}" aria-label="MAC address for entry {{ loop.index }}">
+                                <input type="hidden" name="original_mac_{{ loop.index }}" value="{{ mac or '' }}">
+                            </td>
+                            <td>
+                                <input type="text" class="form-control" name="device_tag_{{ loop.index }}"
+                                       value="{{ device or '' }}" aria-label="Device tag for entry {{ loop.index }}">
+                            </td>
+                            <td>
+                                <input type="text" class="form-control" name="service_tag_{{ loop.index }}"
+                                       value="{{ service or '' }}" aria-label="Service tag for entry {{ loop.index }}">
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="tag-save-actions">
+                <p>Clear both tag fields and save to remove an entry.</p>
+                <button type="submit" class="action-button action-button-primary">{{ icon('check') }} Save changes</button>
+            </div>
+            <p id="tag-search-empty" class="tag-search-empty" role="status" hidden>No entries match your search.</p>
+        </form>
+        {% else %}
+        <div class="tag-library-empty">
+            <span>{{ icon('tags') }}</span>
+            <div>
+                <strong>No saved tags yet</strong>
+                <p>Add a device or service label below. Suggested labels from scans are not saved until you choose to save them.</p>
+            </div>
         </div>
-        <div class="tag-save-row">
-            <p>Clear both tag fields and save to remove an entry.</p>
-            <button type="submit" class="btn btn-primary btn-sm">
-                {{ icon('check', 'me-1') }}Save changes
-            </button>
-        </div>
-        <p id="tag-search-empty" class="tag-search-empty" role="status" hidden>No entries match your search.</p>
-    </form>
-    {% else %}
-    <div class="tag-empty-message">
-        {{ icon('tags') }}
-        <div>
-            <strong>No saved tags yet</strong>
-            <p>Add a device or service label below. Suggested labels from scans are not saved until you choose to save them.</p>
-        </div>
-    </div>
-    {% endif %}
-</section>
+        {% endif %}
+    </section>
 
-<details class="add-tag-panel add-tag-panel-refined" {% if not tagged_hosts %}open{% endif %}>
-    <summary>
-        <span>{{ icon('plus-circle', 'me-2') }}Add a tag entry</span>
-        <small>Save a label for a device</small>
-    </summary>
-    <form method="POST" action="{{ url_for('tagging.tag_inventory') }}" class="tag-add-form">
-        <input type="hidden" name="total_rows" value="1">
-        <input type="hidden" name="original_ip_1" value="">
-        <input type="hidden" name="original_mac_1" value="">
-        <div>
-            <label for="new-tag-ip" class="form-label">IP address</label>
-            <input id="new-tag-ip" type="text" name="ip_1" class="form-control" placeholder="192.0.2.25" required>
-        </div>
-        <div>
-            <label for="new-tag-mac" class="form-label">MAC address <span class="text-muted fw-normal">Optional</span></label>
-            <input id="new-tag-mac" type="text" name="mac_1" class="form-control" placeholder="AA:BB:CC:DD:EE:FF">
-        </div>
-        <div>
-            <label for="new-device-tag" class="form-label">Device tag</label>
-            <input id="new-device-tag" type="text" name="device_tag_1" class="form-control" placeholder="e.g. Lab server">
-        </div>
-        <div>
-            <label for="new-service-tag" class="form-label">Service tag</label>
-            <input id="new-service-tag" type="text" name="service_tag_1" class="form-control" placeholder="e.g. Remote access">
-        </div>
-        <div class="tag-add-action">
-            <button type="submit" class="btn btn-primary btn-sm">Add entry</button>
-        </div>
-    </form>
-</details>
-
-<script>
-    (() => {
-        const searchInput = document.getElementById("tag-search");
-        const tableBody = document.getElementById("tag-table-body");
-        const emptyMessage = document.getElementById("tag-search-empty");
-
-        if (!searchInput || !tableBody || !emptyMessage) return;
-
-        searchInput.addEventListener("input", () => {
-            const query = searchInput.value.trim().toLowerCase();
-            let visibleRows = 0;
-
-            tableBody.querySelectorAll("tr[data-tag-search]").forEach(row => {
-                const currentValues = Array.from(
-                    row.querySelectorAll("input:not([type='hidden'])"),
-                    input => input.value
-                ).join(" ");
-                const searchableText = (row.dataset.tagSearch + " " + currentValues).toLowerCase();
-                const matches = searchableText.includes(query);
-                row.hidden = !matches;
-                if (matches) visibleRows += 1;
-            });
-
-            emptyMessage.hidden = visibleRows !== 0;
-        });
-    })();
-</script>
+    <details class="tag-create-panel" {% if not tagged_hosts %}open{% endif %}>
+        <summary>
+            <span>{{ icon('plus-circle') }} Add a tag entry</span>
+            <small>Save a label for a device</small>
+        </summary>
+        <form method="POST" action="{{ url_for('tagging.tag_inventory') }}" class="tag-create-form">
+            <input type="hidden" name="total_rows" value="1">
+            <input type="hidden" name="original_ip_1" value="">
+            <input type="hidden" name="original_mac_1" value="">
+            <div class="field-group">
+                <label for="new-tag-ip">IP address</label>
+                <input id="new-tag-ip" type="text" name="ip_1" class="form-control" placeholder="192.0.2.25" required>
+            </div>
+            <div class="field-group">
+                <label for="new-tag-mac">MAC address <span>Optional</span></label>
+                <input id="new-tag-mac" type="text" name="mac_1" class="form-control" placeholder="AA:BB:CC:DD:EE:FF">
+            </div>
+            <div class="field-group">
+                <label for="new-device-tag">Device tag</label>
+                <input id="new-device-tag" type="text" name="device_tag_1" class="form-control" placeholder="e.g. Lab server">
+            </div>
+            <div class="field-group">
+                <label for="new-service-tag">Service tag</label>
+                <input id="new-service-tag" type="text" name="service_tag_1" class="form-control" placeholder="e.g. Remote access">
+            </div>
+            <div class="tag-create-submit">
+                <button type="submit" class="action-button action-button-primary">{{ icon('plus-circle') }} Add entry</button>
+            </div>
+        </form>
+    </details>
+</div>
 {% endblock %}
