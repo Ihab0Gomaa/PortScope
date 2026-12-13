@@ -4,6 +4,7 @@ from .routes import compare, core, scans, tagging
 import app.config as config
 from app.utils.db_utils import init_db
 from app.utils import custom_logging
+from app.services.scan_import import MAX_UPLOAD_REQUEST_BYTES
 
 
 def create_app():
@@ -12,6 +13,7 @@ def create_app():
         SECRET_KEY=config.SECRET_KEY,
         DB_PATH=config.DB_PATH,
         UPLOAD_FOLDER=config.UPLOAD_FOLDER,
+        MAX_CONTENT_LENGTH=MAX_UPLOAD_REQUEST_BYTES,
     )
 
     init_db()
