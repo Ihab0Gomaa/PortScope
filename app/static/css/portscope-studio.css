@@ -212,7 +212,7 @@ body.ports-body.studio-body {
 .studio-filter-actions .btn { min-height: 36px; }
 .studio-filter-actions a { color: #74869a; font-size: 10px; text-decoration: none; }
 .studio-filter-actions a:hover { color: var(--studio-blue); }
-.studio-table-wrap { width: 100%; overflow: visible; border: 1px solid #edf0f3; border-radius: 11px; }
+.studio-table-wrap { width: 100%; overflow-x: auto; border: 1px solid #edf0f3; border-radius: 11px; }
 .studio-session-table { min-width: 570px; }
 .studio-session-table thead th:first-child { border-top-left-radius: 10px; }
 .studio-session-table thead th:last-child { border-top-right-radius: 10px; }
@@ -340,7 +340,7 @@ body.ports-body.studio-body {
 .host-ports-heading { margin-bottom: 10px; }
 .host-ports-heading h3 { color: #30485d; font-size: 12px; font-weight: 770; }
 .host-ports-heading p,.host-record-count { color: #94a0ac; font-size: 9px; }
-.host-port-table-wrap { overflow: visible; border: 1px solid #edf0f3; border-radius: 10px; }
+.host-port-table-wrap { overflow-x: auto; border: 1px solid #edf0f3; border-radius: 10px; }
 .host-port-table { min-width: 660px; }
 .port-number { color: #415fd4; font-family: "Cascadia Code",Consolas,monospace; font-weight: 800; }
 .protocol-label { padding: 3px 6px; border-radius: 5px; color: #718191; background: #f1f4f7; font-size: 8px; font-weight: 800; }
@@ -438,7 +438,7 @@ body.ports-body.studio-body {
 .compare-host-content { padding: 13px 16px 16px; }
 .compare-host-meta { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 11px; }
 .compare-host-meta span { padding: 4px 7px; border: 1px solid #e8edf1; border-radius: 6px; color: #82909d; font-size: 8px; }
-.compare-changes-wrap { overflow: visible; border: 1px solid #edf0f3; border-radius: 10px; }
+.compare-changes-wrap { overflow-x: auto; border: 1px solid #edf0f3; border-radius: 10px; }
 .compare-changes-table { min-width: 660px; }
 .change-type { display: inline-flex; padding: 4px 7px; border: 1px solid transparent; border-radius: 6px; font-size: 8px; font-weight: 780; }
 .change-added { color: #278264; border-color: #d9eee4; background: #eff8f3; }
@@ -495,7 +495,7 @@ body.ports-body.studio-body {
 .tag-search-refined > .ui-icon { width: 15px; color: #8795a3; }
 .tag-search-refined input { min-height: 31px; border: 0; background: transparent; box-shadow: none; }
 .tag-search-refined small { margin-left: auto; color: #a0aab4; font-size: 8px; white-space: nowrap; }
-.tag-table-wrap { overflow: visible; border: 1px solid #edf0f3; border-radius: 10px; }
+.tag-table-wrap { overflow-x: auto; border: 1px solid #edf0f3; border-radius: 10px; }
 .tag-table { min-width: 660px; }
 .tag-table input { min-width: 95px; min-height: 34px; padding: 5px 8px; font-size: 9px; }
 .tag-save-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 13px; }
