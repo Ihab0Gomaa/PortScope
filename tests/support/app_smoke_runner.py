@@ -84,7 +84,7 @@ def main():
 
         require(homepage_status == 200, f"Homepage returned HTTP {homepage_status}")
         require("PortScope" in homepage, "PortScope branding was not rendered")
-        require("See your network" in homepage, "New studio workspace heading was not rendered")
+        require("in clear view." in homepage, "Refined workspace heading was not rendered")
         require("Import scan data" in homepage, "XML import panel was not rendered")
         require("Saved sessions" in homepage, "Saved sessions panel was not rendered")
         history_position = homepage.find('class="studio-panel studio-sessions-panel"')
@@ -119,7 +119,7 @@ def main():
         require("studio-hero" in homepage, "New studio hero was not rendered")
         require("class=\"ui-icon " in homepage, "Embedded SVG icons were not rendered")
         require("bootstrap-icons" not in homepage, "External icon font dependency is still present")
-        require("NETWORK INTELLIGENCE" in homepage, "New studio application shell was not rendered")
+        require("NMAP XML WORKSPACE" in homepage, "Application shell descriptor was not rendered")
         require("My network" not in homepage, "Removed network registry is still linked")
         require("Live scanning" not in homepage, "Live scan controls are still shown")
 
@@ -169,6 +169,20 @@ def main():
                 "Responsive studio navigation styles were not served")
         require("@media (prefers-reduced-motion: reduce)" in studio_css_content,
                 "Studio reduced-motion accessibility styles were not served")
+
+        with urlopen(base_url + "/static/css/portscope-control-room.css", timeout=5) as control_room_response:
+            control_room_status = control_room_response.status
+            control_room_content_type = control_room_response.headers.get_content_type()
+            control_room_content = control_room_response.read().decode("utf-8", errors="replace")
+        require(control_room_status == 200, f"Control Room stylesheet returned HTTP {control_room_status}")
+        require(control_room_content_type == "text/css",
+                f"Unexpected Control Room stylesheet content type: {control_room_content_type}")
+        require(".studio-hero-art { display: none !important; }" in control_room_content,
+                "Decorative hero artwork should not consume dashboard workspace")
+        require("@media (max-width: 760px)" in control_room_content,
+                "Control Room responsive layout styles were not served")
+        require("@media (prefers-reduced-motion: reduce)" in control_room_content,
+                "Control Room reduced-motion accessibility styles were not served")
 
         with urlopen(base_url + "/static/sample_nmap.xml", timeout=5) as sample_response:
             sample_status = sample_response.status
@@ -424,6 +438,8 @@ def main():
                     "refresh_stylesheet_content_type": refresh_css_content_type,
                     "studio_stylesheet_http": studio_css_status,
                     "studio_stylesheet_content_type": studio_css_content_type,
+                    "control_room_stylesheet_http": control_room_status,
+                    "control_room_stylesheet_content_type": control_room_content_type,
                     "sample_xml_http": sample_status,
                     "sample_xml_content_type": sample_content_type,
                     "duplicate_html_ids": len(duplicate_ids),
