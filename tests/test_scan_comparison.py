@@ -165,6 +165,27 @@ class ScanComparisonTests(unittest.TestCase):
         self.assertEqual("1.0", rows[0]["full_old"]["version"])
         self.assertEqual("2.0", rows[0]["full_new"]["version"])
 
+    def test_new_and_missing_hosts_are_not_double_counted_as_port_changes(self):
+        old_only_ip = "192.0.2.60"
+        new_only_ip = "192.0.2.61"
+        self.insert_result(self.old_id, "tcp", 22, "ssh", "9.6", ip=old_only_ip)
+        self.insert_result(self.new_id, "tcp", 443, "https", "2.0", ip=new_only_ip)
+
+        diff = db_utils.compute_diff(self.old_id, self.new_id)
+
+        self.assertEqual([new_only_ip], diff["added_hosts"])
+        self.assertEqual([old_only_ip], diff["removed_hosts"])
+        self.assertEqual({}, diff["port_changes"])
+
+        response = self.client.get(
+            "/compare/view",
+            query_string={"old_id": self.old_id, "new_id": self.new_id},
+        )
+        self.assertEqual(200, response.status_code)
+        page = response.get_data(as_text=True)
+        self.assertIn("PORT CHANGES ON SHARED IPs", page)
+        self.assertIn("new and missing IP addresses are listed separately", page)
+
     def test_added_and_removed_ports_are_classified(self):
         self.insert_result(self.old_id, "tcp", 22, "ssh", "9.6")
         self.insert_result(self.new_id, "tcp", 443, "https", "2.0")
