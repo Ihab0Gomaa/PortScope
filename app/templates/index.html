@@ -4,85 +4,55 @@
 {% block title %}PortScope | Overview{% endblock %}
 
 {% block content %}
-<div class="studio-dashboard">
-    <section class="studio-hero" aria-labelledby="workspace-title">
-        <div class="studio-hero-copy">
-            <span class="studio-eyebrow studio-eyebrow-light"><i></i> LOCAL SCAN REVIEW</span>
-            <h1 id="workspace-title">Your network,<br><em>in clear view.</em></h1>
-            <p>Review imported Nmap results, inspect hosts and services, and compare saved snapshots from one local workspace.</p>
-            <div class="studio-hero-actions">
-                <a href="#import-section" class="studio-button studio-button-accent">{{ icon('upload') }} Import scan results</a>
-                <a href="{{ url_for('compare.compare_form') }}" class="studio-hero-link">Compare sessions {{ icon('arrow-right') }}</a>
-            </div>
+<div class="overview-page">
+    <section class="overview-heading" aria-labelledby="overview-title">
+        <div class="overview-heading-copy">
+            <span class="section-kicker">WORKSPACE <i>/</i> OVERVIEW</span>
+            <h1 id="overview-title">Scan results, without the noise.</h1>
+            <p>Import an Nmap XML snapshot, review what it contains, and keep a clear history of your network observations.</p>
         </div>
-        <div class="studio-hero-art" aria-hidden="true">
-            <div class="studio-orbit studio-orbit-one"></div>
-            <div class="studio-orbit studio-orbit-two"></div>
-            <div class="studio-orbit studio-orbit-three"></div>
-            <div class="studio-network-line studio-line-one"></div>
-            <div class="studio-network-line studio-line-two"></div>
-            <div class="studio-network-line studio-line-three"></div>
-            <div class="studio-network-node studio-node-core"><span>{{ icon('shield-check') }}</span></div>
-            <div class="studio-network-node studio-node-a"><span>{{ icon('monitor') }}</span></div>
-            <div class="studio-network-node studio-node-b"><span>{{ icon('network') }}</span></div>
-            <div class="studio-network-node studio-node-c"><span>{{ icon('activity') }}</span></div>
-            <span class="studio-art-label studio-art-label-a">HOSTS</span>
-            <span class="studio-art-label studio-art-label-b">SERVICES</span>
-            <span class="studio-art-label studio-art-label-c">CHANGES</span>
-        </div>
-        <div class="studio-hero-bottom">
-            <span><i></i> LOCAL XML WORKSPACE</span>
-            <span>REVIEW · COMPARE · ORGANIZE</span>
+        <div class="workspace-state-card">
+            <span class="workspace-state-label"><i aria-hidden="true"></i> WORKSPACE STATUS</span>
+            <strong>Ready for review</strong>
+            <small>Private local workspace · 127.0.0.1</small>
         </div>
     </section>
 
-    <section class="studio-stat-grid" aria-label="Imported scan summary">
-        <article class="studio-stat-card">
-            <div class="studio-stat-top">
-                <span class="studio-stat-icon studio-stat-icon-blue">{{ icon('layers') }}</span>
-                <span class="studio-stat-caption">YOUR WORKSPACE</span>
-            </div>
-            <strong class="studio-stat-value">{{ summary.sessions }}</strong>
-            <span class="studio-stat-label">Saved sessions</span>
-            <span class="studio-stat-foot">Imported XML snapshots</span>
+    <section class="overview-metrics" aria-label="Imported scan summary">
+        <article class="overview-metric">
+            <span class="overview-metric-label">SAVED SESSIONS</span>
+            <strong>{{ summary.sessions }}</strong>
+            <small>Imported XML snapshots</small>
         </article>
-        <article class="studio-stat-card">
-            <div class="studio-stat-top">
-                <span class="studio-stat-icon studio-stat-icon-purple">{{ icon('monitor') }}</span>
-                <span class="studio-stat-caption">DEVICE RECORDS</span>
-            </div>
-            <strong class="studio-stat-value">{{ summary.host_records }}</strong>
-            <span class="studio-stat-label">Host records</span>
-            <span class="studio-stat-foot">Across saved sessions</span>
+        <article class="overview-metric">
+            <span class="overview-metric-label">HOST RECORDS</span>
+            <strong>{{ summary.host_records }}</strong>
+            <small>Across saved sessions</small>
         </article>
-        <article class="studio-stat-card">
-            <div class="studio-stat-top">
-                <span class="studio-stat-icon studio-stat-icon-green">{{ icon('network') }}</span>
-                <span class="studio-stat-caption">EXPOSURE SNAPSHOT</span>
-            </div>
-            <strong class="studio-stat-value">{{ summary.open_ports }}</strong>
-            <span class="studio-stat-label">Open port records</span>
-            <span class="studio-stat-foot">Reported by imported scans</span>
+        <article class="overview-metric">
+            <span class="overview-metric-label">OPEN PORT RECORDS</span>
+            <strong>{{ summary.open_ports }}</strong>
+            <small>Reported by imported scans</small>
         </article>
     </section>
 
-    <div class="studio-dashboard-grid">
-        <section class="studio-panel studio-sessions-panel" aria-labelledby="sessions-heading">
-            <div class="studio-panel-heading">
+    <div class="overview-workspace-grid">
+        <section class="surface-panel session-archive" aria-labelledby="sessions-heading">
+            <div class="panel-heading-row">
                 <div>
-                    <span class="studio-eyebrow">YOUR REVIEW HISTORY</span>
+                    <span class="section-kicker">YOUR HISTORY</span>
                     <h2 id="sessions-heading">Saved sessions</h2>
-                    <p>Open an imported snapshot to inspect its devices and services.</p>
+                    <p>Open a session to inspect its hosts, ports, and services.</p>
                 </div>
-                <span class="studio-count-pill">{{ scans|length }} <small>{{ 'session' if scans|length == 1 else 'sessions' }}</small></span>
+                <span class="record-count"><strong>{{ scans|length }}</strong> {{ 'session' if scans|length == 1 else 'sessions' }}</span>
             </div>
 
             {% set filters_active = request.args.get('scan_type') or request.args.get('timestamp') %}
-            <details class="studio-filter" {% if filters_active %}open{% endif %}>
-                <summary>{{ icon('filter') }} Filters {% if filters_active %}<span class="studio-filter-active">ACTIVE</span>{% endif %}</summary>
-                <form method="get" action="{{ url_for('core.index') }}" class="studio-filter-form">
-                    <div>
-                        <label for="filter_scan_type" class="form-label">Scan type</label>
+            <details class="filter-disclosure" {% if filters_active %}open{% endif %}>
+                <summary>{{ icon('filter') }} Filter history {% if filters_active %}<span class="filter-applied-label">FILTERS ACTIVE</span>{% endif %}</summary>
+                <form method="get" action="{{ url_for('core.index') }}" class="history-filter-form">
+                    <div class="field-group">
+                        <label for="filter_scan_type">Scan type</label>
                         <select id="filter_scan_type" name="scan_type" class="form-select">
                             <option value="" {% if not request.args.get('scan_type') %}selected{% endif %}>All types</option>
                             {% set short_labels = ['Inventory', 'Security', 'System', 'Penetration', 'Compliance', 'custom'] %}
@@ -91,46 +61,46 @@
                             {% endfor %}
                         </select>
                     </div>
-                    <div>
-                        <label for="filter_timestamp" class="form-label">Date</label>
-                        <input id="filter_timestamp" type="text" name="timestamp" class="form-control flatpickr"
-                               placeholder="Choose date" value="{{ request.args.get('timestamp', '') }}">
+                    <div class="field-group">
+                        <label for="filter_timestamp">Imported date</label>
+                        <input id="filter_timestamp" type="date" name="timestamp" class="form-control"
+                               value="{{ request.args.get('timestamp', '') }}">
                     </div>
-                    <div class="studio-filter-actions">
-                        <button type="submit" class="btn btn-primary">Apply</button>
+                    <div class="history-filter-actions">
+                        <button type="submit" class="action-button action-button-secondary">Apply filters</button>
                         {% if filters_active %}<a href="{{ url_for('core.index') }}">Clear</a>{% endif %}
                     </div>
                 </form>
             </details>
 
             {% if scans %}
-            <div class="table-responsive studio-table-wrap">
-                <table class="table studio-session-table align-middle mb-0">
+            <div class="table-viewport">
+                <table class="data-table session-data-table">
                     <thead>
-                        <tr><th scope="col">SESSION</th><th scope="col">IMPORTED</th><th scope="col">TYPE</th><th scope="col" class="text-end">ACTION</th></tr>
+                        <tr>
+                            <th scope="col">SESSION</th>
+                            <th scope="col">IMPORTED</th>
+                            <th scope="col">TYPE</th>
+                            <th scope="col">ACTIONS</th>
+                        </tr>
                     </thead>
                     <tbody>
                         {% for scan in scans %}
                         <tr>
                             <td>
-                                <span class="studio-session-id">#{{ scan[0] }}</span>
+                                <span class="session-reference">#{{ scan[0] }}</span>
                                 <small>XML snapshot</small>
                             </td>
-                            <td><span class="studio-session-date">{{ scan[1] }}</span></td>
-                            <td><span class="studio-type-chip">{{ scan[2] }}</span></td>
+                            <td><span class="session-timestamp">{{ scan[1] }}</span></td>
+                            <td><span class="scan-type-label">{{ scan[2] }}</span></td>
                             <td>
-                                <div class="studio-row-actions">
-                                    <a class="studio-open-button" href="{{ url_for('scans.scan_detail', session_id=scan[0]) }}">Open {{ icon('arrow-right') }}</a>
-                                    <details class="row-more-actions studio-more-actions">
-                                        <summary aria-label="More actions for session {{ scan[0] }}">{{ icon('more') }}</summary>
-                                        <div class="row-actions-menu">
-                                            <a href="{{ url_for('scans.view_logs', session_id=scan[0]) }}">{{ icon('book') }} View log</a>
-                                            <form action="{{ url_for('core.delete_scan', session_id=scan[0]) }}" method="post"
-                                                  onsubmit="return confirm('Delete scan session {{ scan[0] }}? The original XML file will be kept.');">
-                                                <button type="submit" class="text-danger">{{ icon('trash') }} Delete session</button>
-                                            </form>
-                                        </div>
-                                    </details>
+                                <div class="session-actions">
+                                    <a class="text-action" href="{{ url_for('scans.scan_detail', session_id=scan[0]) }}">Open session {{ icon('arrow-right') }}</a>
+                                    <a class="quiet-action" href="{{ url_for('scans.view_logs', session_id=scan[0]) }}">Log</a>
+                                    <form action="{{ url_for('core.delete_scan', session_id=scan[0]) }}" method="post"
+                                          onsubmit="return confirm('Delete scan session {{ scan[0] }}? The original XML file will be kept.');">
+                                        <button type="submit" class="quiet-action delete-action">Delete</button>
+                                    </form>
                                 </div>
                             </td>
                         </tr>
@@ -139,43 +109,45 @@
                 </table>
             </div>
             {% else %}
-            <div class="studio-empty-state">
-                <span class="studio-empty-icon">{{ icon('inbox') }}</span>
-                <span class="studio-empty-kicker">A CLEAN START</span>
+            <div class="archive-empty-state">
+                <span class="empty-state-symbol">{{ icon('inbox') }}</span>
+                <span class="section-kicker">A FRESH WORKSPACE</span>
                 <h3>No scan sessions yet</h3>
-                <p>Your workspace is ready. Import an Nmap XML export to create your first review.</p>
-                <a href="#import-section">Start with an XML file {{ icon('arrow-right') }}</a>
+                <p>Your history will appear here after you import an Nmap XML file. Nothing is preloaded.</p>
+                <a href="#import-panel">Import your first snapshot {{ icon('arrow-right') }}</a>
             </div>
             {% endif %}
         </section>
 
-        <aside class="studio-panel studio-import-panel" id="import-section" aria-labelledby="import-heading">
-            <div class="studio-import-heading">
-                <span class="studio-import-icon">{{ icon('file-code') }}</span>
-                <span class="studio-eyebrow">ADD A SNAPSHOT</span>
+        <aside class="surface-panel import-panel" id="import-panel" aria-labelledby="import-heading">
+            <div class="import-panel-heading">
+                <span class="import-panel-icon">{{ icon('file-code') }}</span>
+                <span class="section-kicker">ADD TO YOUR HISTORY</span>
                 <h2 id="import-heading">Import scan data</h2>
-                <p>Choose an Nmap XML export already saved on your computer.</p>
+                <p>Choose an Nmap XML export already saved on this computer.</p>
             </div>
-            <div class="studio-import-specs">
-                <span>{{ icon('check') }} XML format</span>
-                <span>{{ icon('check') }} Up to 10 MB</span>
+
+            <div class="import-facts">
+                <span>{{ icon('check') }} XML file</span>
+                <span>{{ icon('check') }} 10 MB maximum</span>
                 <span>{{ icon('check') }} Local storage</span>
             </div>
-            <form action="{{ url_for('core.upload_xml') }}" method="post" enctype="multipart/form-data" class="studio-import-form">
-                <label for="xmlfile" class="studio-dropzone">
-                    <span class="studio-dropzone-icon">{{ icon('upload') }}</span>
-                    <strong>Choose your XML file</strong>
-                    <small>Browse files on this computer</small>
+
+            <form action="{{ url_for('core.upload_xml') }}" method="post" enctype="multipart/form-data" class="import-form">
+                <label for="xmlfile" class="file-picker">
+                    <span class="file-picker-icon">{{ icon('upload') }}</span>
+                    <strong>Choose an XML file</strong>
+                    <small id="selected-file-name">No file selected</small>
                     <input id="xmlfile" type="file" name="xmlfile" accept=".xml,application/xml,text/xml" required>
                 </label>
-                <button type="submit" class="studio-button studio-button-primary">{{ icon('upload') }} Import results</button>
-                <small class="studio-import-note">PortScope reviews existing scan output. It does not start a network scan.</small>
+                <button type="submit" class="action-button action-button-primary">{{ icon('upload') }} Import snapshot</button>
             </form>
-            <div class="studio-sample-link">
-                <span>Need a test file?</span>
-                <a href="{{ url_for('static', filename='sample_nmap.xml') }}" download="portscope-sample.xml">{{ icon('download') }} Download sample XML</a>
+
+            <div class="sample-file-row">
+                <span>Want to explore first?</span>
+                <a href="{{ url_for('static', filename='sample_nmap.xml') }}" download="portscope-sample.xml">{{ icon('download') }} Sample XML</a>
             </div>
-            <div class="studio-import-foot">{{ icon('shield-check') }} Files are processed in your local workspace.</div>
+            <p class="import-disclaimer">{{ icon('shield-check') }} PortScope reviews existing scan output. It does not start a network scan.</p>
         </aside>
     </div>
 </div>
