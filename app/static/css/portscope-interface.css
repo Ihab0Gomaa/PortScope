@@ -24,6 +24,7 @@
   --ps-shadow-soft: 0 2px 9px rgba(36, 58, 48, .04);
 }
 * { box-sizing: border-box; }
+.visually-hidden { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; margin: -1px !important; overflow: hidden !important; clip: rect(0,0,0,0) !important; white-space: nowrap !important; border: 0 !important; }
 html { min-height: 100%; scroll-behavior: smooth; }
 body.app-shell {
   min-height: 100vh;
