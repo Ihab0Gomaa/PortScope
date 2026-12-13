@@ -167,6 +167,8 @@ def main():
                 "Comparison or tag-library styles were not served")
         require(".log-reader-panel" in css_content,
                 "Scan log reader styles were not served")
+        require(".workspace-maintenance-menu" in css_content and ".workspace-reset-action" in css_content,
+                "Explicit workspace reset controls were not styled")
         compact_import_selector = ".xml-import-form--compact > .action-button.action-button-primary"
         require(compact_import_selector in css_content,
                 "Compact XML import button sizing was not served")
