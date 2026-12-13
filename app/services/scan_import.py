@@ -110,11 +110,16 @@ def _remove_import_artifacts(*paths):
             logger.warning("Could not remove failed import file: %s", path, exc_info=True)
 
 
-def _run_parser(save_path, log_path):
-    """Run the isolated parser process and return its captured output."""
+def _run_parser(save_path, log_path, database_path, upload_folder):
+    """Run the isolated parser process with the same configured data paths."""
     project_root = Path(PROJECT_ROOT)
     parser_script = project_root / "app" / "utils" / "parse2_nmap.py"
-    environment = {**os.environ, "PYTHONPATH": str(project_root)}
+    environment = {
+        **os.environ,
+        "PYTHONPATH": str(project_root),
+        "PORTSCOPE_DATABASE_PATH": database_path,
+        "PORTSCOPE_UPLOAD_FOLDER": upload_folder,
+    }
     return subprocess.run(
         [sys.executable, str(parser_script), save_path, log_path],
         check=True,
@@ -164,7 +169,7 @@ def import_nmap_xml(uploaded, *, upload_folder=None, database_path=None):
     try:
         os.makedirs(upload_folder, exist_ok=True)
         uploaded.save(save_path)
-        result = _run_parser(save_path, log_path)
+        result = _run_parser(save_path, log_path, database_path, upload_folder)
     except subprocess.CalledProcessError as exc:
         logger.error("Nmap XML parser failed: %s", exc.stderr or exc)
         _remove_import_artifacts(save_path, log_path)

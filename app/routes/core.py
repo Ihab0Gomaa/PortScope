@@ -2,7 +2,6 @@ from flask import Blueprint, render_template, request, redirect, flash, url_for
 from app.utils.db_utils import get_scan_summaries, get_dashboard_summary
 from app.config import DB_PATH, UPLOAD_FOLDER
 from app.services.scan_import import (
-    MAX_XML_UPLOAD_BYTES,
     DuplicateScanXml,
     ImportValidationError,
     ParserExecutionError,

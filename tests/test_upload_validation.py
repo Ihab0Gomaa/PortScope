@@ -13,6 +13,7 @@ os.environ.setdefault("SECRET_KEY", "portscope-test-only-secret")
 
 from flask import Flask
 from app.routes import core
+from app.services.scan_import import MAX_XML_UPLOAD_BYTES
 
 
 class UploadValidationTests(unittest.TestCase):
@@ -74,7 +75,7 @@ class UploadValidationTests(unittest.TestCase):
         self.assert_rejected_without_parser("other.xml", b"<root><host /></root>", "not an Nmap")
 
     def test_oversized_xml_is_rejected(self):
-        payload = b"<nmaprun>" + (b" " * core.MAX_XML_UPLOAD_BYTES) + b"</nmaprun>"
+        payload = b"<nmaprun>" + (b" " * MAX_XML_UPLOAD_BYTES) + b"</nmaprun>"
         self.assert_rejected_without_parser("large.xml", payload, "too large")
 
     def test_identical_xml_is_not_imported_twice(self):
@@ -118,7 +119,7 @@ class UploadValidationTests(unittest.TestCase):
 
     def test_parser_without_session_id_removes_saved_xml(self):
         payload = b'<?xml version="1.0"?><nmaprun><host /></nmaprun>'
-        parser_result = SimpleNamespace(stdout="no session id\\n", stderr="")
+        parser_result = SimpleNamespace(stdout="no session id\n", stderr="")
         with patch("app.services.scan_import.subprocess.run", return_value=parser_result):
             response = self.post_file("valid.xml", payload)
 
@@ -130,7 +131,7 @@ class UploadValidationTests(unittest.TestCase):
 
     def test_upload_history_failure_keeps_imported_session_and_redirects_to_it(self):
         payload = b'<?xml version="1.0"?><nmaprun><host /></nmaprun>'
-        parser_result = SimpleNamespace(stdout="42\\n", stderr="")
+        parser_result = SimpleNamespace(stdout="42\n", stderr="")
         with patch("app.services.scan_import.subprocess.run", return_value=parser_result):
             response = self.post_file("valid.xml", payload)
 
