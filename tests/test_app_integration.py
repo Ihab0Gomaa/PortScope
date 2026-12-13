@@ -71,6 +71,8 @@ class ApplicationHttpIntegrationTests(unittest.TestCase):
             self.assertEqual("text/css", summary["stylesheet_content_type"])
             self.assertEqual(200, summary["studio_stylesheet_http"])
             self.assertEqual("text/css", summary["studio_stylesheet_content_type"])
+            self.assertEqual(200, summary["control_room_stylesheet_http"])
+            self.assertEqual("text/css", summary["control_room_stylesheet_content_type"])
             self.assertEqual(0, summary["duplicate_html_ids"])
             self.assertEqual(404, summary["excluded_routes_http"])
             self.assertEqual(302, summary["upload_http"])
