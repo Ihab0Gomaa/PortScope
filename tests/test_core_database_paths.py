@@ -11,7 +11,7 @@ from pathlib import Path
 
 from flask import Flask
 
-from app.routes import core
+from app.routes import compare, core, scans, tagging
 from app.utils import db_utils
 
 
@@ -75,9 +75,11 @@ class CoreDatabasePathTests(unittest.TestCase):
                     (ip, f"AA:BB:CC:DD:EE:{session_id:02d}", f"Global device {session_id}", ""),
                 )
 
-        app = Flask(__name__)
+        template_folder = Path(__file__).resolve().parents[1] / "app" / "templates"
+        app = Flask(__name__, template_folder=str(template_folder))
         app.config["SECRET_KEY"] = "portscope-test-only-secret"
-        app.register_blueprint(core.bp)
+        for blueprint in (core.bp, compare.bp, scans.bp, tagging.bp):
+            app.register_blueprint(blueprint)
         self.client = app.test_client()
 
     @staticmethod
