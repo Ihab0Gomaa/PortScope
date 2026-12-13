@@ -1,35 +1,32 @@
 {% extends "layout.html" %}
 {% from "_icons.html" import icon %}
+{% from "partials/_components.html" import page_heading %}
 
 {% block title %}PortScope | Session #{{ session_id }} Logs{% endblock %}
 
 {% block content %}
-<section class="page-heading log-page-heading">
-    <div>
-        <div class="eyebrow eyebrow-muted">SCAN SESSION #{{ session_id }} <span class="scan-heading-separator">/</span> SOURCE OUTPUT</div>
-        <h1>Scan log</h1>
-        <p>Original log output associated with this imported XML session.</p>
+<div class="scan-log-page">
+    {% call page_heading('SCAN SESSION #' ~ session_id ~ ' / SOURCE OUTPUT', 'Scan log', 'Original log output associated with this imported XML session.') %}
+        <a href="{{ url_for('scans.scan_detail', session_id=session_id) }}" class="action-link">{{ icon('arrow-left') }} Back to scan</a>
+    {% endcall %}
+
+    {% if "⚠️ Log file not found" in log_content or "⚠️ Failed to read log file" in log_content %}
+    <div class="log-warning" role="alert">
+        <strong>Original log file unavailable.</strong>
+        <span>Displaying the available log content stored with the session.</span>
     </div>
-    <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('scans.scan_detail', session_id=session_id) }}">
-        {{ icon('arrow-left', 'me-1') }}Back to scan
-    </a>
-</section>
+    {% endif %}
 
-{% if "⚠️ Log file not found" in log_content or "⚠️ Failed to read log file" in log_content %}
-<div class="alert alert-warning log-fallback-notice" role="alert">
-    The original log file was not found. Displaying backup log content from the database.
-</div>
-{% endif %}
-
-<section class="panel-card log-panel">
-    <div class="log-panel-heading">
-        <div class="log-panel-icon">{{ icon('book') }}</div>
-        <div>
-            <strong>Session output</strong>
-            <span>Text associated with imported session #{{ session_id }}</span>
+    <section class="log-reader-panel">
+        <div class="log-reader-heading">
+            <span class="log-reader-icon">{{ icon('book') }}</span>
+            <div>
+                <strong>Session output</strong>
+                <small>Text associated with imported session #{{ session_id }}</small>
+            </div>
+            <span class="read-only-label">READ ONLY</span>
         </div>
-        <span class="log-readonly-label">LOG VIEW</span>
-    </div>
-    <pre class="log-viewer mb-0">{{ log_content }}</pre>
-</section>
+        <pre class="log-reader-content">{{ log_content }}</pre>
+    </section>
+</div>
 {% endblock %}

@@ -1,75 +1,69 @@
 {% extends "layout.html" %}
 {% from "_icons.html" import icon %}
+{% from "partials/_components.html" import page_heading %}
 
 {% block title %}PortScope | Compare scans{% endblock %}
 
 {% block content %}
-<section class="page-heading compare-form-heading">
-    <div>
-        <span class="eyebrow">SCAN REVIEW</span>
-        <h1>Compare scan sessions</h1>
-        <p>Choose two imported XML sessions to review what changed between them.</p>
-    </div>
-    <a href="{{ url_for('core.index') }}" class="btn btn-outline-secondary btn-sm">
-        {{ icon('arrow-left', 'me-1') }}Dashboard
-    </a>
-</section>
+<div class="compare-page">
+    {{ page_heading('SESSION REVIEW / COMPARISON', 'Compare scan sessions', 'Choose two imported XML snapshots to see which recorded hosts, ports, and service details changed.') }}
 
-{% if scans|length >= 2 %}
-<section class="compare-form-card compare-form-card-refined">
-    <div class="compare-form-intro">
-        <span class="compare-form-icon">{{ icon('arrows-left-right') }}</span>
-        <div>
-            <span class="eyebrow">COMPARISON SETUP</span>
-            <h2>Select two scans</h2>
-            <p>Choose an earlier session and a later session from your saved imports.</p>
+    {% if scans|length >= 2 %}
+    <section class="comparison-setup-panel" aria-labelledby="comparison-setup-title">
+        <div class="comparison-setup-heading">
+            <span class="setup-icon">{{ icon('arrows-left-right') }}</span>
+            <div>
+                <span class="section-kicker">COMPARISON SETUP</span>
+                <h2 id="comparison-setup-title">Choose your two snapshots</h2>
+                <p>Set an earlier session as the baseline and compare it with a later session.</p>
+            </div>
         </div>
-    </div>
-    <form action="{{ url_for('compare.compare_view') }}" method="get" class="compare-select-form">
-        <div class="compare-select-field compare-select-field-earlier">
-            <span class="compare-step-label">01 <span>BASELINE</span></span>
-            <label for="old_id" class="form-label">Earlier scan</label>
-            <select id="old_id" name="old_id" class="form-select" required>
-                {% for scan in scans %}
-                <option value="{{ scan[0] }}" {% if loop.index == 2 %}selected{% endif %}>{{ scan[1] }} — {{ scan[2] }} (#{{ scan[0] }})</option>
-                {% endfor %}
-            </select>
-            <small class="compare-field-hint">The reference session used for comparison.</small>
-        </div>
-        <div class="compare-select-arrow" aria-hidden="true">
-            {{ icon('arrow-right') }}
-        </div>
-        <div class="compare-select-field compare-select-field-later">
-            <span class="compare-step-label">02 <span>UPDATED RECORD</span></span>
-            <label for="new_id" class="form-label">Later scan</label>
-            <select id="new_id" name="new_id" class="form-select" required>
-                {% for scan in scans %}
-                <option value="{{ scan[0] }}" {% if loop.index == 1 %}selected{% endif %}>
-                    {{ scan[1] }} — {{ scan[2] }} (#{{ scan[0] }})
-                </option>
-                {% endfor %}
-            </select>
-            <small class="compare-field-hint">The newer session to compare against.</small>
-        </div>
-        <div class="compare-select-actions">
-            <button type="submit" class="btn btn-primary">
-                {{ icon('arrows-left-right', 'me-1') }}Compare selected scans
-            </button>
-            <p>Select two different sessions. Results describe differences between the saved XML files.</p>
-        </div>
-    </form>
-</section>
-{% else %}
-<div class="empty-state panel-card compare-empty-state">
-    <span class="empty-state-icon">{{ icon('arrows-left-right') }}</span>
-    {% if scans|length == 1 %}
-        <h2>One scan session is available</h2>
-        <p>A comparison needs two different scan sessions. Import another XML file, then return here.</p>
+
+        <form action="{{ url_for('compare.compare_view') }}" method="get" class="comparison-select-form">
+            <div class="comparison-select-field baseline-field">
+                <span class="comparison-step">01 <small>BASELINE</small></span>
+                <label for="old_id">Earlier scan</label>
+                <select id="old_id" name="old_id" class="form-select" required>
+                    {% for scan in scans %}
+                    <option value="{{ scan[0] }}" {% if loop.index == 2 %}selected{% endif %}>{{ scan[1] }} — {{ scan[2] }} (#{{ scan[0] }})</option>
+                    {% endfor %}
+                </select>
+                <small>The reference session used for comparison.</small>
+            </div>
+
+            <div class="comparison-direction" aria-hidden="true">{{ icon('arrow-right') }}</div>
+
+            <div class="comparison-select-field later-field">
+                <span class="comparison-step">02 <small>UPDATED SNAPSHOT</small></span>
+                <label for="new_id">Later scan</label>
+                <select id="new_id" name="new_id" class="form-select" required>
+                    {% for scan in scans %}
+                    <option value="{{ scan[0] }}" {% if loop.index == 1 %}selected{% endif %}>{{ scan[1] }} — {{ scan[2] }} (#{{ scan[0] }})</option>
+                    {% endfor %}
+                </select>
+                <small>The newer session to compare against.</small>
+            </div>
+
+            <div class="comparison-select-actions">
+                <button type="submit" class="action-button action-button-primary">{{ icon('arrows-left-right') }} Compare selected scans</button>
+                <p>Select two different sessions. Results describe differences between the saved XML files only.</p>
+            </div>
+        </form>
+    </section>
     {% else %}
-        <h2>No scan sessions to compare yet</h2>
-        <p>Import two Nmap XML files before starting a comparison. You can begin with the sample file on the dashboard.</p>
+    <section class="comparison-empty-panel">
+        <span class="empty-state-symbol">{{ icon('arrows-left-right') }}</span>
+        {% if scans|length == 1 %}
+            <span class="section-kicker">ONE SNAPSHOT AVAILABLE</span>
+            <h2>One scan session is available</h2>
+            <p>A comparison needs two different scan sessions. Import another XML file, then return here.</p>
+        {% else %}
+            <span class="section-kicker">NOTHING TO COMPARE YET</span>
+            <h2>No scan sessions to compare yet</h2>
+            <p>Import two Nmap XML files before starting a comparison. You can begin with the sample file on the overview page.</p>
+        {% endif %}
+        <a class="action-button action-button-primary" href="{{ url_for('core.index') }}">Go to overview</a>
+    </section>
     {% endif %}
-    <a href="{{ url_for('core.index') }}" class="btn btn-primary">Go to dashboard</a>
 </div>
-{% endif %}
 {% endblock %}

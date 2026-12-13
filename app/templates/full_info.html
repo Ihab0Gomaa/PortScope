@@ -1,83 +1,75 @@
 {% extends "layout.html" %}
 {% from "_icons.html" import icon %}
+{% from "partials/_components.html" import page_heading %}
 
 {% block title %}PortScope | Port {{ port }}/{{ protocol | upper }}{% endblock %}
 
 {% block content %}
-<section class="page-heading full-comparison-heading">
-    <div>
-        <span class="eyebrow">COMPARISON DETAIL <span class="scan-heading-separator">/</span> SESSION #{{ old_id }} → #{{ new_id }}</span>
-        <h1>Port {{ port }}/{{ protocol | upper }}</h1>
-        <p>Field-by-field comparison for <code>{{ ip }}:{{ port }}/{{ protocol | upper }}</code>.</p>
-    </div>
-    <a href="{{ url_for('compare.compare_view', old_id=old_id, new_id=new_id) }}" class="btn btn-outline-secondary btn-sm">
-        {{ icon('arrow-left', 'me-1') }}Back to comparison
-    </a>
-</section>
+<div class="full-port-comparison-page">
+    {% call page_heading('PORT COMPARISON / SESSION #' ~ old_id ~ ' → #' ~ new_id, 'Port ' ~ port ~ '/' ~ (protocol|upper), 'Field-by-field comparison for ' ~ ip ~ ':' ~ port ~ '/' ~ (protocol|upper) ~ '.') %}
+        <a href="{{ url_for('compare.compare_view', old_id=old_id, new_id=new_id) }}" class="action-link">{{ icon('arrow-left') }} Back to results</a>
+    {% endcall %}
 
-<section class="port-comparison-panel port-comparison-panel-refined">
-    <div class="comparison-legend" aria-label="Comparison legend">
-        <span><i class="legend-dot legend-old"></i>Earlier value</span>
-        <span><i class="legend-dot legend-new"></i>Later value</span>
-        <span class="legend-note">Highlighted values have changed.</span>
-    </div>
-
-    <div class="detail-compare-heading">
-        <div>
-            <h2>Port information</h2>
-            <p>Session #{{ old_id }} compared with session #{{ new_id }}</p>
+    <section class="port-field-comparison-panel">
+        <div class="comparison-key">
+            <span><i class="key-earlier"></i> Earlier value</span>
+            <span><i class="key-later"></i> Later value</span>
+            <small>Changed values are highlighted.</small>
         </div>
-    </div>
 
-    <div class="detail-compare-grid">
-        {% for field in ['state', 'service', 'version', 'product', 'os', 'cpe', 'uptime', 'last_boot'] %}
-        {% set old_value = old_info[field] or '—' %}
-        {% set new_value = new_info[field] or '—' %}
-        <article class="detail-compare-field">
-            <h3>
-                <span>{{ field.replace('_', ' ').title() }}</span>
-                {% if old_value != new_value %}
-                <span class="field-change-tag field-change-tag-changed">Changed</span>
+        <div class="comparison-detail-heading">
+            <div>
+                <span class="section-kicker">RECORDED SERVICE INFORMATION</span>
+                <h2>Port information</h2>
+                <p>Session #{{ old_id }} compared with session #{{ new_id }}.</p>
+            </div>
+        </div>
+
+        <div class="port-field-grid">
+            {% for field in ['state', 'service', 'version', 'product', 'os', 'cpe', 'uptime', 'last_boot'] %}
+            {% set old_value = old_info[field] or '—' %}
+            {% set new_value = new_info[field] or '—' %}
+            <article class="port-field-card">
+                <div class="port-field-title">
+                    <h3>{{ field.replace('_', ' ').title() }}</h3>
+                    {% if old_value != new_value %}
+                    <span class="field-status status-changed">Changed</span>
+                    {% else %}
+                    <span class="field-status status-same">Unchanged</span>
+                    {% endif %}
+                </div>
+                <div class="port-field-values">
+                    <div class="port-field-value {% if old_value != new_value %}value-earlier-changed{% endif %}">
+                        <small>EARLIER</small><strong>{{ old_value }}</strong>
+                    </div>
+                    <div class="port-field-value {% if old_value != new_value %}value-later-changed{% endif %}">
+                        <small>LATER</small><strong>{{ new_value }}</strong>
+                    </div>
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+
+        <section class="script-output-comparison">
+            <div class="script-output-heading">
+                <div><h3>Script output</h3><p>Output recorded for this port in each imported scan.</p></div>
+                {% if old_info.script != new_info.script %}
+                <span class="change-badge change-changed">Changed</span>
                 {% else %}
-                <span class="field-change-tag field-change-tag-same">Unchanged</span>
+                <span class="field-status status-same">No change</span>
                 {% endif %}
-            </h3>
-            <div class="detail-compare-values">
-                <div class="detail-compare-value {% if old_value != new_value %}value-changed-old{% endif %}">
-                    <span>Earlier</span>
-                    <strong>{{ old_value }}</strong>
+            </div>
+            <div class="script-output-grid">
+                <div>
+                    <span>EARLIER SCAN</span>
+                    <pre class="{% if old_info.script != new_info.script %}script-earlier-changed{% endif %}">{{ old_info.script or 'No script output recorded.' }}</pre>
                 </div>
-                <div class="detail-compare-value {% if old_value != new_value %}value-changed-new{% endif %}">
-                    <span>Later</span>
-                    <strong>{{ new_value }}</strong>
+                <div>
+                    <span>LATER SCAN</span>
+                    <pre class="{% if old_info.script != new_info.script %}script-later-changed{% endif %}">{{ new_info.script or 'No script output recorded.' }}</pre>
                 </div>
             </div>
-        </article>
-        {% endfor %}
-    </div>
-
-    <section class="script-comparison">
-        <div class="script-comparison-heading">
-            <div>
-                <h3>Script output</h3>
-                <p>Output recorded for this port in each imported scan.</p>
-            </div>
-            {% if old_info.script != new_info.script %}
-            <span class="change-type change-changed">Changed</span>
-            {% else %}
-            <span class="unchanged-label">No change</span>
-            {% endif %}
-        </div>
-        <div class="script-comparison-grid">
-            <div>
-                <span class="script-side-label">Earlier scan</span>
-                <pre class="{% if old_info.script != new_info.script %}script-old-changed{% endif %}">{{ old_info.script or 'No script output recorded.' }}</pre>
-            </div>
-            <div>
-                <span class="script-side-label">Later scan</span>
-                <pre class="{% if old_info.script != new_info.script %}script-new-changed{% endif %}">{{ new_info.script or 'No script output recorded.' }}</pre>
-            </div>
-        </div>
+        </section>
     </section>
-</section>
+</div>
 {% endblock %}

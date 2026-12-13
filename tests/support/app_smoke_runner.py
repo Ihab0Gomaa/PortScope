@@ -3,6 +3,7 @@
 import http.client
 import json
 import os
+import re
 from pathlib import Path
 from collections import Counter
 from html.parser import HTMLParser
@@ -31,6 +32,28 @@ class HtmlIdCollector(HTMLParser):
 def require(condition, message):
     if not condition:
         raise RuntimeError(message)
+
+
+def require_app_shell(html, current_href):
+    """Ensure every route uses the same local shell and correct active navigation."""
+    require('<header class="app-header">' in html, "New application header was not rendered")
+    require('<nav class="primary-navigation"' in html, "Primary navigation was not rendered")
+    require(html.count('aria-current="page"') == 1, "Exactly one navigation item must be marked current")
+    active_link = re.compile(
+        r'<a class="primary-navigation-link is-current"[^>]*href="'
+        + re.escape(current_href)
+        + r'"[^>]*aria-current="page"',
+        re.DOTALL,
+    )
+    require(active_link.search(html) is not None,
+            f"Primary navigation did not mark {current_href} as current")
+    require("/static/css/portscope-interface.css" in html,
+            "The new local interface stylesheet was not linked")
+    require("/static/js/portscope.js" in html,
+            "The local application script was not linked")
+    require("studio-sidebar" not in html, "A legacy sidebar is still rendered")
+    require("cdn.jsdelivr.net" not in html, "A third-party CDN dependency remains in the page shell")
+    require("fonts.googleapis.com" not in html, "An external font dependency remains in the page shell")
 
 
 def main():
@@ -74,6 +97,7 @@ def main():
             try:
                 with urlopen(base_url + "/", timeout=2) as response:
                     homepage_status = response.status
+                    homepage_csp = response.headers.get("Content-Security-Policy", "")
                     homepage = response.read().decode("utf-8", errors="replace")
                 break
             except (URLError, TimeoutError, OSError) as exc:
@@ -83,16 +107,21 @@ def main():
             raise RuntimeError(f"PortScope did not start within 20 seconds: {last_error}")
 
         require(homepage_status == 200, f"Homepage returned HTTP {homepage_status}")
+        require_app_shell(homepage, "/")
+        require("default-src 'self'" in homepage_csp, "Content security policy is missing")
+        require("cdn.jsdelivr.net" not in homepage_csp, "Content security policy still allows the removed CDN")
         require("PortScope" in homepage, "PortScope branding was not rendered")
-        require("in clear view." in homepage, "Refined workspace heading was not rendered")
+        require("Scan results, without the noise." in homepage, "New overview heading was not rendered")
         require("Import scan data" in homepage, "XML import panel was not rendered")
         require("Saved sessions" in homepage, "Saved sessions panel was not rendered")
-        history_position = homepage.find('class="studio-panel studio-sessions-panel"')
-        import_position = homepage.find('class="studio-panel studio-import-panel"')
+        history_position = homepage.find('class="surface-panel session-archive"')
+        import_position = homepage.find('class="surface-panel import-panel"')
         require(history_position >= 0 and import_position >= 0 and history_position < import_position,
-                "Dashboard reading and keyboard order should place saved sessions before XML import")
-        require("portscope-refresh.css" in homepage, "Shared visual refresh stylesheet was not linked")
+                "Dashboard reading order should place saved sessions before XML import")
         require("No scan sessions yet" in homepage, "Dashboard empty state was not rendered")
+        require('<header class="app-header">' in homepage, "New application header was not rendered")
+        require('class="primary-navigation"' in homepage, "Primary navigation was not rendered")
+        require('aria-current="page"' in homepage, "Overview navigation state was not marked as current")
         with sqlite3.connect(database_path) as initial_database:
             initial_sessions = initial_database.execute(
                 "SELECT COUNT(*) FROM scan_sessions"
@@ -112,14 +141,14 @@ def main():
         require(initial_upload_records == 0, "A fresh workspace must not contain upload-history records")
         require(initial_upload_files == 0, "A fresh workspace must not contain preloaded XML files")
         require("Download sample XML" in homepage, "Sample XML download link was not rendered")
-        require("studio-stat-card" in homepage, "Dashboard summary cards were not rendered")
-        require("studio-dashboard-grid" in homepage, "New dashboard grid was not rendered")
-        require("studio-import-panel" in homepage, "Dashboard import panel was not rendered")
-        require("studio-sessions-panel" in homepage, "Dashboard session panel was not rendered")
-        require("studio-hero" in homepage, "New studio hero was not rendered")
-        require("class=\"ui-icon " in homepage, "Embedded SVG icons were not rendered")
+        require("overview-metric" in homepage, "Overview metrics were not rendered")
+        require("overview-workspace-grid" in homepage, "New overview grid was not rendered")
+        require("import-panel" in homepage and "session-archive" in homepage,
+                "Overview panels were not rendered")
+        require('class="ui-icon ' in homepage, "Embedded SVG icons were not rendered")
         require("bootstrap-icons" not in homepage, "External icon font dependency is still present")
-        require("NMAP XML WORKSPACE" in homepage, "Application shell descriptor was not rendered")
+        require("cdn.jsdelivr.net" not in homepage, "A third-party CDN dependency remains in the page shell")
+        require("LOCAL SCAN REVIEW" in homepage, "Application descriptor was not rendered")
         require("My network" not in homepage, "Removed network registry is still linked")
         require("Live scanning" not in homepage, "Live scan controls are still shown")
 
@@ -128,61 +157,34 @@ def main():
         duplicate_ids = sorted(key for key, count in Counter(id_collector.ids).items() if count > 1)
         require(not duplicate_ids, f"Dashboard contains duplicate HTML IDs: {duplicate_ids}")
 
-        with urlopen(base_url + "/static/css/portscope.css", timeout=5) as css_response:
+        with urlopen(base_url + "/static/css/portscope-interface.css", timeout=5) as css_response:
             css_status = css_response.status
             css_content_type = css_response.headers.get_content_type()
             css_content = css_response.read().decode("utf-8", errors="replace")
-        require(css_status == 200, f"PortScope stylesheet returned HTTP {css_status}")
+        require(css_status == 200, f"PortScope interface stylesheet returned HTTP {css_status}")
         require(css_content_type == "text/css", f"Unexpected stylesheet content type: {css_content_type}")
-        require("--ink" in css_content and "--surface" in css_content, "PortScope stylesheet design tokens were not served")
-        require(".summary-card" in css_content and ".host-card" in css_content,
-                "Dashboard summary or device-card styles were not served")
-        require(".dashboard-content-grid" in css_content and ".workspace-history-panel" in css_content,
-                "Compact dashboard layout styles were not served")
-        require(".compare-host-card" in css_content and ".history-table-wrap" in css_content,
-                "Responsive comparison or history styles were not served")
-        require(".detail-compare-grid" in css_content and ".script-comparison-grid" in css_content,
-                "Detailed port comparison styles were not served")
-
-        with urlopen(base_url + "/static/css/portscope-refresh.css", timeout=5) as refresh_css_response:
-            refresh_css_status = refresh_css_response.status
-            refresh_css_content_type = refresh_css_response.headers.get_content_type()
-            refresh_css_content = refresh_css_response.read().decode("utf-8", errors="replace")
-        require(refresh_css_status == 200, f"Visual refresh stylesheet returned HTTP {refresh_css_status}")
-        require(refresh_css_content_type == "text/css",
-                f"Unexpected visual refresh stylesheet content type: {refresh_css_content_type}")
-        require("--canvas" in refresh_css_content and ".workspace-history-panel" in refresh_css_content,
-                "Shared visual refresh design tokens or dashboard styles were not served")
-        require("@media (prefers-reduced-motion: reduce)" in refresh_css_content,
+        require("--ps-ink" in css_content and "--ps-forest" in css_content,
+                "New interface design tokens were not served")
+        require(".overview-metric" in css_content and ".device-card" in css_content,
+                "Overview or scan-review styles were not served")
+        require(".changed-device-card" in css_content and ".tag-library-panel" in css_content,
+                "Comparison or tag-library styles were not served")
+        require(".log-reader-panel" in css_content,
+                "Scan log reader styles were not served")
+        require("@media (max-width: 760px)" in css_content,
+                "Responsive interface styles were not served")
+        require("@media (prefers-reduced-motion: reduce)" in css_content,
                 "Reduced-motion accessibility styles were not served")
 
-        with urlopen(base_url + "/static/css/portscope-studio.css", timeout=5) as studio_css_response:
-            studio_css_status = studio_css_response.status
-            studio_css_content_type = studio_css_response.headers.get_content_type()
-            studio_css_content = studio_css_response.read().decode("utf-8", errors="replace")
-        require(studio_css_status == 200, f"Studio stylesheet returned HTTP {studio_css_status}")
-        require(studio_css_content_type == "text/css",
-                f"Unexpected studio stylesheet content type: {studio_css_content_type}")
-        require(".studio-sidebar" in studio_css_content and ".studio-hero" in studio_css_content,
-                "New sidebar or hero styles were not served")
-        require("@media (max-width: 940px)" in studio_css_content,
-                "Responsive studio navigation styles were not served")
-        require("@media (prefers-reduced-motion: reduce)" in studio_css_content,
-                "Studio reduced-motion accessibility styles were not served")
-
-        with urlopen(base_url + "/static/css/portscope-control-room.css", timeout=5) as control_room_response:
-            control_room_status = control_room_response.status
-            control_room_content_type = control_room_response.headers.get_content_type()
-            control_room_content = control_room_response.read().decode("utf-8", errors="replace")
-        require(control_room_status == 200, f"Control Room stylesheet returned HTTP {control_room_status}")
-        require(control_room_content_type == "text/css",
-                f"Unexpected Control Room stylesheet content type: {control_room_content_type}")
-        require(".studio-hero-art { display: none !important; }" in control_room_content,
-                "Decorative hero artwork should not consume dashboard workspace")
-        require("@media (max-width: 760px)" in control_room_content,
-                "Control Room responsive layout styles were not served")
-        require("@media (prefers-reduced-motion: reduce)" in control_room_content,
-                "Control Room reduced-motion accessibility styles were not served")
+        with urlopen(base_url + "/static/js/portscope.js", timeout=5) as script_response:
+            script_status = script_response.status
+            script_content_type = script_response.headers.get_content_type()
+            script_content = script_response.read().decode("utf-8", errors="replace")
+        require(script_status == 200, f"Local application script returned HTTP {script_status}")
+        require(script_content_type in ("text/javascript", "application/javascript"),
+                f"Unexpected application script content type: {script_content_type}")
+        require("data-dismiss-flash" in script_content and "tag-search" in script_content,
+                "Local application interactions were not served")
 
         with urlopen(base_url + "/static/sample_nmap.xml", timeout=5) as sample_response:
             sample_status = sample_response.status
@@ -204,6 +206,7 @@ def main():
         empty_compare_status = empty_compare_response.status
         empty_compare_html = empty_compare_response.read().decode("utf-8", errors="replace")
         require(empty_compare_status == 200, f"Empty comparison form returned HTTP {empty_compare_status}")
+        require_app_shell(empty_compare_html, "/compare")
         require("No scan sessions to compare yet" in empty_compare_html, "Zero-session comparison state was not rendered")
 
         for method, path in (
@@ -266,6 +269,7 @@ def main():
         detail_status = detail_response.status
         detail_html = detail_response.read().decode("utf-8", errors="replace")
         require(detail_status == 200, f"Imported scan detail page returned HTTP {detail_status}")
+        require_app_shell(detail_html, "/")
         require("192.0.2.10" in detail_html, "Imported host was not rendered on the detail page")
         require("OpenSSH" in detail_html, "Imported service metadata was not rendered")
         require("Security review" in detail_html, "Security review panel was not rendered")
@@ -285,14 +289,14 @@ def main():
         require("Understand the risk indicator" in detail_html, "Risk methodology explanation was not rendered")
         require("Devices" in detail_html, "Device grouping was not rendered")
         require("Ports and services" in detail_html, "Port details were not rendered")
-        require('<summary class="host-card-header"' in detail_html,
-                "Device cards are not collapsible")
-        require('class="host-card host-card-refined" open' in detail_html,
+        require('<summary class="device-card-summary"' in detail_html,
+                "New device cards are not collapsible")
+        require('class="device-card" open' in detail_html,
                 "The first device card should be expanded by default")
-        require(detail_html.count('class="host-card host-card-refined"') >= 2,
+        require(detail_html.count('class="device-card"') >= 2,
                 "The smoke fixture should render both device cards")
         require("Not scored" in detail_html, "Non-open port rows were not marked as not scored")
-        require("/static/css/portscope.css" in detail_html, "Scan detail page did not load PortScope styles")
+        require("/static/css/portscope-interface.css" in detail_html, "Scan detail page did not load the interface stylesheet")
         require('aria-current="page"' in detail_html, "Shared navigation did not mark the active section")
         require("No individual port records" in detail_html, "Host-only device record was not kept visible")
 
@@ -300,6 +304,7 @@ def main():
         log_response = connection.getresponse()
         log_html = log_response.read().decode("utf-8", errors="replace")
         require(log_response.status == 200, f"Scan log page returned HTTP {log_response.status}")
+        require_app_shell(log_html, "/")
         require("Scan log" in log_html, "Scan log page heading was not rendered")
 
         connection.request("GET", "/tag_inventory")
@@ -307,6 +312,7 @@ def main():
         tag_inventory_status = tag_inventory_response.status
         tag_inventory_html = tag_inventory_response.read().decode("utf-8", errors="replace")
         require(tag_inventory_status == 200, f"Tag inventory returned HTTP {tag_inventory_status}")
+        require_app_shell(tag_inventory_html, "/tag_inventory")
         require("Saved entries" in tag_inventory_html, "Tag inventory did not render the saved entries section")
         require('value="192.0.2.10"' in tag_inventory_html, "Imported IP tag was not shown in the inventory")
         require('value="Linux Server"' in tag_inventory_html, "Suggested device tag was not saved to the inventory")
@@ -317,6 +323,7 @@ def main():
         one_scan_compare_response = connection.getresponse()
         one_scan_compare_html = one_scan_compare_response.read().decode("utf-8", errors="replace")
         require(one_scan_compare_response.status == 200, f"One-scan comparison form returned HTTP {one_scan_compare_response.status}")
+        require_app_shell(one_scan_compare_html, "/compare")
         require("One scan session is available" in one_scan_compare_html, "One-session comparison state was not rendered")
         require("Select two scans" not in one_scan_compare_html, "Comparison form was shown without two sessions")
 
@@ -356,7 +363,8 @@ def main():
         two_scan_compare_response = connection.getresponse()
         two_scan_compare_html = two_scan_compare_response.read().decode("utf-8", errors="replace")
         require(two_scan_compare_response.status == 200, "Two-session comparison form did not return HTTP 200")
-        require("Select two scans" in two_scan_compare_html, "Comparison form was not rendered for two sessions")
+        require_app_shell(two_scan_compare_html, "/compare")
+        require("Choose your two snapshots" in two_scan_compare_html, "Comparison form was not rendered for two sessions")
 
         compare_path = (
             f"/compare/view?old_id={first_session_id}&new_id={second_session_id}"
@@ -366,6 +374,7 @@ def main():
         comparison_status = comparison_response.status
         comparison_html = comparison_response.read().decode("utf-8", errors="replace")
         require(comparison_status == 200, f"Comparison results returned HTTP {comparison_status}")
+        require_app_shell(comparison_html, "/compare")
         require("Comparison results" in comparison_html, "Comparison result heading was not rendered")
         require("9.6p1" in comparison_html and "9.7p1" in comparison_html,
                 "Changed service versions were not shown side by side")
@@ -380,6 +389,7 @@ def main():
         full_info_status = full_info_response.status
         full_info_html = full_info_response.read().decode("utf-8", errors="replace")
         require(full_info_status == 200, f"Full port comparison returned HTTP {full_info_status}")
+        require_app_shell(full_info_html, "/compare")
         require("Port 22/TCP" in full_info_html, "Full port comparison heading was not rendered")
         require("9.6p1" in full_info_html and "9.7p1" in full_info_html,
                 "Full port comparison did not show both service versions")
@@ -434,12 +444,8 @@ def main():
                     "initial_upload_files": initial_upload_files,
                     "stylesheet_http": css_status,
                     "stylesheet_content_type": css_content_type,
-                    "refresh_stylesheet_http": refresh_css_status,
-                    "refresh_stylesheet_content_type": refresh_css_content_type,
-                    "studio_stylesheet_http": studio_css_status,
-                    "studio_stylesheet_content_type": studio_css_content_type,
-                    "control_room_stylesheet_http": control_room_status,
-                    "control_room_stylesheet_content_type": control_room_content_type,
+                    "application_script_http": script_status,
+                    "application_script_content_type": script_content_type,
                     "sample_xml_http": sample_status,
                     "sample_xml_content_type": sample_content_type,
                     "duplicate_html_ids": len(duplicate_ids),
