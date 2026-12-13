@@ -1,6 +1,8 @@
 import io
 import os
 import sqlite3
+import subprocess
+from types import SimpleNamespace
 import tempfile
 import unittest
 from contextlib import closing
@@ -10,7 +12,8 @@ from unittest.mock import patch
 os.environ.setdefault("SECRET_KEY", "portscope-test-only-secret")
 
 from flask import Flask
-from app.routes import core
+from app.routes import core, scans
+from app.services.scan_import import MAX_XML_UPLOAD_BYTES
 
 
 class UploadValidationTests(unittest.TestCase):
@@ -28,6 +31,7 @@ class UploadValidationTests(unittest.TestCase):
         app = Flask(__name__)
         app.config["SECRET_KEY"] = "portscope-test-only-secret"
         app.register_blueprint(core.bp)
+        app.register_blueprint(scans.bp)
         self.client = app.test_client()
 
     def tearDown(self):
@@ -43,7 +47,7 @@ class UploadValidationTests(unittest.TestCase):
         )
 
     def assert_rejected_without_parser(self, filename, payload, expected_message):
-        with patch("app.routes.core.subprocess.run") as parser:
+        with patch("app.services.scan_import.subprocess.run") as parser:
             response = self.post_file(filename, payload)
 
         self.assertEqual(302, response.status_code)
@@ -72,7 +76,7 @@ class UploadValidationTests(unittest.TestCase):
         self.assert_rejected_without_parser("other.xml", b"<root><host /></root>", "not an Nmap")
 
     def test_oversized_xml_is_rejected(self):
-        payload = b"<nmaprun>" + (b" " * core.MAX_XML_UPLOAD_BYTES) + b"</nmaprun>"
+        payload = b"<nmaprun>" + (b" " * MAX_XML_UPLOAD_BYTES) + b"</nmaprun>"
         self.assert_rejected_without_parser("large.xml", payload, "too large")
 
     def test_identical_xml_is_not_imported_twice(self):
@@ -86,7 +90,7 @@ class UploadValidationTests(unittest.TestCase):
                 (str(previous_file),),
             )
 
-        with patch("app.routes.core.subprocess.run") as parser:
+        with patch("app.services.scan_import.subprocess.run") as parser:
             response = self.post_file("copy.xml", payload)
 
         self.assertEqual(302, response.status_code)
@@ -99,6 +103,45 @@ class UploadValidationTests(unittest.TestCase):
     def test_entity_declarations_are_rejected(self):
         payload = b'<!DOCTYPE nmaprun [<!ENTITY test "value">]><nmaprun>&test;</nmaprun>'
         self.assert_rejected_without_parser("entities.xml", payload, "entity declarations")
+
+    def test_parser_failure_removes_saved_xml_and_shows_error(self):
+        payload = b'<?xml version="1.0"?><nmaprun><host /></nmaprun>'
+        failure = subprocess.CalledProcessError(
+            1, ["parse2_nmap.py"], stderr="synthetic parser failure"
+        )
+        with patch("app.services.scan_import.subprocess.run", side_effect=failure):
+            response = self.post_file("valid.xml", payload)
+
+        self.assertEqual(302, response.status_code)
+        self.assertEqual([], list(self.upload_folder.iterdir()))
+        with self.client.session_transaction() as session:
+            messages = [message for _category, message in session.get("_flashes", [])]
+        self.assertTrue(any("Import failed" in message for message in messages), messages)
+
+    def test_parser_without_session_id_removes_saved_xml(self):
+        payload = b'<?xml version="1.0"?><nmaprun><host /></nmaprun>'
+        parser_result = SimpleNamespace(stdout="no session id\n", stderr="")
+        with patch("app.services.scan_import.subprocess.run", return_value=parser_result):
+            response = self.post_file("valid.xml", payload)
+
+        self.assertEqual(302, response.status_code)
+        self.assertEqual([], list(self.upload_folder.iterdir()))
+        with self.client.session_transaction() as session:
+            messages = [message for _category, message in session.get("_flashes", [])]
+        self.assertTrue(any("No scan session was created" in message for message in messages), messages)
+
+    def test_upload_history_failure_keeps_imported_session_and_redirects_to_it(self):
+        payload = b'<?xml version="1.0"?><nmaprun><host /></nmaprun>'
+        parser_result = SimpleNamespace(stdout="42\n", stderr="")
+        with patch("app.services.scan_import.subprocess.run", return_value=parser_result):
+            response = self.post_file("valid.xml", payload)
+
+        self.assertEqual(302, response.status_code)
+        self.assertTrue(response.headers["Location"].endswith("/scan/42"))
+        self.assertEqual(1, len(list(self.upload_folder.glob("*.xml"))))
+        with self.client.session_transaction() as session:
+            messages = [message for _category, message in session.get("_flashes", [])]
+        self.assertTrue(any("upload history could not be saved" in message for message in messages), messages)
 
 
 if __name__ == "__main__":
