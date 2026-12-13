@@ -126,8 +126,13 @@
                     {% for scan in scans %}
                     <tr>
                         <td>
+                            {% set metrics = scan_metrics.get(scan[0], {}) %}
                             <span class="workspace-row-session">#{{ scan[0] }}</span>
-                            <small>XML snapshot</small>
+                            <small>
+                                {{ metrics.get('hosts', 0) }} {{ 'host' if metrics.get('hosts', 0) == 1 else 'hosts' }}
+                                ·
+                                {{ metrics.get('open_ports', 0) }} {{ 'open port' if metrics.get('open_ports', 0) == 1 else 'open ports' }}
+                            </small>
                         </td>
                         <td><span class="workspace-row-date">{{ scan[1] }}</span></td>
                         <td><span class="workspace-row-type">{{ scan[2] }}</span></td>
