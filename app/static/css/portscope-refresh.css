@@ -655,8 +655,8 @@ details>summary { cursor:pointer; }
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: #edf5f1;
-  color: #438b78;
+  background: #edf3f7;
+  color: #527a95;
   font-size: .78rem;
   font-weight: 800;
 }
