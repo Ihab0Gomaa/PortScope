@@ -25,7 +25,7 @@ Keep the small console window open while using PortScope. Press **Ctrl+C** in th
 
 - **app/routes/** — thin Flask request and response handlers.
 - **app/services/** — application workflows such as validating and importing Nmap XML.
-- **app/repositories/** — focused persistence operations for tags and other application data.
+- **app/repositories/** — focused persistence operations for scan sessions, scan results, and tags.
 - **app/utils/** — parser, database queries, and focused domain helpers.
 - **app/templates/** and **app/static/** — page templates and interface assets.
 - **docs/** — setup instructions and the risk-scoring explanation.
