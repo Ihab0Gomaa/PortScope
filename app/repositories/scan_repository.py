@@ -194,7 +194,9 @@ def get_scan_summary(session_id, *, database_path=None):
 
     cursor.execute("""
         SELECT port, COUNT(*) FROM scan_results
-        WHERE session_id = ? AND port IS NOT NULL
+        WHERE session_id = ?
+          AND port IS NOT NULL
+          AND LOWER(TRIM(COALESCE(state, ''))) = 'open'
         GROUP BY port ORDER BY COUNT(*) DESC LIMIT 10
     """, (session_id,))
     top_ports = cursor.fetchall()
@@ -202,6 +204,7 @@ def get_scan_summary(session_id, *, database_path=None):
     cursor.execute("""
         SELECT LOWER(TRIM(service)), COUNT(*) FROM scan_results
         WHERE session_id = ?
+          AND LOWER(TRIM(COALESCE(state, ''))) = 'open'
           AND TRIM(COALESCE(service, '')) <> ''
           AND LOWER(TRIM(service)) <> 'all ports filtered or closed'
         GROUP BY LOWER(TRIM(service)) ORDER BY COUNT(*) DESC LIMIT 10
