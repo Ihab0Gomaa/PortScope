@@ -13,8 +13,7 @@
             <p>Import Nmap XML snapshots, review recorded devices and services, and compare changes over time.</p>
         </div>
         <div class="workspace-page-actions">
-            <span class="workspace-local-status"><i aria-hidden="true"></i> PRIVATE · LOCAL ONLY</span>
-            {% if workspace_has_sessions %}
+            {% if all_scans|length >= 2 %}
             <a href="{{ url_for('compare.compare_form') }}" class="workspace-secondary-action">
                 {{ icon('arrows-left-right') }} Compare scans
             </a>
@@ -68,48 +67,54 @@
 
     <section class="workspace-history-panel" aria-labelledby="sessions-heading">
         <div class="workspace-history-heading">
-            <div>
+            <div class="workspace-history-copy">
                 <span class="section-kicker">IMPORTED SCAN HISTORY</span>
                 <h2 id="sessions-heading">Saved sessions</h2>
                 <p>These snapshots remain available when you close and reopen PortScope.</p>
             </div>
-            <span class="workspace-session-count">{{ scans|length }} of {{ summary.sessions }} shown</span>
-        </div>
 
-        {% set filters_active = request.args.get('scan_type') or request.args.get('timestamp') %}
-        {% set scan_type_options = namespace(values=[]) %}
-        {% for scan in all_scans %}
-            {% if scan[2] and scan[2] not in scan_type_options.values %}
-                {% set _ = scan_type_options.values.append(scan[2]) %}
+            {% set filters_active = request.args.get('scan_type') or request.args.get('timestamp') %}
+            {% set scan_type_options = namespace(values=[]) %}
+            {% for scan in all_scans %}
+                {% if scan[2] and scan[2] not in scan_type_options.values %}
+                    {% set _ = scan_type_options.values.append(scan[2]) %}
+                {% endif %}
+            {% endfor %}
+            {% if request.args.get('scan_type') and request.args.get('scan_type') not in scan_type_options.values %}
+                {% set _ = scan_type_options.values.append(request.args.get('scan_type')) %}
             {% endif %}
-        {% endfor %}
-        {% if request.args.get('scan_type') and request.args.get('scan_type') not in scan_type_options.values %}
-            {% set _ = scan_type_options.values.append(request.args.get('scan_type')) %}
-        {% endif %}
 
-        <details class="workspace-filter" {% if filters_active %}open{% endif %}>
-            <summary>{{ icon('filter') }} Filter sessions {% if filters_active %}<span>FILTERS ACTIVE</span>{% endif %}</summary>
-            <form method="get" action="{{ url_for('core.index') }}" class="workspace-filter-form">
-                <div class="field-group">
-                    <label for="filter_scan_type">Scan type</label>
-                    <select id="filter_scan_type" name="scan_type" class="form-select">
-                        <option value="">All types</option>
-                        {% for label in scan_type_options.values|sort %}
-                        <option value="{{ label }}" {% if request.args.get('scan_type') == label %}selected{% endif %}>{{ label }}</option>
-                        {% endfor %}
-                    </select>
-                </div>
-                <div class="field-group">
-                    <label for="filter_timestamp">Imported date</label>
-                    <input id="filter_timestamp" type="date" name="timestamp" class="form-control"
-                           value="{{ request.args.get('timestamp', '') }}">
-                </div>
-                <div class="workspace-filter-actions">
-                    <button type="submit" class="action-button action-button-secondary">Apply filters</button>
-                    {% if filters_active %}<a href="{{ url_for('core.index') }}">Clear filters</a>{% endif %}
-                </div>
-            </form>
-        </details>
+            <div class="workspace-history-tools">
+                <span class="workspace-session-count">{{ scans|length }} of {{ summary.sessions }} shown</span>
+                <details class="workspace-filter" {% if filters_active %}open{% endif %}>
+                    <summary aria-label="Filter saved sessions">
+                        {{ icon('filter') }}
+                        <span>Filters</span>
+                        {% if filters_active %}<span class="filter-active-label">Active</span>{% endif %}
+                    </summary>
+                    <form method="get" action="{{ url_for('core.index') }}" class="workspace-filter-form">
+                        <div class="field-group">
+                            <label for="filter_scan_type">Scan type</label>
+                            <select id="filter_scan_type" name="scan_type" class="form-select">
+                                <option value="">All types</option>
+                                {% for label in scan_type_options.values|sort %}
+                                <option value="{{ label }}" {% if request.args.get('scan_type') == label %}selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="field-group">
+                            <label for="filter_timestamp">Imported date</label>
+                            <input id="filter_timestamp" type="date" name="timestamp" class="form-control"
+                                   value="{{ request.args.get('timestamp', '') }}">
+                        </div>
+                        <div class="workspace-filter-actions">
+                            <button type="submit" class="action-button action-button-secondary">Apply filters</button>
+                            {% if filters_active %}<a href="{{ url_for('core.index') }}">Clear filters</a>{% endif %}
+                        </div>
+                    </form>
+                </details>
+            </div>
+        </div>
 
         {% if scans %}
         <div class="workspace-table-wrap">
