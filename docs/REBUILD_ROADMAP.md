@@ -92,6 +92,18 @@ Status: **Ready for local handoff** · Priority: **P0 final gate**
 - [x] Review merged main commit and ensure no open rebuild PRs remain.
 - [ ] Apply the one final synchronization and launch on the user's Windows machine.
 
+### Phase 8 — User visual-review corrections
+Status: **In progress** · Priority: **P0**
+
+- [x] Analyze the user's actual dashboard screenshot and identify spacing, hierarchy, and readability problems.
+- [x] Separate the genuine first-run state from a workspace containing previously imported sessions.
+- [x] Replace the split dashboard with a single-flow overview and a dedicated first-run import panel.
+- [x] Increase the small typography scale used across the interface.
+- [x] Build scan-type filter options from saved session data.
+- [x] Add tests for the empty first-run page, populated history view, and preserved local data across starts.
+- [ ] Validate the revised layout and all application routes in cross-platform CI.
+- [ ] Review the local screenshot after the final synchronization.
+
 ## Current execution log
 
 | Date | Change | Result |
@@ -107,6 +119,9 @@ Status: **Ready for local handoff** · Priority: **P0 final gate**
 | 2026-12-13 | Merged PR #32 as `e6d9f8b`; verified `main` contains the new single stylesheet and no legacy CSS files | Complete |
 | 2026-12-13 | Post-merge CI run #282 — Linux and Windows | 74/74 tests passed on both platforms; HTTP smoke passed |
 | 2026-12-13 | Checked repository pull-request queue after merge | No open pull requests; local Windows handoff is the only remaining step |
+| 2026-12-13 | User screenshot review | Confirmed very small 7–8 px interface typography, uneven split dashboard, and one previously saved session in the local workspace |
+| 2026-12-13 | Rebuilt the overview into first-run and populated-workspace states; raised global typography and made session-type filters data-driven | Implemented; CI pending |
+| 2026-12-13 | Added regression checks for both workspace states and preservation of existing local database/import files | Implemented; CI pending |
 
 ## Definition of done
 

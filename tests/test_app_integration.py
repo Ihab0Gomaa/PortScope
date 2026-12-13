@@ -63,6 +63,7 @@ class ApplicationHttpIntegrationTests(unittest.TestCase):
             self.assertIsNotNone(summary_line, result.stdout)
             summary = json.loads(summary_line.removeprefix("PORTSCOPE_SMOKE_OK "))
             self.assertEqual(200, summary["homepage_http"])
+            self.assertEqual(200, summary["populated_homepage_http"])
             self.assertEqual(0, summary["initial_scan_sessions"])
             self.assertEqual(0, summary["initial_scan_results"])
             self.assertEqual(0, summary["initial_upload_records"])

@@ -42,6 +42,24 @@ class LocalLauncherTests(unittest.TestCase):
                 second_environment["SECRET_KEY"],
             )
 
+
+    def test_launcher_preserves_existing_workspace_database_and_imported_files(self):
+        with tempfile.TemporaryDirectory(prefix="portscope-launcher-persistence-") as temporary_root:
+            first_environment = {"LOCALAPPDATA": temporary_root}
+            root = configure_local_environment(first_environment)
+            database_path = Path(first_environment["PORTSCOPE_DATABASE_PATH"])
+            uploaded_xml = root / "uploads" / "existing-scan.xml"
+            database_path.write_bytes(b"existing database contents")
+            uploaded_xml.write_text("<nmaprun />", encoding="utf-8")
+
+            second_environment = {"LOCALAPPDATA": temporary_root}
+            second_root = configure_local_environment(second_environment)
+
+            self.assertEqual(root, second_root)
+            self.assertEqual(b"existing database contents", database_path.read_bytes())
+            self.assertEqual("<nmaprun />", uploaded_xml.read_text(encoding="utf-8"))
+            self.assertEqual(str(database_path), second_environment["PORTSCOPE_DATABASE_PATH"])
+
     def test_launcher_overrides_temporary_paths_with_persistent_paths(self):
         with tempfile.TemporaryDirectory(prefix="portscope-launcher-paths-") as temporary_root:
             environment = {

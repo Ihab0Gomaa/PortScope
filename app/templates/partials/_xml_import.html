@@ -1,0 +1,17 @@
+{% macro xml_import_form(variant='compact') -%}
+<form action="{{ url_for('core.upload_xml') }}" method="post" enctype="multipart/form-data"
+      class="xml-import-form xml-import-form--{{ variant }}">
+    <label for="xmlfile" class="xml-file-picker">
+        <span class="xml-file-icon" aria-hidden="true">↑</span>
+        <span class="xml-file-copy">
+            <strong>Choose an Nmap XML file</strong>
+            <small id="selected-file-name">No file selected</small>
+        </span>
+        <span class="xml-file-browse">Browse files</span>
+        <input id="xmlfile" type="file" name="xmlfile" accept=".xml,application/xml,text/xml" required>
+    </label>
+    <button type="submit" class="action-button action-button-primary">
+        <span aria-hidden="true">↑</span> Import scan
+    </button>
+</form>
+{%- endmacro %}
