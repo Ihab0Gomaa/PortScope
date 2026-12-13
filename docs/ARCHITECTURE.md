@@ -27,3 +27,12 @@ The parser is still invoked in a separate Python process. This preserves the cur
 - Upload validation tests exercise invalid extensions, empty/malformed/non-Nmap XML, oversized files, entity declarations, and duplicates.
 - Additional service tests exercise parser failures, missing session IDs, file cleanup, and upload-history failures.
 - The end-to-end HTTP smoke test exercises a successful XML import through the real Flask server using isolated temporary data paths.
+
+
+## Presentation layer
+
+The application uses one shared Jinja layout in `app/templates/layout.html`. Its header/navigation, flash notifications, and footer are isolated in `app/templates/partials/`; shared page-heading and summary-metric macros live in `_components.html`.
+
+All user-facing screens use the same local interface stylesheet, `app/static/css/portscope-interface.css`, and the small local interaction script, `app/static/js/portscope.js`. The interface does not rely on a Bootstrap stylesheet, icon font, date-picker library, remote font, or CDN script. Responsive navigation, visible keyboard focus, and reduced-motion preferences are handled locally.
+
+This presentation layer is intentionally separate from the Flask routes and repositories. Rebuilding the interface does not change how scan XML is validated, parsed, persisted, compared, or tagged.
