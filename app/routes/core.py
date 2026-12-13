@@ -1,3 +1,5 @@
+from contextlib import closing
+
 from flask import Blueprint, render_template, request, redirect, flash, url_for
 from app.utils.db_utils import get_scan_summaries, get_dashboard_summary, get_session_metrics
 from app.config import DB_PATH, UPLOAD_FOLDER
@@ -23,7 +25,7 @@ def index():
     scans = get_scan_summaries(scan_type=scan_type, timestamp=timestamp)
     summary = get_dashboard_summary(scan[0] for scan in all_scans)
     scan_metrics = get_session_metrics(scan[0] for scan in scans)
-    with sqlite3.connect(DB_PATH, timeout=10.0) as conn:
+    with closing(sqlite3.connect(DB_PATH, timeout=10.0)) as conn:
         workspace_has_data = any(
             conn.execute(f"SELECT 1 FROM {table} LIMIT 1").fetchone()
             for table in ("scan_sessions", "scan_results", "tags", "uploads", "global_tags")
