@@ -171,9 +171,9 @@ class CoreDatabasePathTests(unittest.TestCase):
         response = self.client.get("/")
 
         self.assertEqual(200, response.status_code)
-        page = response.get_data(as_text=True)
-        self.assertIn("2 hosts · 2 open ports", page)
-        self.assertIn("1 host · 1 open port", page)
+        page_text = " ".join(response.get_data(as_text=True).split())
+        self.assertIn("2 hosts · 2 open ports", page_text)
+        self.assertIn("1 host · 1 open port", page_text)
 
     def test_workspace_reset_requires_explicit_confirmation(self):
         response = self.client.post(
