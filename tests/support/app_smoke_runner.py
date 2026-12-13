@@ -186,6 +186,8 @@ def main():
         ports_end = b"    </ports>"
         require(ports_end in xml_content, "Book-port fixture insertion point was not found")
         xml_content = xml_content.replace(ports_end, telnet_fixture + ports_end, 1)
+        require(b'portid="23"' in xml_content and b'name="telnet"' in xml_content,
+                "Isolated Telnet fixture was not constructed")
         prefix = (
             f"--{boundary}\r\n"
             'Content-Disposition: form-data; name="xmlfile"; filename="scan_integration.xml"\r\n'
@@ -220,6 +222,13 @@ def main():
         require(detail_status == 200, f"Imported scan detail page returned HTTP {detail_status}")
         require("192.0.2.10" in detail_html, "Imported host was not rendered on the detail page")
         require("OpenSSH" in detail_html, "Imported service metadata was not rendered")
+        require("Security review" in detail_html, "Security review panel was not rendered")
+        require("Telnet service is open" in detail_html,
+                "Open Telnet service was not reported as a security finding")
+        require("Chapter 4, pp. 230–231" in detail_html and "Chapter 8, p. 479" in detail_html,
+                "Security finding did not show its textbook basis")
+        require("This is a service-exposure observation" in detail_html,
+                "Security finding did not explain its limitations")
         require("Port reference" in detail_html and "Telnet remote login" in detail_html,
                 "Textbook-aligned Telnet port reference was not rendered")
         require("TEXTBOOK CASE PROJECT 3-1" in detail_html,

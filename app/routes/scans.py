@@ -11,6 +11,7 @@ from app.utils.db_utils import (
 from app.config import DB_PATH
 from app.utils.tag_suggestions import suggest_tags
 from app.utils.service_reference import get_service_reference
+from app.utils.security_review import build_security_findings
 import sqlite3
 import os
 
@@ -211,6 +212,7 @@ def scan_detail(session_id):
         host_groups_by_key.values(),
         key=lambda host: (host["ip"], normalize_mac(host["mac"])),
     )
+    security_findings = build_security_findings(details)
 
     return render_template(
         "scan_detail.html",
@@ -219,6 +221,7 @@ def scan_detail(session_id):
         scan_type=scan_type,
         details=details,
         host_groups=host_groups,
+        security_findings=security_findings,
         summary=summary,
         filters={
             "ip": ip_filter,

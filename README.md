@@ -34,6 +34,7 @@ Keep the small console window open while using PortScope. Press **Ctrl+C** in th
 
 - Import an Nmap XML file and save its results as a scan session.
 - Review host, port, service, operating-system, and basic heuristic risk information.
+- Review evidence-based service-exposure observations for supported rules; findings are not proof of vulnerabilities or attacks.
 - Show textbook-aligned reference notes for six common ports, while keeping reference assignments separate from Nmap's detected service and the project risk indicator.
 - Download a synthetic sample XML file to try the import workflow without scanning a network.
 - Validate XML uploads, reject unsupported files, and skip duplicate scan files.
