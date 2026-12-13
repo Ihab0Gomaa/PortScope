@@ -33,7 +33,7 @@ Status: **Complete**
 - [x] Record the behavior that must remain stable during the rebuild.
 
 ### Phase 1 — New interface foundation
-Status: **Implemented — verification in progress** · Priority: **P0**
+Status: **Complete** · Priority: **P0**
 
 - [x] Replace the old sidebar shell with a new application frame and navigation model.
 - [x] Split the shell into small Jinja partials (header/navigation, flash messages, footer, shared page heading).
@@ -43,7 +43,7 @@ Status: **Implemented — verification in progress** · Priority: **P0**
 - [x] Add regression assertions for the new shell on every primary route.
 
 ### Phase 2 — Overview and import experience
-Status: **Implemented — verification in progress** · Priority: **P1**
+Status: **Complete** · Priority: **P1**
 
 - [x] Build a new overview composition around saved sessions and the import action.
 - [x] Present the key totals as a compact data summary, not oversized decorative cards.
@@ -52,7 +52,7 @@ Status: **Implemented — verification in progress** · Priority: **P1**
 - [x] Preserve filters, session opening, log access, and session deletion.
 
 ### Phase 3 — Scan review workspace
-Status: **Implemented — verification in progress** · Priority: **P1**
+Status: **Complete** · Priority: **P1**
 
 - [x] Rebuild scan summary and evidence-based security review presentation.
 - [x] Rebuild host/device records and expandable port/service tables.
@@ -61,7 +61,7 @@ Status: **Implemented — verification in progress** · Priority: **P1**
 - [x] Preserve every existing detail and filter behavior.
 
 ### Phase 4 — Comparison workspace
-Status: **Implemented — verification in progress** · Priority: **P1**
+Status: **Complete** · Priority: **P1**
 
 - [x] Rebuild comparison selection and empty states.
 - [x] Rebuild change summary, added/missing host lists, and per-host changes.
@@ -69,14 +69,14 @@ Status: **Implemented — verification in progress** · Priority: **P1**
 - [x] Keep comparison language factual (recorded differences, not proof of compromise).
 
 ### Phase 5 — Tags and logs
-Status: **Implemented — verification in progress** · Priority: **P2**
+Status: **Complete** · Priority: **P2**
 
 - [x] Rebuild tag inventory search, editing, and add-entry flows.
 - [x] Rebuild read-only scan log presentation and missing-log notice.
 - [x] Preserve accessible labels and keyboard interaction.
 
 ### Phase 6 — Cleanup and consistency
-Status: **In progress** · Priority: **P2**
+Status: **Complete** · Priority: **P2**
 
 - [x] Remove unused legacy templates/styles/scripts and obsolete dependencies only after references are verified.
 - [x] Consolidate repeated presentation patterns into shared partials/macros.
@@ -84,11 +84,11 @@ Status: **In progress** · Priority: **P2**
 - [x] Update README and architecture documentation to match the rebuilt presentation layer.
 
 ### Phase 7 — Final verification and local handoff
-Status: **Queued** · Priority: **P0 final gate**
+Status: **In progress** · Priority: **P0 final gate**
 
-- [ ] Run all automated tests and the local HTTP smoke test on Linux and Windows.
-- [ ] Verify a fresh workspace is empty and import/sample flows still work.
-- [ ] Verify the Windows launcher and persistent user-data paths are unchanged.
+- [x] Run all automated tests and the local HTTP smoke test on Linux and Windows.
+- [x] Verify a fresh workspace is empty and import/sample flows still work.
+- [x] Verify the Windows launcher and persistent user-data paths are unchanged.
 - [ ] Review merged main commit and ensure no open rebuild PRs remain.
 - [ ] Only then provide one final local synchronization and launch sequence.
 
@@ -101,7 +101,9 @@ Status: **Queued** · Priority: **P0 final gate**
 | 2026-12-13 | Replaced the shared sidebar shell with reusable top-navigation partials and one local stylesheet/script | Implemented |
 | 2026-12-13 | Rebuilt overview, scan detail, comparison, port detail, tag library, and log pages | Implemented |
 | 2026-12-13 | Removed four superseded CSS generations and third-party shell assets | Implemented |
-| 2026-12-13 | Updated local content-security policy, README, architecture notes, and route-level shell smoke assertions | Implemented; CI pending |
+| 2026-12-13 | Updated local content-security policy, README, architecture notes, and route-level shell smoke assertions | Implemented |
+| 2026-12-13 | CI run #280 — Linux Python 3.11 and Windows Python 3.12 | 74/74 tests passed on both platforms; HTTP smoke passed |
+| 2026-12-13 | Corrected the existing comparison button-label assertion without changing the comparison flow | Complete |
 
 ## Definition of done
 
