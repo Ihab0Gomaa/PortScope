@@ -1,80 +1,59 @@
-# Windows setup and local verification
+# Windows setup
 
-This guide covers the PortScope workflow: importing an Nmap XML file, reviewing scan details, comparing two scan sessions, and adding basic tags. The application does not execute Nmap scans.
+This page covers installation, normal launch, local data storage, and project verification on Windows 11.
 
-## Recommended daily launch
+## Requirements
 
-After installing the dependencies below, double-click `Start-PortScope.bat` in the repository folder. The launcher opens the dashboard and stores the local database, imported XML files, logs, and stable secret under `%LOCALAPPDATA%\PortScope`. This location is separate from the source code and persists across restarts.
+- Windows 10 or Windows 11
+- Python 3.12
+- Git (only if you are cloning or updating the repository)
 
-You can use the same launcher from PowerShell:
+## 1. Install dependencies
+
+Open PowerShell in the PortScope project folder:
+
+```powershell
+python --version
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+## 2. Start the application
+
+Double-click `Start-PortScope.bat`, or run:
 
 ```powershell
 & .\.venv\Scripts\python.exe run_local.py
 ```
 
-Stop the application with Ctrl+C in the launcher's console window. It listens only on `127.0.0.1`.
+The browser opens at `http://127.0.0.1:5050`. Keep the console window open while using PortScope. Press Ctrl+C to stop the application.
 
-## 1. Create a Python environment
+## 3. Local data
 
-Open PowerShell in the repository folder:
+The launcher keeps these files under `%LOCALAPPDATA%\PortScope`:
 
-```powershell
-python --version
-python -m venv .venv
-& .\.venv\Scripts\python.exe -m pip install --upgrade pip
-& .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-```
+- `data\portscope.db` — saved sessions and parsed scan records.
+- `uploads\` — original imported XML files.
+- `logs\` — application and parser logs.
+- `secret.key` — the local Flask signing secret.
 
-Use Python 3.12 for the same version covered by the Windows CI job.
+These paths are separate from the source code. Saved sessions remain between application starts.
 
-## 2. Configure temporary local data
+A fresh installation starts with an empty workspace. To clear an existing workspace, use **Workspace options → Clear workspace data** in the app and confirm. This removes saved records and tags from SQLite, but preserves the original XML/log files, local settings, and secret.
 
-Use a separate directory for the verification database, uploads, and logs:
+## 4. Run the tests
 
 ```powershell
-$workRoot = Join-Path $env:TEMP ("portscope-check-" + [guid]::NewGuid().ToString("N"))
-$dataRoot = Join-Path $workRoot "data"
-$uploadRoot = Join-Path $workRoot "uploads"
-$logRoot = Join-Path $workRoot "logs"
-New-Item -ItemType Directory -Force -Path $dataRoot, $uploadRoot, $logRoot | Out-Null
-
-$env:SECRET_KEY = (& .\.venv\Scripts\python.exe -c "import secrets; print(secrets.token_urlsafe(32))").Trim()
-$env:PORTSCOPE_DATABASE_PATH = Join-Path $dataRoot "portscope.db"
-$env:PORTSCOPE_UPLOAD_FOLDER = $uploadRoot
-$env:PORTSCOPE_LOG_DIR = $logRoot
-$env:FLASK_DEBUG = "0"
-$env:PORTSCOPE_PORT = "5050"
-```
-
-The generated secret is temporary and stays in this PowerShell session. Do not commit it.
-
-## 3. Run the automated tests
-
-```powershell
-& .\.venv\Scripts\python.exe -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
 if ($LASTEXITCODE -ne 0) { throw "PortScope tests failed." }
 ```
 
-The integration test starts the Flask application on loopback, uploads a synthetic XML fixture, checks the dashboard and scan-detail page, and confirms that the removed live-scan, PDF, network-registry, and undo routes are unavailable.
+Tests use isolated temporary paths and synthetic XML. They do not run Nmap or connect to external hosts.
 
-## 4. Start the dashboard
+## Notes
 
-```powershell
-& .\.venv\Scripts\python.exe run.py
-```
-
-Open http://127.0.0.1:5050 in your browser. The development server binds to 127.0.0.1. Stop it with Ctrl+C.
-
-For an import check, click **Download sample Nmap XML** in the dashboard, then select the downloaded `portscope-sample.xml` file in the **Import Scan (XML)** form. The sample contains synthetic documentation-only addresses and does not contact a network. The same sample is stored at `app/static/sample_nmap.xml` for automated tests.
-
-The risk indicator is a small project heuristic rather than a vulnerability verdict. See [Risk methodology](RISK_METHODOLOGY.md) for the weights and thresholds.
-
-## 5. Remove temporary verification data
-
-After stopping the server:
-
-```powershell
-Remove-Item -LiteralPath $workRoot -Recurse -Force
-```
-
-The temporary environment variables and secret disappear when the PowerShell session is closed.
+- PortScope reviews XML exported by Nmap; it does not execute Nmap.
+- The local server listens only on `127.0.0.1`.
+- Do not commit `.env`, generated secrets, databases, uploads, or logs.
+- For the project scope and feature limitations, see the [README](../README.md).
