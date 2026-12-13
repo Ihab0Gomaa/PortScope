@@ -1,6 +1,7 @@
 from contextlib import closing
 
 from flask import Blueprint, render_template, request, redirect, flash, url_for
+from werkzeug.exceptions import RequestEntityTooLarge
 from app.utils.db_utils import get_scan_summaries, get_dashboard_summary, get_session_metrics
 from app.config import DB_PATH, UPLOAD_FOLDER
 from app.services.scan_import import (
@@ -15,6 +16,13 @@ import logging
 from app.utils import custom_logging
 
 bp = Blueprint("core", __name__)
+
+
+@bp.app_errorhandler(RequestEntityTooLarge)
+def handle_oversized_request(_error):
+    """Keep oversized uploads inside the normal local workspace flow."""
+    flash("The upload request is too large. XML files must be 10 MB or smaller.", "danger")
+    return redirect(url_for("core.index"))
 
 @bp.route("/")
 def index():
