@@ -84,15 +84,15 @@ def main():
 
         require(homepage_status == 200, f"Homepage returned HTTP {homepage_status}")
         require("PortScope" in homepage, "PortScope branding was not rendered")
-        require("Network review workspace" in homepage, "Compact workspace heading was not rendered")
-        require("Import an XML file" in homepage, "XML import panel was not rendered")
+        require("See your network" in homepage, "New studio workspace heading was not rendered")
+        require("Import scan data" in homepage, "XML import panel was not rendered")
         require("Saved sessions" in homepage, "Saved sessions panel was not rendered")
-        history_position = homepage.find('class="history-section history-shell workspace-panel workspace-history-panel"')
-        import_position = homepage.find('class="import-card import-card-refined workspace-panel workspace-import-panel"')
+        history_position = homepage.find('class="studio-panel studio-sessions-panel"')
+        import_position = homepage.find('class="studio-panel studio-import-panel"')
         require(history_position >= 0 and import_position >= 0 and history_position < import_position,
                 "Dashboard reading and keyboard order should place saved sessions before XML import")
         require("portscope-refresh.css" in homepage, "Shared visual refresh stylesheet was not linked")
-        require("No saved sessions yet" in homepage, "Dashboard empty state was not rendered")
+        require("No scan sessions yet" in homepage, "Dashboard empty state was not rendered")
         with sqlite3.connect(database_path) as initial_database:
             initial_sessions = initial_database.execute(
                 "SELECT COUNT(*) FROM scan_sessions"
@@ -112,14 +112,14 @@ def main():
         require(initial_upload_records == 0, "A fresh workspace must not contain upload-history records")
         require(initial_upload_files == 0, "A fresh workspace must not contain preloaded XML files")
         require("Download sample XML" in homepage, "Sample XML download link was not rendered")
-        require("summary-card" in homepage, "Dashboard summary cards were not rendered")
-        require("dashboard-content-grid" in homepage, "Compact two-column dashboard layout was not rendered")
-        require("workspace-import-panel" in homepage, "Dashboard import panel was not rendered")
-        require("workspace-history-panel" in homepage, "Dashboard session panel was not rendered")
-        require("dashboard-hero" not in homepage, "Oversized promotional hero is still rendered")
+        require("studio-stat-card" in homepage, "Dashboard summary cards were not rendered")
+        require("studio-dashboard-grid" in homepage, "New dashboard grid was not rendered")
+        require("studio-import-panel" in homepage, "Dashboard import panel was not rendered")
+        require("studio-sessions-panel" in homepage, "Dashboard session panel was not rendered")
+        require("studio-hero" in homepage, "New studio hero was not rendered")
         require("class=\"ui-icon " in homepage, "Embedded SVG icons were not rendered")
         require("bootstrap-icons" not in homepage, "External icon font dependency is still present")
-        require("NETWORK SCAN REVIEW" in homepage, "Shared application header was not rendered")
+        require("NETWORK INTELLIGENCE" in homepage, "New studio application shell was not rendered")
         require("My network" not in homepage, "Removed network registry is still linked")
         require("Live scanning" not in homepage, "Live scan controls are still shown")
 
@@ -155,6 +155,20 @@ def main():
                 "Shared visual refresh design tokens or dashboard styles were not served")
         require("@media (prefers-reduced-motion: reduce)" in refresh_css_content,
                 "Reduced-motion accessibility styles were not served")
+
+        with urlopen(base_url + "/static/css/portscope-studio.css", timeout=5) as studio_css_response:
+            studio_css_status = studio_css_response.status
+            studio_css_content_type = studio_css_response.headers.get_content_type()
+            studio_css_content = studio_css_response.read().decode("utf-8", errors="replace")
+        require(studio_css_status == 200, f"Studio stylesheet returned HTTP {studio_css_status}")
+        require(studio_css_content_type == "text/css",
+                f"Unexpected studio stylesheet content type: {studio_css_content_type}")
+        require(".studio-sidebar" in studio_css_content and ".studio-hero" in studio_css_content,
+                "New sidebar or hero styles were not served")
+        require("@media (max-width: 940px)" in studio_css_content,
+                "Responsive studio navigation styles were not served")
+        require("@media (prefers-reduced-motion: reduce)" in studio_css_content,
+                "Studio reduced-motion accessibility styles were not served")
 
         with urlopen(base_url + "/static/sample_nmap.xml", timeout=5) as sample_response:
             sample_status = sample_response.status
@@ -408,6 +422,8 @@ def main():
                     "stylesheet_content_type": css_content_type,
                     "refresh_stylesheet_http": refresh_css_status,
                     "refresh_stylesheet_content_type": refresh_css_content_type,
+                    "studio_stylesheet_http": studio_css_status,
+                    "studio_stylesheet_content_type": studio_css_content_type,
                     "sample_xml_http": sample_status,
                     "sample_xml_content_type": sample_content_type,
                     "duplicate_html_ids": len(duplicate_ids),
