@@ -224,9 +224,9 @@ def get_scan_summary(session_id, *, database_path=None):
 
 def get_session_info(session_id, *, database_path=None):
     """Return a session's import time and scan type for display."""
+    database_path = database_path or DEFAULT_DATABASE_PATH
     try:
-        database_path = database_path or DEFAULT_DATABASE_PATH
-    conn = sqlite3.connect(database_path)
+        conn = sqlite3.connect(database_path)
         try:
             cursor = conn.cursor()
             cursor.execute(
