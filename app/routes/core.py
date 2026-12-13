@@ -19,9 +19,16 @@ def index():
     """Show the imported scan history."""
     scan_type = request.args.get("scan_type")
     timestamp = request.args.get("timestamp")
+    all_scans = get_scan_summaries()
     scans = get_scan_summaries(scan_type=scan_type, timestamp=timestamp)
-    summary = get_dashboard_summary(scan[0] for scan in scans)
-    return render_template("index.html", scans=scans, summary=summary)
+    summary = get_dashboard_summary(scan[0] for scan in all_scans)
+    return render_template(
+        "index.html",
+        scans=scans,
+        all_scans=all_scans,
+        summary=summary,
+        workspace_has_sessions=bool(all_scans),
+    )
 
 
 @bp.route("/delete/<int:session_id>", methods=["POST"])
