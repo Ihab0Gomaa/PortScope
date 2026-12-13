@@ -176,6 +176,16 @@ def main():
         require("@media (prefers-reduced-motion: reduce)" in css_content,
                 "Reduced-motion accessibility styles were not served")
 
+        with urlopen(base_url + "/static/js/portscope.js", timeout=5) as script_response:
+            script_status = script_response.status
+            script_content_type = script_response.headers.get_content_type()
+            script_content = script_response.read().decode("utf-8", errors="replace")
+        require(script_status == 200, f"Local application script returned HTTP {script_status}")
+        require(script_content_type in ("text/javascript", "application/javascript"),
+                f"Unexpected application script content type: {script_content_type}")
+        require("data-dismiss-flash" in script_content and "tag-search" in script_content,
+                "Local application interactions were not served")
+
         with urlopen(base_url + "/static/sample_nmap.xml", timeout=5) as sample_response:
             sample_status = sample_response.status
             sample_content_type = sample_response.headers.get_content_type()
@@ -434,6 +444,8 @@ def main():
                     "initial_upload_files": initial_upload_files,
                     "stylesheet_http": css_status,
                     "stylesheet_content_type": css_content_type,
+                    "application_script_http": script_status,
+                    "application_script_content_type": script_content_type,
                     "sample_xml_http": sample_status,
                     "sample_xml_content_type": sample_content_type,
                     "duplicate_html_ids": len(duplicate_ids),
