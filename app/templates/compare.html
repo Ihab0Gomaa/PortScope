@@ -32,7 +32,7 @@
     <section class="comparison-metrics" aria-label="Comparison summary">
         {{ summary_metric('ADDED HOSTS', diff.added_hosts|length) }}
         {{ summary_metric('HOSTS MISSING LATER', diff.removed_hosts|length) }}
-        {{ summary_metric('PORT CHANGES', port_change_count.value) }}
+        {{ summary_metric('PORT CHANGES ON SHARED IPs', port_change_count.value) }}
     </section>
 
     <div class="change-legend" aria-label="Change types">
@@ -42,7 +42,7 @@
     </div>
 
     <p class="comparison-caveat">
-        These results compare records in the two imported XML files. A host missing from the later file is not necessarily offline; scan timing, options, and selected scope can affect what each file contains.
+        These results compare records in the two imported XML files. Port changes below are limited to IP addresses recorded in both snapshots; new and missing IP addresses are listed separately. A host missing from the later file is not necessarily offline, because scan timing, options, and selected scope can affect what each file contains.
     </p>
 
     {% if diff.added_hosts or diff.removed_hosts %}
