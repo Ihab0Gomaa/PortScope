@@ -119,6 +119,50 @@ def get_dashboard_summary(session_ids, *, database_path=None):
 # 📋 SCAN RESULT DETAILS
 # ---------------------
 
+def get_session_metrics(session_ids, *, database_path=None):
+    """Return host and open-port counts for each selected scan session."""
+    selected_ids = sorted({int(session_id) for session_id in session_ids})
+    metrics = {
+        session_id: {"hosts": 0, "open_ports": 0}
+        for session_id in selected_ids
+    }
+    if not selected_ids:
+        return metrics
+
+    placeholders = ",".join("?" for _ in selected_ids)
+    database_path = database_path or DEFAULT_DATABASE_PATH
+    conn = sqlite3.connect(database_path)
+    try:
+        cursor = conn.cursor()
+        cursor.execute(
+            f"""
+            SELECT
+                session_id,
+                COUNT(DISTINCT CASE
+                    WHEN ip IS NOT NULL AND TRIM(ip) <> '' THEN ip
+                END),
+                SUM(CASE
+                    WHEN port IS NOT NULL
+                     AND LOWER(TRIM(COALESCE(state, ''))) = 'open'
+                    THEN 1 ELSE 0
+                END)
+            FROM scan_results
+            WHERE session_id IN ({placeholders})
+            GROUP BY session_id
+            """,
+            selected_ids,
+        )
+        for session_id, hosts, open_ports in cursor.fetchall():
+            metrics[session_id] = {
+                "hosts": hosts,
+                "open_ports": open_ports or 0,
+            }
+    finally:
+        conn.close()
+
+    return metrics
+
+
 def get_scan_details(session_id, ip=None, port=None, service=None, *, database_path=None):
     """
     📄 Get detailed scan results for a session.
