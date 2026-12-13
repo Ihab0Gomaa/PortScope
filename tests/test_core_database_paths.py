@@ -11,7 +11,7 @@ from pathlib import Path
 
 from flask import Flask
 
-from app.routes import core
+from app.routes import compare, core, scans, tagging
 from app.utils import db_utils
 
 
@@ -75,9 +75,11 @@ class CoreDatabasePathTests(unittest.TestCase):
                     (ip, f"AA:BB:CC:DD:EE:{session_id:02d}", f"Global device {session_id}", ""),
                 )
 
-        app = Flask(__name__)
+        template_folder = Path(__file__).resolve().parents[1] / "app" / "templates"
+        app = Flask(__name__, template_folder=str(template_folder))
         app.config["SECRET_KEY"] = "portscope-test-only-secret"
-        app.register_blueprint(core.bp)
+        for blueprint in (core.bp, compare.bp, scans.bp, tagging.bp):
+            app.register_blueprint(blueprint)
         self.client = app.test_client()
 
     @staticmethod
@@ -136,6 +138,42 @@ class CoreDatabasePathTests(unittest.TestCase):
         self.assertEqual(2, session_count)
         self.assertEqual(2, result_count)
 
+
+    def test_workspace_history_shows_host_and_open_port_counts_per_session(self):
+        with closing(sqlite3.connect(self.database_path)) as conn, conn:
+            conn.execute(
+                """
+                INSERT INTO scan_results (
+                    session_id, ip, hostname, mac_addr, vendor, protocol, port,
+                    state, service, product, version, os, cpe, uptime,
+                    last_boot, script, risk_score
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    self.target_id, "192.0.2.11", "second-host", "", "", "tcp", 443,
+                    "open", "https", "nginx", "", "Linux", "", "", "", "", 0,
+                ),
+            )
+            conn.execute(
+                """
+                INSERT INTO scan_results (
+                    session_id, ip, hostname, mac_addr, vendor, protocol, port,
+                    state, service, product, version, os, cpe, uptime,
+                    last_boot, script, risk_score
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    self.target_id, "192.0.2.10", "test-host", "", "", "tcp", 23,
+                    "closed", "telnet", "", "", "Linux", "", "", "", "", 0,
+                ),
+            )
+
+        response = self.client.get("/")
+
+        self.assertEqual(200, response.status_code)
+        page_text = " ".join(response.get_data(as_text=True).split())
+        self.assertIn("2 hosts · 2 open ports", page_text)
+        self.assertIn("1 host · 1 open port", page_text)
 
     def test_workspace_reset_requires_explicit_confirmation(self):
         response = self.client.post(
