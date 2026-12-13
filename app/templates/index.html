@@ -14,7 +14,7 @@
         </div>
         <div class="workspace-page-actions">
             <span class="workspace-local-status"><i aria-hidden="true"></i> PRIVATE · LOCAL ONLY</span>
-            {% if scans %}
+            {% if workspace_has_sessions %}
             <a href="{{ url_for('compare.compare_form') }}" class="workspace-secondary-action">
                 {{ icon('arrows-left-right') }} Compare scans
             </a>
@@ -22,7 +22,7 @@
         </div>
     </header>
 
-    {% if scans %}
+    {% if workspace_has_sessions %}
     <section class="workspace-summary" aria-label="Current workspace summary">
         <article>
             <span>Saved sessions</span>
@@ -59,12 +59,12 @@
                 <h2 id="sessions-heading">Saved sessions</h2>
                 <p>These snapshots remain available when you close and reopen PortScope.</p>
             </div>
-            <span class="workspace-session-count">{{ scans|length }} {{ 'session' if scans|length == 1 else 'sessions' }}</span>
+            <span class="workspace-session-count">{{ scans|length }} of {{ summary.sessions }} shown</span>
         </div>
 
         {% set filters_active = request.args.get('scan_type') or request.args.get('timestamp') %}
         {% set scan_type_options = namespace(values=[]) %}
-        {% for scan in scans %}
+        {% for scan in all_scans %}
             {% if scan[2] and scan[2] not in scan_type_options.values %}
                 {% set _ = scan_type_options.values.append(scan[2]) %}
             {% endif %}
@@ -97,6 +97,7 @@
             </form>
         </details>
 
+        {% if scans %}
         <div class="workspace-table-wrap">
             <table class="workspace-table">
                 <thead>
@@ -133,6 +134,13 @@
                 </tbody>
             </table>
         </div>
+        {% else %}
+        <div class="workspace-no-results">
+            <strong>No saved sessions match these filters.</strong>
+            <p>Your workspace still contains {{ summary.sessions }} saved {{ 'session' if summary.sessions == 1 else 'sessions' }}. Clear the filters to show them again.</p>
+            <a href="{{ url_for('core.index') }}">Clear filters</a>
+        </div>
+        {% endif %}
     </section>
     {% else %}
     <section class="first-run-workspace" aria-labelledby="first-run-heading">
