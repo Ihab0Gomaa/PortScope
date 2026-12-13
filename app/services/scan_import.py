@@ -26,6 +26,8 @@ from app.config import PROJECT_ROOT, UPLOAD_FOLDER as DEFAULT_UPLOAD_FOLDER
 logger = logging.getLogger(__name__)
 
 MAX_XML_UPLOAD_BYTES = 10 * 1024 * 1024
+# Allow multipart headers/boundaries while keeping the overall request bounded.
+MAX_UPLOAD_REQUEST_BYTES = MAX_XML_UPLOAD_BYTES + 64 * 1024
 
 
 class ImportValidationError(ValueError):

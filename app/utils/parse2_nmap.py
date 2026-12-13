@@ -120,6 +120,39 @@ def parse_scripts(port):
     outputs = [s.attrib.get("output", "") for s in port.findall("script")]
     return "; ".join(outputs)
 
+def extract_host_ip(host):
+    """Prefer IPv4, then retain IPv6 instead of collapsing the host to 'unknown'."""
+    for address_type in ("ipv4", "ipv6"):
+        address = host.find(f"address[@addrtype='{address_type}']")
+        if address is not None:
+            value = (address.attrib.get("addr") or "").strip()
+            if value:
+                return value
+    return "unknown"
+
+
+def extract_scan_type(root, filename):
+    """Use Nmap's scaninfo metadata, falling back to the historical filename convention."""
+    scan_types = {
+        (element.attrib.get("type") or "").strip().lower()
+        for element in root.findall("scaninfo")
+        if (element.attrib.get("type") or "").strip()
+    }
+    if len(scan_types) == 1:
+        return next(iter(scan_types))
+    if len(scan_types) > 1:
+        return "mixed"
+
+    parts = os.path.splitext(os.path.basename(filename))[0].split("_")
+    if (
+        len(parts) >= 3
+        and parts[0].lower() == "scan"
+        and not re.fullmatch(r"\d{8}(?:T|-)\d{6}", parts[1])
+    ):
+        return parts[1]
+    return "custom"
+
+
 # ----------------------------------------
 # Database insert
 # ----------------------------------------
@@ -168,20 +201,12 @@ def parse_and_insert(xml_path, log_path=None):
         conn.close()
         return
 
-    # Extract scan metadata from the generated filename. Uploads may end
-    # with a short UUID, so the timestamp is not necessarily the last token.
+    # Prefer Nmap scaninfo metadata. The filename remains a fallback for
+    # older exports and synthetic XML fixtures without scaninfo.
     filename = os.path.basename(xml_path)
     filename_stem = os.path.splitext(filename)[0]
     parts = filename_stem.split("_")
-    scan_type = (
-        parts[1]
-        if (
-            len(parts) >= 3
-            and parts[0].lower() == "scan"
-            and not re.fullmatch(r"\d{8}(?:T|-)\d{6}", parts[1])
-        )
-        else "custom"
-    )
+    scan_type = extract_scan_type(root, filename)
 
     timestamp_tokens = [
         part for part in parts
@@ -232,8 +257,7 @@ def parse_and_insert(xml_path, log_path=None):
             continue
 
         # IP and MAC address extraction
-        addr = host.find("address[@addrtype='ipv4']")
-        addr_ip = addr.attrib.get("addr") if addr is not None else "unknown"
+        addr_ip = extract_host_ip(host)
 
         mac = host.find("address[@addrtype='mac']")
         mac_addr = mac.attrib.get("addr") if mac is not None else None

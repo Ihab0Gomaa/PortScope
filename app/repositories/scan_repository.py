@@ -8,6 +8,11 @@ from datetime import datetime
 from app.config import DB_PATH as DEFAULT_DATABASE_PATH
 
 
+_NORMALIZED_MAC_SQL = """UPPER(REPLACE(REPLACE(REPLACE(
+    TRIM(COALESCE(mac_addr, '')), ':', ''
+), '-', ''), ' ', ''))"""
+
+
 # ---------------------
 # 🔍 SCAN SESSION RETRIEVAL
 # ---------------------
@@ -78,11 +83,11 @@ def get_dashboard_summary(session_ids, *, database_path=None):
             f"""
             SELECT COUNT(*)
             FROM (
-                SELECT session_id, ip
+                SELECT session_id, ip, {_NORMALIZED_MAC_SQL} AS mac_identity
                 FROM scan_results
                 WHERE session_id IN ({placeholders})
                   AND ip IS NOT NULL AND TRIM(ip) <> ''
-                GROUP BY session_id, ip
+                GROUP BY session_id, ip, mac_identity
             )
             """,
             selected_ids,
@@ -136,26 +141,39 @@ def get_session_metrics(session_ids, *, database_path=None):
         cursor = conn.cursor()
         cursor.execute(
             f"""
-            SELECT
-                session_id,
-                COUNT(DISTINCT CASE
-                    WHEN ip IS NOT NULL AND TRIM(ip) <> '' THEN ip
-                END),
-                SUM(CASE
-                    WHEN port IS NOT NULL
-                     AND LOWER(TRIM(COALESCE(state, ''))) = 'open'
-                    THEN 1 ELSE 0
-                END)
+            SELECT session_id, COUNT(*)
+            FROM (
+                SELECT session_id, ip, {_NORMALIZED_MAC_SQL} AS mac_identity
+                FROM scan_results
+                WHERE session_id IN ({placeholders})
+                  AND ip IS NOT NULL AND TRIM(ip) <> ''
+                GROUP BY session_id, ip, mac_identity
+            )
+            GROUP BY session_id
+            """,
+            selected_ids,
+        )
+        host_counts = dict(cursor.fetchall())
+
+        cursor.execute(
+            f"""
+            SELECT session_id, SUM(CASE
+                WHEN port IS NOT NULL
+                 AND LOWER(TRIM(COALESCE(state, ''))) = 'open'
+                THEN 1 ELSE 0
+            END)
             FROM scan_results
             WHERE session_id IN ({placeholders})
             GROUP BY session_id
             """,
             selected_ids,
         )
-        for session_id, hosts, open_ports in cursor.fetchall():
+        open_port_counts = dict(cursor.fetchall())
+
+        for session_id in selected_ids:
             metrics[session_id] = {
-                "hosts": hosts,
-                "open_ports": open_ports or 0,
+                "hosts": host_counts.get(session_id, 0),
+                "open_ports": open_port_counts.get(session_id, 0) or 0,
             }
     finally:
         conn.close()
@@ -215,13 +233,32 @@ def get_scan_summary(session_id, *, database_path=None):
     conn = sqlite3.connect(database_path)
     cursor = conn.cursor()
 
-    cursor.execute("SELECT COUNT(DISTINCT ip) FROM scan_results WHERE session_id = ?", (session_id,))
+    cursor.execute(
+        f"""
+        SELECT COUNT(*)
+        FROM (
+            SELECT ip, {_NORMALIZED_MAC_SQL} AS mac_identity
+            FROM scan_results
+            WHERE session_id = ?
+              AND ip IS NOT NULL AND TRIM(ip) <> ''
+            GROUP BY ip, mac_identity
+        )
+        """,
+        (session_id,),
+    )
     total_hosts = cursor.fetchone()[0]
 
     cursor.execute("SELECT COUNT(port) FROM scan_results WHERE session_id = ?", (session_id,))
     total_ports = cursor.fetchone()[0]
 
-    cursor.execute("SELECT COUNT(*) FROM scan_results WHERE session_id = ? AND state = 'open'", (session_id,))
+    cursor.execute(
+        """
+        SELECT COUNT(*) FROM scan_results
+        WHERE session_id = ?
+          AND LOWER(TRIM(COALESCE(state, ''))) = 'open'
+        """,
+        (session_id,),
+    )
     open_ports = cursor.fetchone()[0]
 
     cursor.execute(

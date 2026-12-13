@@ -13,7 +13,7 @@ os.environ.setdefault("SECRET_KEY", "portscope-test-only-secret")
 
 from flask import Flask
 from app.routes import core, scans
-from app.services.scan_import import MAX_XML_UPLOAD_BYTES
+from app.services.scan_import import MAX_XML_UPLOAD_BYTES, MAX_UPLOAD_REQUEST_BYTES
 
 
 class UploadValidationTests(unittest.TestCase):
@@ -30,6 +30,7 @@ class UploadValidationTests(unittest.TestCase):
 
         app = Flask(__name__)
         app.config["SECRET_KEY"] = "portscope-test-only-secret"
+        app.config["MAX_CONTENT_LENGTH"] = MAX_UPLOAD_REQUEST_BYTES
         app.register_blueprint(core.bp)
         app.register_blueprint(scans.bp)
         self.client = app.test_client()
@@ -78,6 +79,22 @@ class UploadValidationTests(unittest.TestCase):
     def test_oversized_xml_is_rejected(self):
         payload = b"<nmaprun>" + (b" " * MAX_XML_UPLOAD_BYTES) + b"</nmaprun>"
         self.assert_rejected_without_parser("large.xml", payload, "too large")
+
+    def test_oversized_http_request_is_rejected_before_import_processing(self):
+        payload = b"x" * MAX_UPLOAD_REQUEST_BYTES
+
+        with patch("app.services.scan_import.subprocess.run") as parser:
+            response = self.post_file("too-large.xml", payload)
+
+        self.assertEqual(302, response.status_code)
+        parser.assert_not_called()
+        self.assertFalse(self.upload_folder.exists() and any(self.upload_folder.iterdir()))
+        with self.client.session_transaction() as session:
+            messages = [message for _category, message in session.get("_flashes", [])]
+        self.assertTrue(
+            any("request is too large" in message and "10 MB" in message for message in messages),
+            messages,
+        )
 
     def test_identical_xml_is_not_imported_twice(self):
         self.upload_folder.mkdir(parents=True, exist_ok=True)
