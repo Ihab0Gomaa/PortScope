@@ -1,0 +1,37 @@
+{% from "_icons.html" import icon %}
+<header class="app-header">
+    <div class="app-header-inner">
+        <a class="brand-lockup" href="{{ url_for('core.index') }}" aria-label="PortScope overview">
+            <span class="brand-symbol" aria-hidden="true">P<span>.</span></span>
+            <span class="brand-name">
+                <strong>PortScope</strong>
+                <small>LOCAL SCAN REVIEW</small>
+            </span>
+        </a>
+
+        <nav class="primary-navigation" aria-label="Primary navigation">
+            <a class="primary-navigation-link {% if request.endpoint in ['core.index', 'scans.scan_detail', 'scans.view_logs'] %}is-current{% endif %}"
+               href="{{ url_for('core.index') }}"
+               {% if request.endpoint in ['core.index', 'scans.scan_detail', 'scans.view_logs'] %}aria-current="page"{% endif %}>
+                {{ icon('grid') }} <span>Overview</span>
+            </a>
+            <a class="primary-navigation-link {% if request.endpoint in ['compare.compare_form', 'compare.compare_view', 'compare.full_info'] %}is-current{% endif %}"
+               href="{{ url_for('compare.compare_form') }}"
+               {% if request.endpoint in ['compare.compare_form', 'compare.compare_view', 'compare.full_info'] %}aria-current="page"{% endif %}>
+                {{ icon('arrows-left-right') }} <span>Compare</span>
+            </a>
+            <a class="primary-navigation-link {% if request.endpoint == 'tagging.tag_inventory' %}is-current{% endif %}"
+               href="{{ url_for('tagging.tag_inventory') }}"
+               {% if request.endpoint == 'tagging.tag_inventory' %}aria-current="page"{% endif %}>
+                {{ icon('tags') }} <span>Tags</span>
+            </a>
+        </nav>
+
+        <div class="app-header-tools">
+            <span class="local-state"><i aria-hidden="true"></i> LOCAL ONLY</span>
+            <a class="header-import-link" href="{{ url_for('core.index') }}#import-panel">
+                {{ icon('upload') }} <span>Import XML</span>
+            </a>
+        </div>
+    </div>
+</header>
