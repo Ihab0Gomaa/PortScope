@@ -43,7 +43,7 @@
     </div>
 
     <p class="comparison-caveat">
-        These results compare records in the two imported XML files. Port changes are compared for IPs recorded in both snapshots. When both files include MAC addresses for an IP but the recorded MAC sets differ, PortScope withholds the port comparison and lists the identity for review. If MAC data is missing on either side, matching falls back to IP. A host missing from the later file is not necessarily offline, because scan timing, options, and selected scope can affect what each file contains.
+        These results compare records in the two imported XML files. Port changes are compared for IPs recorded in both snapshots. When both files include MAC addresses for an IP but the recorded MAC sets differ, PortScope withholds the port comparison and lists the identity for review. If MAC data is missing on either side, matching falls back to IP. A device that changes IP is listed as missing/new rather than matched across addresses. A host missing from the later file is not necessarily offline, because scan timing, options, and selected scope can affect what each file contains.
     </p>
 
     {% if diff.identity_mismatches %}
