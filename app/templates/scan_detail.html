@@ -39,6 +39,71 @@
     </div>
 </section>
 
+<section class="security-findings-panel" aria-labelledby="security-findings-heading">
+    <div class="security-panel-heading">
+        <div>
+            <span class="eyebrow">EVIDENCE-BASED REVIEW</span>
+            <h2 id="security-findings-heading">Security review</h2>
+            <p>Rule-based observations from the services identified in this imported scan.</p>
+        </div>
+        <span class="security-findings-count">
+            <strong>{{ security_findings|length }}</strong>
+            {{ 'finding' if security_findings|length == 1 else 'findings' }}
+        </span>
+    </div>
+
+    {% if security_findings %}
+    <div class="security-findings-list">
+        {% for finding in security_findings %}
+        <article class="security-finding-card" aria-labelledby="security-finding-{{ loop.index }}">
+            <div class="security-finding-topline">
+                <span class="security-finding-category">{{ finding.category }}</span>
+                <span class="security-finding-status">{{ finding.severity_label }}</span>
+            </div>
+            <div class="security-finding-title-row">
+                <div>
+                    <h3 id="security-finding-{{ loop.index }}">{{ finding.title }}</h3>
+                    <p class="security-finding-target">
+                        <code>{{ finding.host_ip }}</code>
+                        <span>{{ finding.port }}/{{ finding.protocol }}</span>
+                        <span>{{ finding.service }}</span>
+                    </p>
+                </div>
+            </div>
+            <div class="security-finding-section">
+                <span>Evidence from this scan</span>
+                <p>{{ finding.evidence }}</p>
+            </div>
+            <div class="security-finding-section">
+                <span>Why this needs review</span>
+                <p>{{ finding.why_it_matters }}</p>
+            </div>
+            <div class="security-finding-section">
+                <span>Recommended review</span>
+                <p>{{ finding.recommendation }}</p>
+            </div>
+            <details class="security-finding-notes">
+                <summary>Source and limitations</summary>
+                <p><strong>Book reference:</strong> {{ finding.source_reference }}</p>
+                <p>{{ finding.limitation }}</p>
+            </details>
+        </article>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="security-findings-empty">
+        <span class="security-findings-empty-mark" aria-hidden="true">✓</span>
+        <div>
+            <strong>No current rule matched this scan</strong>
+            <p>
+                This release checks a limited set of service-exposure conditions.
+                An empty result is not proof that the host is secure.
+            </p>
+        </div>
+    </div>
+    {% endif %}
+</section>
+
 <details class="scan-help scan-help-refined">
     <summary>
         <span>{{ icon('activity', 'me-2') }}Understand the risk indicator</span>

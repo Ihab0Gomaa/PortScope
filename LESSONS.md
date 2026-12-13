@@ -23,6 +23,12 @@ The first domain-specific feature is based on *DR. Nesma's Network Security* tex
 
 The port reference is educational context only. A registered port number does not prove which service is running, and it does not prove that a vulnerability exists. PortScope does not change the existing heuristic risk score based on this reference data. The service-name and port assignments are checked against the [IANA Service Name and Transport Protocol Port Number Registry](https://www.iana.org/assignments/service-names-port-numbers).
 
+## Evidence-based security review
+
+The first security-review rule reports an open Telnet service only when the imported Nmap row is explicitly open over TCP and Nmap identifies the service as Telnet. It does not infer Telnet from port 23 alone. The observation is based on *DR. Nesma's Network Security*, Chapter 4, printed pages 230–231, which discusses services that are enabled by default and states that Telnet should not be active on most computers because of exposure to outside attacks. Chapter 8, printed page 479, demonstrates a packet-filter firewall rule that blocks incoming Telnet traffic on port 23.
+
+The finding asks the user to verify business need and firewall policy. It is not a vulnerability verdict or an attack detector. An imported Nmap XML file does not reveal whether a service is required, whether firewall rules are effective, or whether a host has been compromised. If no supported rule matches, the interface explicitly avoids presenting that as proof of security.
+
 ## Engineering decisions and lessons
 
 ### XML parsing and validation

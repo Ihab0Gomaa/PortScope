@@ -495,3 +495,189 @@ details>summary { cursor:pointer; }
 @media (max-width: 767.98px) {
   .service-reference-content { width: min(100%, 300px); }
 }
+
+/* Evidence-based security review */
+.security-findings-panel {
+  margin: 1.05rem 0;
+  padding: 1.15rem 1.2rem;
+  border: 1px solid #dfe7ed;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: var(--shadow);
+}
+.security-panel-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: .9rem;
+}
+.security-panel-heading h2 {
+  margin: .18rem 0 .2rem;
+  color: #21425b;
+  font-size: 1.08rem;
+  font-weight: 750;
+  letter-spacing: -.035em;
+}
+.security-panel-heading p {
+  margin: 0;
+  color: #7d909f;
+  font-size: .72rem;
+}
+.security-findings-count {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: .32rem;
+  padding: .34rem .62rem;
+  border: 1px solid #e3eaf0;
+  border-radius: 99px;
+  background: #f8fafb;
+  color: #7a8e9d;
+  font-size: .66rem;
+}
+.security-findings-count strong {
+  color: #355d78;
+  font-size: .86rem;
+}
+.security-findings-list {
+  display: grid;
+  gap: .65rem;
+}
+.security-finding-card {
+  padding: .9rem 1rem;
+  border: 1px solid #e5eaf0;
+  border-left: 3px solid #c48b43;
+  border-radius: 10px;
+  background: #fcfdfd;
+}
+.security-finding-topline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .7rem;
+  margin-bottom: .36rem;
+}
+.security-finding-category {
+  color: #8596a3;
+  font-size: .59rem;
+  font-weight: 800;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.security-finding-status {
+  padding: .2rem .46rem;
+  border: 1px solid #efdfc8;
+  border-radius: 99px;
+  background: #fbf4e9;
+  color: #946a33;
+  font-size: .61rem;
+  font-weight: 720;
+}
+.security-finding-title-row h3 {
+  margin: 0;
+  color: #294a62;
+  font-size: .9rem;
+  font-weight: 740;
+}
+.security-finding-target {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .42rem;
+  margin: .28rem 0 .7rem;
+  color: #8494a1;
+  font-size: .67rem;
+}
+.security-finding-target code {
+  padding: .13rem .35rem;
+  border-radius: 5px;
+  background: #edf3f7;
+  color: #356587;
+  font-size: .68rem;
+}
+.security-finding-target span {
+  padding: .13rem .34rem;
+  border: 1px solid #e8edf1;
+  border-radius: 5px;
+  background: #fff;
+}
+.security-finding-section {
+  display: grid;
+  grid-template-columns: 142px minmax(0, 1fr);
+  gap: .65rem;
+  padding: .47rem 0;
+  border-top: 1px solid #edf1f4;
+}
+.security-finding-section > span {
+  color: #758b9b;
+  font-size: .65rem;
+  font-weight: 720;
+}
+.security-finding-section > p {
+  margin: 0;
+  color: #536e82;
+  font-size: .69rem;
+  line-height: 1.55;
+}
+.security-finding-notes {
+  margin-top: .45rem;
+  padding-top: .4rem;
+  border-top: 1px solid #edf1f4;
+}
+.security-finding-notes > summary {
+  color: #52758e;
+  font-size: .65rem;
+  font-weight: 680;
+  list-style: none;
+}
+.security-finding-notes > summary::-webkit-details-marker { display: none; }
+.security-finding-notes > p {
+  margin: .45rem 0 0;
+  color: #81929f;
+  font-size: .64rem;
+  line-height: 1.55;
+}
+.security-finding-notes > p strong { color: #5b7588; }
+.security-findings-empty {
+  display: flex;
+  align-items: flex-start;
+  gap: .75rem;
+  padding: .85rem .95rem;
+  border: 1px dashed #dce6eb;
+  border-radius: 10px;
+  background: #fafcfd;
+}
+.security-findings-empty-mark {
+  width: 27px;
+  height: 27px;
+  flex: 0 0 27px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #edf5f1;
+  color: #438b78;
+  font-size: .78rem;
+  font-weight: 800;
+}
+.security-findings-empty strong {
+  color: #45657b;
+  font-size: .74rem;
+}
+.security-findings-empty p {
+  margin: .16rem 0 0;
+  color: #8193a1;
+  font-size: .67rem;
+  line-height: 1.5;
+}
+@media (max-width: 767.98px) {
+  .security-findings-panel { padding: .9rem; }
+  .security-finding-section { grid-template-columns: 1fr; gap: .16rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .security-findings-panel *, .security-findings-panel *::before, .security-findings-panel *::after {
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
