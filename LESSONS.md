@@ -33,6 +33,10 @@ The finding asks the user to verify business need and firewall policy. It is not
 
 The HTTP upload route is intentionally kept thin. It validates the presence of the uploaded file, calls the Nmap import service, and translates service outcomes into user-facing messages. The import service owns XML validation, duplicate-content checking, safe file naming, file persistence, parser-process execution, cleanup after failures, and upload-history registration. The existing parser remains a separate process during this refactor so parser failures cannot leave a database connection open inside the Flask web process.
 
+## Comparison repository separation
+
+Comparison between two imported scan sessions lives in `app/repositories/comparison_repository.py`. It owns host-set differences, port matching by protocol and number, field-level change details, and the paired-port lookup used by the comparison detail page. The compatibility functions in `app/utils/db_utils.py` pass the active database path through to the comparison repository. The repository closes its SQLite connection in a `finally` block, including when comparison processing raises an exception.
+
 ## Scan repository separation
 
 Read-only queries for scan sessions, scan summaries, host/port details, and imported-session metadata live in `app/repositories/scan_repository.py`. The corresponding functions in `app/utils/db_utils.py` remain as compatibility wrappers, passing the active module-level database path into the repository. This preserves isolated database tests and existing route/parser call sites while shrinking the original all-purpose database utility module.

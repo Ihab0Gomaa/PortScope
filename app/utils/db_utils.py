@@ -98,256 +98,33 @@ def set_tag(session_id, ip, mac, tag_type, tag_value, cursor=None):
 
 
 # ------------------------
-# Diff Comparison Utilities
+# ------------------------
+# Comparison repository compatibility interface
 # ------------------------
 
-# Main function to compute the differences between two scan sessions
+from app.repositories import comparison_repository
+
+
 def compute_diff(old_id, new_id):
-    """Return host and port differences, matching each port by protocol and number."""
-    conn = sqlite3.connect(DB_PATH)
-    cur = conn.cursor()
-
-    def clean(value):
-        return (value or "").strip()
-
-    def clean_lower(value):
-        return clean(value).lower()
-
-    compared_fields = (
-        "state", "service", "version", "product", "os",
-        "cpe", "uptime", "last_boot", "script",
+    """Return host and port differences for two imported sessions."""
+    return comparison_repository.compute_diff(
+        old_id,
+        new_id,
+        database_path=DB_PATH,
     )
 
-    def load_ports(session_id, ip):
-        cur.execute(
-            """
-            SELECT protocol, port, state, service, version, product, os,
-                   cpe, uptime, last_boot, script
-            FROM scan_results
-            WHERE session_id = ? AND ip = ? AND port IS NOT NULL
-            """,
-            (session_id, ip),
-        )
-        records = {}
-        for row in cur.fetchall():
-            protocol = clean(row[0])
-            port = int(row[1])
-            key = (protocol.lower(), port)
-            records[key] = {
-                "protocol": protocol,
-                "state": clean(row[2]),
-                "service": clean(row[3]),
-                "version": clean(row[4]),
-                "product": clean(row[5]),
-                "os": clean(row[6]),
-                "cpe": clean(row[7]),
-                "uptime": clean(row[8]),
-                "last_boot": clean(row[9]),
-                "script": clean(row[10]),
-            }
-        return records
 
-    def snapshot(record):
-        return {
-            field: record.get(field, "") or "—"
-            for field in compared_fields
-        }
-
-    cur.execute(
-        "SELECT DISTINCT ip FROM scan_results WHERE session_id = ?",
-        (new_id,),
-    )
-    new_hosts = {row[0] for row in cur.fetchall() if row[0]}
-
-    cur.execute(
-        "SELECT DISTINCT ip FROM scan_results WHERE session_id = ?",
-        (old_id,),
-    )
-    old_hosts = {row[0] for row in cur.fetchall() if row[0]}
-
-    added_hosts = new_hosts - old_hosts
-    removed_hosts = old_hosts - new_hosts
-    port_changes = {}
-
-    for ip in new_hosts.union(old_hosts):
-        new_data = load_ports(new_id, ip)
-        old_data = load_ports(old_id, ip)
-
-        side_by_side = []
-        port_keys = sorted(
-            set(new_data) | set(old_data),
-            key=lambda item: (item[0], item[1]),
-        )
-
-        for protocol_key, port in port_keys:
-            old = old_data.get((protocol_key, port), {})
-            new = new_data.get((protocol_key, port), {})
-
-            if not old:
-                change_type = "added"
-            elif not new:
-                change_type = "removed"
-            else:
-                change_type = "changed"
-
-            changes = {
-                "protocol": new.get("protocol") or old.get("protocol") or protocol_key,
-                "port": port,
-                "change_type": change_type,
-            }
-
-            if change_type in ("added", "removed"):
-                # An absent side is still a real port-level change. Populate all
-                # comparison cells so the UI can show explicit missing values.
-                changes.update({
-                    "old_state": old.get("state", "") or "—",
-                    "new_state": new.get("state", "") or "—",
-                    "old_svc_ver": (
-                        f"{old.get('service', '')} {old.get('version', '')}".strip() or "—"
-                    ),
-                    "new_svc_ver": (
-                        f"{new.get('service', '')} {new.get('version', '')}".strip() or "—"
-                    ),
-                    "old_product": old.get("product", "") or "—",
-                    "new_product": new.get("product", "") or "—",
-                    "old_os": old.get("os", "") or "—",
-                    "new_os": new.get("os", "") or "—",
-                    "old_cpe": old.get("cpe", "") or "—",
-                    "new_cpe": new.get("cpe", "") or "—",
-                    "old_uptime": old.get("uptime", "") or "—",
-                    "new_uptime": new.get("uptime", "") or "—",
-                    "old_last_boot": old.get("last_boot", "") or "—",
-                    "new_last_boot": new.get("last_boot", "") or "—",
-                    "old_script": old.get("script", "") or "—",
-                    "new_script": new.get("script", "") or "—",
-                })
-            else:
-                if clean_lower(old.get("state")) != clean_lower(new.get("state")):
-                    changes["old_state"] = old.get("state") or "—"
-                    changes["new_state"] = new.get("state") or "—"
-
-                if (
-                    clean_lower(old.get("service")) != clean_lower(new.get("service"))
-                    or clean_lower(old.get("version")) != clean_lower(new.get("version"))
-                ):
-                    changes["old_svc_ver"] = (
-                        f"{old.get('service', '')} {old.get('version', '')}".strip() or "—"
-                    )
-                    changes["new_svc_ver"] = (
-                        f"{new.get('service', '')} {new.get('version', '')}".strip() or "—"
-                    )
-
-                for field, old_key, new_key in (
-                    ("product", "old_product", "new_product"),
-                    ("os", "old_os", "new_os"),
-                    ("cpe", "old_cpe", "new_cpe"),
-                    ("script", "old_script", "new_script"),
-                ):
-                    if clean_lower(old.get(field)) != clean_lower(new.get(field)):
-                        changes[old_key] = old.get(field) or "—"
-                        changes[new_key] = new.get(field) or "—"
-
-                for field, old_key, new_key in (
-                    ("uptime", "old_uptime", "new_uptime"),
-                    ("last_boot", "old_last_boot", "new_last_boot"),
-                ):
-                    if clean(old.get(field)) != clean(new.get(field)):
-                        changes[old_key] = old.get(field) or "—"
-                        changes[new_key] = new.get(field) or "—"
-
-            # For ordinary ports, include only real field changes. Added and
-            # removed ports are always retained even if optional metadata is empty.
-            if change_type != "changed" or len(changes) > 3:
-                changes["full_old"] = snapshot(old)
-                changes["full_new"] = snapshot(new)
-                side_by_side.append(changes)
-
-        if side_by_side:
-            cur.execute(
-                """
-                SELECT hostname, mac_addr FROM scan_results
-                WHERE session_id = ? AND ip = ?
-                ORDER BY id DESC LIMIT 1
-                """,
-                (new_id, ip),
-            )
-            result = cur.fetchone()
-            if not result:
-                cur.execute(
-                    """
-                    SELECT hostname, mac_addr FROM scan_results
-                    WHERE session_id = ? AND ip = ?
-                    ORDER BY id DESC LIMIT 1
-                    """,
-                    (old_id, ip),
-                )
-                result = cur.fetchone()
-            hostname, mac = result if result else ("", "")
-
-            tags = []
-            cur.execute(
-                """
-                SELECT device_tag, service_tag
-                FROM global_tags
-                WHERE ip = ?
-                  AND UPPER(REPLACE(REPLACE(REPLACE(
-                        TRIM(COALESCE(mac_addr, '')), ':', ''
-                      ), '-', ''), ' ', '')) = ?
-                LIMIT 1
-                """,
-                (ip, normalize_mac(mac)),
-            )
-            tag_row = cur.fetchone()
-            if tag_row:
-                device_tag, service_tag = tag_row
-                if device_tag:
-                    tags.append(f"Device: {device_tag}")
-                if service_tag:
-                    tags.append(f"Service: {service_tag}")
-
-            port_changes[ip] = {
-                "side_by_side": side_by_side,
-                "hostname": hostname,
-                "mac": mac,
-                "tags": tags,
-            }
-
-    conn.close()
-
-    return {
-        "added_hosts": sorted(added_hosts),
-        "removed_hosts": sorted(removed_hosts),
-        "port_changes": port_changes,
-    }
-
-
-# ------------------------
-# Retrieve detailed info for a specific IP/Port combo from both sessions
-# ------------------------
 def get_detailed_port_info(old_id, new_id, ip, port, protocol=None):
-    """Fetch the matching port from both scans, optionally scoped by protocol."""
-    conn = sqlite3.connect(DB_PATH)
-    conn.row_factory = sqlite3.Row
-    cursor = conn.cursor()
+    """Fetch a matching port from both sessions using the configured database."""
+    return comparison_repository.get_detailed_port_info(
+        old_id,
+        new_id,
+        ip,
+        port,
+        protocol=protocol,
+        database_path=DB_PATH,
+    )
 
-    def get_info(session_id):
-        query = """
-            SELECT * FROM scan_results
-            WHERE session_id = ? AND ip = ? AND port = ?
-        """
-        params = [session_id, ip, port]
-        if protocol:
-            query += " AND LOWER(protocol) = LOWER(?)"
-            params.append(protocol)
-        cursor.execute(query, params)
-        return cursor.fetchone()
-
-    try:
-        old_info = get_info(old_id)
-        new_info = get_info(new_id)
-        return old_info, new_info
-    finally:
-        conn.close()
 
 # ------------------------
 # Initialization
