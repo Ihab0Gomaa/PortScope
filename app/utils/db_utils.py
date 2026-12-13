@@ -36,6 +36,13 @@ def get_dashboard_summary(session_ids):
     )
 
 
+def get_session_metrics(session_ids):
+    return scan_repository.get_session_metrics(
+        session_ids,
+        database_path=DB_PATH,
+    )
+
+
 def get_scan_details(session_id, ip=None, port=None, service=None):
     return scan_repository.get_scan_details(
         session_id,
