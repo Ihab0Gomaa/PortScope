@@ -3,6 +3,7 @@
 import http.client
 import json
 import os
+import re
 from pathlib import Path
 from collections import Counter
 from html.parser import HTMLParser
@@ -31,6 +32,28 @@ class HtmlIdCollector(HTMLParser):
 def require(condition, message):
     if not condition:
         raise RuntimeError(message)
+
+
+def require_app_shell(html, current_href):
+    """Ensure every route uses the same local shell and correct active navigation."""
+    require('<header class="app-header">' in html, "New application header was not rendered")
+    require('<nav class="primary-navigation"' in html, "Primary navigation was not rendered")
+    require(html.count('aria-current="page"') == 1, "Exactly one navigation item must be marked current")
+    active_link = re.compile(
+        r'<a class="primary-navigation-link is-current"[^>]*href="'
+        + re.escape(current_href)
+        + r'"[^>]*aria-current="page"',
+        re.DOTALL,
+    )
+    require(active_link.search(html) is not None,
+            f"Primary navigation did not mark {current_href} as current")
+    require("/static/css/portscope-interface.css" in html,
+            "The new local interface stylesheet was not linked")
+    require("/static/js/portscope.js" in html,
+            "The local application script was not linked")
+    require("studio-sidebar" not in html, "A legacy sidebar is still rendered")
+    require("cdn.jsdelivr.net" not in html, "A third-party CDN dependency remains in the page shell")
+    require("fonts.googleapis.com" not in html, "An external font dependency remains in the page shell")
 
 
 def main():
@@ -74,6 +97,7 @@ def main():
             try:
                 with urlopen(base_url + "/", timeout=2) as response:
                     homepage_status = response.status
+                    homepage_csp = response.headers.get("Content-Security-Policy", "")
                     homepage = response.read().decode("utf-8", errors="replace")
                 break
             except (URLError, TimeoutError, OSError) as exc:
@@ -83,6 +107,9 @@ def main():
             raise RuntimeError(f"PortScope did not start within 20 seconds: {last_error}")
 
         require(homepage_status == 200, f"Homepage returned HTTP {homepage_status}")
+        require_app_shell(homepage, "/")
+        require("default-src 'self'" in homepage_csp, "Content security policy is missing")
+        require("cdn.jsdelivr.net" not in homepage_csp, "Content security policy still allows the removed CDN")
         require("PortScope" in homepage, "PortScope branding was not rendered")
         require("Scan results, without the noise." in homepage, "New overview heading was not rendered")
         require("Import scan data" in homepage, "XML import panel was not rendered")
@@ -169,6 +196,7 @@ def main():
         empty_compare_status = empty_compare_response.status
         empty_compare_html = empty_compare_response.read().decode("utf-8", errors="replace")
         require(empty_compare_status == 200, f"Empty comparison form returned HTTP {empty_compare_status}")
+        require_app_shell(empty_compare_html, "/compare")
         require("No scan sessions to compare yet" in empty_compare_html, "Zero-session comparison state was not rendered")
 
         for method, path in (
@@ -231,6 +259,7 @@ def main():
         detail_status = detail_response.status
         detail_html = detail_response.read().decode("utf-8", errors="replace")
         require(detail_status == 200, f"Imported scan detail page returned HTTP {detail_status}")
+        require_app_shell(detail_html, "/")
         require("192.0.2.10" in detail_html, "Imported host was not rendered on the detail page")
         require("OpenSSH" in detail_html, "Imported service metadata was not rendered")
         require("Security review" in detail_html, "Security review panel was not rendered")
@@ -265,6 +294,7 @@ def main():
         log_response = connection.getresponse()
         log_html = log_response.read().decode("utf-8", errors="replace")
         require(log_response.status == 200, f"Scan log page returned HTTP {log_response.status}")
+        require_app_shell(log_html, "/")
         require("Scan log" in log_html, "Scan log page heading was not rendered")
 
         connection.request("GET", "/tag_inventory")
@@ -272,6 +302,7 @@ def main():
         tag_inventory_status = tag_inventory_response.status
         tag_inventory_html = tag_inventory_response.read().decode("utf-8", errors="replace")
         require(tag_inventory_status == 200, f"Tag inventory returned HTTP {tag_inventory_status}")
+        require_app_shell(tag_inventory_html, "/tag_inventory")
         require("Saved entries" in tag_inventory_html, "Tag inventory did not render the saved entries section")
         require('value="192.0.2.10"' in tag_inventory_html, "Imported IP tag was not shown in the inventory")
         require('value="Linux Server"' in tag_inventory_html, "Suggested device tag was not saved to the inventory")
@@ -282,6 +313,7 @@ def main():
         one_scan_compare_response = connection.getresponse()
         one_scan_compare_html = one_scan_compare_response.read().decode("utf-8", errors="replace")
         require(one_scan_compare_response.status == 200, f"One-scan comparison form returned HTTP {one_scan_compare_response.status}")
+        require_app_shell(one_scan_compare_html, "/compare")
         require("One scan session is available" in one_scan_compare_html, "One-session comparison state was not rendered")
         require("Select two scans" not in one_scan_compare_html, "Comparison form was shown without two sessions")
 
@@ -321,6 +353,7 @@ def main():
         two_scan_compare_response = connection.getresponse()
         two_scan_compare_html = two_scan_compare_response.read().decode("utf-8", errors="replace")
         require(two_scan_compare_response.status == 200, "Two-session comparison form did not return HTTP 200")
+        require_app_shell(two_scan_compare_html, "/compare")
         require("Choose your two snapshots" in two_scan_compare_html, "Comparison form was not rendered for two sessions")
 
         compare_path = (
@@ -331,6 +364,7 @@ def main():
         comparison_status = comparison_response.status
         comparison_html = comparison_response.read().decode("utf-8", errors="replace")
         require(comparison_status == 200, f"Comparison results returned HTTP {comparison_status}")
+        require_app_shell(comparison_html, "/compare")
         require("Comparison results" in comparison_html, "Comparison result heading was not rendered")
         require("9.6p1" in comparison_html and "9.7p1" in comparison_html,
                 "Changed service versions were not shown side by side")
@@ -345,6 +379,7 @@ def main():
         full_info_status = full_info_response.status
         full_info_html = full_info_response.read().decode("utf-8", errors="replace")
         require(full_info_status == 200, f"Full port comparison returned HTTP {full_info_status}")
+        require_app_shell(full_info_html, "/compare")
         require("Port 22/TCP" in full_info_html, "Full port comparison heading was not rendered")
         require("9.6p1" in full_info_html and "9.7p1" in full_info_html,
                 "Full port comparison did not show both service versions")
