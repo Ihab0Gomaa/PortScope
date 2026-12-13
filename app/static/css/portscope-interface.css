@@ -978,3 +978,111 @@ body.app-shell .table tbody td { vertical-align: middle; }
 @media (max-width:760px) {
   .workspace-maintenance-menu { right:auto; left:0; }
 }
+
+/* Device-first scan review */
+.scan-insights-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.scan-insight-panel {
+  min-width: 0;
+  padding: 15px;
+  border: 1px solid var(--ps-line);
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: var(--ps-shadow-soft);
+}
+.scan-insight-heading h2 {
+  margin: 4px 0 3px;
+  color: #28443a;
+  font-size: 17px;
+  font-weight: 760;
+  letter-spacing: -.035em;
+}
+.scan-insight-heading p,
+.scan-insight-empty {
+  margin: 0;
+  color: #84938a;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.scan-insight-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 18px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.scan-insight-list li {
+  min-width: 0;
+}
+.scan-insight-item-copy {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  color: #40564a;
+  font-size: 11px;
+}
+.scan-insight-item-copy code {
+  color: #356c54;
+  font-size: 12px;
+  font-weight: 760;
+}
+.scan-insight-item-copy > span {
+  color: #8a998f;
+  font-size: 10px;
+  white-space: nowrap;
+}
+.scan-insight-track {
+  height: 5px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: #edf2ec;
+}
+.scan-insight-track > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #79a58a;
+}
+.scan-insight-empty {
+  margin-top: 14px;
+  padding: 10px 11px;
+  border-radius: 7px;
+  background: #f7f9f6;
+}
+.review-section > summary.section-panel-heading {
+  margin-bottom: 0;
+  cursor: pointer;
+  list-style: none;
+}
+.review-section > summary.section-panel-heading::-webkit-details-marker {
+  display: none;
+}
+.review-section[open] > summary.section-panel-heading {
+  margin-bottom: 12px;
+}
+.review-section > summary.section-panel-heading:focus-visible {
+  outline: 2px solid #6e9b7b;
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+.risk-label.risk-total {
+  color: #426453;
+  background: #eff5ef;
+}
+@media (max-width: 700px) {
+  .scan-insights-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 480px) {
+  .scan-insight-list {
+    grid-template-columns: 1fr;
+  }
+}
+
