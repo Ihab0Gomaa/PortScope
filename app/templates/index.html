@@ -19,6 +19,20 @@
                 {{ icon('arrows-left-right') }} Compare scans
             </a>
             {% endif %}
+            {% if workspace_has_data %}
+            <details class="workspace-maintenance">
+                <summary>Workspace options</summary>
+                <div class="workspace-maintenance-menu">
+                    <strong>Start with a clean workspace</strong>
+                    <p>Clear all saved sessions, scan results, upload history, and device/service tags. Original XML and log files remain on this computer.</p>
+                    <form action="{{ url_for('core.reset_workspace') }}" method="post"
+                          onsubmit="return confirm('This permanently clears all saved sessions, scan results, upload history, and device/service tags from PortScope. Original XML and log files remain on this computer. Continue?');">
+                        <input type="hidden" name="confirm_workspace_reset" value="CLEAR_PORTSCOPE">
+                        <button type="submit" class="workspace-reset-action">Clear workspace data</button>
+                    </form>
+                </div>
+            </details>
+            {% endif %}
         </div>
     </header>
 
