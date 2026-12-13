@@ -137,6 +137,42 @@ class CoreDatabasePathTests(unittest.TestCase):
         self.assertEqual(2, result_count)
 
 
+    def test_workspace_history_shows_host_and_open_port_counts_per_session(self):
+        with closing(sqlite3.connect(self.database_path)) as conn, conn:
+            conn.execute(
+                """
+                INSERT INTO scan_results (
+                    session_id, ip, hostname, mac_addr, vendor, protocol, port,
+                    state, service, product, version, os, cpe, uptime,
+                    last_boot, script, risk_score
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    self.target_id, "192.0.2.11", "second-host", "", "", "tcp", 443,
+                    "open", "https", "nginx", "", "Linux", "", "", "", "", 0,
+                ),
+            )
+            conn.execute(
+                """
+                INSERT INTO scan_results (
+                    session_id, ip, hostname, mac_addr, vendor, protocol, port,
+                    state, service, product, version, os, cpe, uptime,
+                    last_boot, script, risk_score
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    self.target_id, "192.0.2.10", "test-host", "", "", "tcp", 23,
+                    "closed", "telnet", "", "", "Linux", "", "", "", "", 0,
+                ),
+            )
+
+        response = self.client.get("/")
+
+        self.assertEqual(200, response.status_code)
+        page = response.get_data(as_text=True)
+        self.assertIn("2 hosts · 2 open ports", page)
+        self.assertIn("1 host · 1 open port", page)
+
     def test_workspace_reset_requires_explicit_confirmation(self):
         response = self.client.post(
             "/workspace/reset",
