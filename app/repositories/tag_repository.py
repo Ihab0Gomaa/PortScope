@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import sqlite3
-from contextlib import closing
 
 from app.config import DB_PATH as DEFAULT_DATABASE_PATH
 
