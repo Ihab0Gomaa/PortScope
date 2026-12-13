@@ -1,372 +1,300 @@
 {% extends "layout.html" %}
 {% from "_icons.html" import icon %}
+{% from "partials/_components.html" import page_heading, summary_metric %}
 
 {% block title %}PortScope | Scan #{{ session_id }}{% endblock %}
 
 {% block content %}
-<section class="page-heading scan-page-heading">
-    <div>
-        <span class="eyebrow eyebrow-muted">SCAN SESSION #{{ session_id }} <span class="scan-heading-separator">/</span> IMPORTED XML</span>
-        <h1>Scan details</h1>
-        <p>{{ scan_type }} <span class="scan-heading-separator">·</span> {{ timestamp }}</p>
-    </div>
-    <div class="scan-page-actions">
-        <a href="{{ url_for('scans.view_logs', session_id=session_id) }}" class="btn btn-outline-secondary btn-sm">
-            {{ icon('book', 'me-1') }}View log
-        </a>
-        <a href="{{ url_for('core.index') }}" class="btn btn-outline-secondary btn-sm">
-            {{ icon('arrow-left', 'me-1') }}All scans
-        </a>
-    </div>
-</section>
+<div class="scan-page">
+    {% call page_heading('SCAN SESSION #' ~ session_id ~ ' / IMPORTED XML', 'Scan details', scan_type ~ ' · ' ~ timestamp) %}
+        <a href="{{ url_for('scans.view_logs', session_id=session_id) }}" class="action-link">{{ icon('book') }} View log</a>
+        <a href="{{ url_for('core.index') }}" class="action-link">{{ icon('arrow-left') }} All sessions</a>
+    {% endcall %}
 
-<section class="scan-summary-strip scan-metrics" aria-label="Scan summary">
-    <div class="scan-metric">
-        <span class="scan-metric-icon scan-metric-blue">{{ icon('monitor') }}</span>
-        <div class="scan-metric-copy"><strong>{{ summary.total_hosts }}</strong><span>Host records</span></div>
-    </div>
-    <div class="scan-metric">
-        <span class="scan-metric-icon scan-metric-slate">{{ icon('layers') }}</span>
-        <div class="scan-metric-copy"><strong>{{ summary.total_ports }}</strong><span>Port records</span></div>
-    </div>
-    <div class="scan-metric">
-        <span class="scan-metric-icon scan-metric-teal">{{ icon('network') }}</span>
-        <div class="scan-metric-copy"><strong>{{ summary.open_ports }}</strong><span>Open ports</span></div>
-    </div>
-    <div class="scan-metric">
-        <span class="scan-metric-icon scan-metric-violet">{{ icon('activity') }}</span>
-        <div class="scan-metric-copy"><strong>{{ summary.unique_services }}</strong><span>Unique services</span></div>
-    </div>
-</section>
+    <section class="summary-metrics-row" aria-label="Scan summary">
+        {{ summary_metric('HOST RECORDS', summary.total_hosts) }}
+        {{ summary_metric('PORT RECORDS', summary.total_ports) }}
+        {{ summary_metric('OPEN PORTS', summary.open_ports) }}
+        {{ summary_metric('UNIQUE SERVICES', summary.unique_services) }}
+    </section>
 
-<section class="security-findings-panel" aria-labelledby="security-findings-heading">
-    <div class="security-panel-heading">
-        <div>
-            <span class="eyebrow">EVIDENCE-BASED REVIEW</span>
-            <h2 id="security-findings-heading">Security review</h2>
-            <p>Rule-based observations from the services identified in this imported scan.</p>
-        </div>
-        <span class="security-findings-count">
-            <strong>{{ security_findings|length }}</strong>
-            {{ 'finding' if security_findings|length == 1 else 'findings' }}
-        </span>
-    </div>
-
-    {% if security_findings %}
-    <div class="security-findings-list">
-        {% for finding in security_findings %}
-        <article class="security-finding-card" aria-labelledby="security-finding-{{ loop.index }}">
-            <div class="security-finding-topline">
-                <span class="security-finding-category">{{ finding.category }}</span>
-                <span class="security-finding-status">{{ finding.severity_label }}</span>
+    <section class="review-section" aria-labelledby="security-findings-heading">
+        <div class="section-panel-heading">
+            <div>
+                <span class="section-kicker">EVIDENCE FROM IMPORTED DATA</span>
+                <h2 id="security-findings-heading">Security review</h2>
+                <p>Limited rule-based observations from services identified in this scan.</p>
             </div>
-            <div class="security-finding-title-row">
-                <div>
-                    <h3 id="security-finding-{{ loop.index }}">{{ finding.title }}</h3>
-                    <p class="security-finding-target">
-                        <code>{{ finding.host_ip }}</code>
-                        <span>{{ finding.port }}/{{ finding.protocol }}</span>
-                        <span>{{ finding.service }}</span>
-                    </p>
+            <span class="section-count"><strong>{{ security_findings|length }}</strong> {{ 'finding' if security_findings|length == 1 else 'findings' }}</span>
+        </div>
+
+        {% if security_findings %}
+        <div class="finding-list">
+            {% for finding in security_findings %}
+            <article class="finding-card" aria-labelledby="security-finding-{{ loop.index }}">
+                <div class="finding-card-top">
+                    <span class="finding-category">{{ finding.category }}</span>
+                    <span class="finding-severity">{{ finding.severity_label }}</span>
                 </div>
-            </div>
-            <div class="security-finding-section">
-                <span>Evidence from this scan</span>
-                <p>{{ finding.evidence }}</p>
-            </div>
-            <div class="security-finding-section">
-                <span>Why this needs review</span>
-                <p>{{ finding.why_it_matters }}</p>
-            </div>
-            <div class="security-finding-section">
-                <span>Recommended review</span>
-                <p>{{ finding.recommendation }}</p>
-            </div>
-            <details class="security-finding-notes">
-                <summary>Source and limitations</summary>
-                <p><strong>Book reference:</strong> {{ finding.source_reference }}</p>
-                <p>{{ finding.limitation }}</p>
-            </details>
-        </article>
-        {% endfor %}
-    </div>
-    {% else %}
-    <div class="security-findings-empty">
-        <span class="security-findings-empty-mark" aria-hidden="true">i</span>
-        <div>
-            <strong>No current rule matched this scan</strong>
-            <p>
-                This release checks a limited set of service-exposure conditions.
-                An empty result is not proof that the host is secure.
-            </p>
+                <h3 id="security-finding-{{ loop.index }}">{{ finding.title }}</h3>
+                <p class="finding-target">
+                    <code>{{ finding.host_ip }}</code>
+                    <span>{{ finding.port }}/{{ finding.protocol }}</span>
+                    <span>{{ finding.service }}</span>
+                </p>
+                <div class="finding-detail-row"><strong>Evidence</strong><p>{{ finding.evidence }}</p></div>
+                <div class="finding-detail-row"><strong>Why review it</strong><p>{{ finding.why_it_matters }}</p></div>
+                <div class="finding-detail-row"><strong>Suggested review</strong><p>{{ finding.recommendation }}</p></div>
+                <details class="source-note">
+                    <summary>Reference and limitations</summary>
+                    <p><strong>Book reference:</strong> {{ finding.source_reference }}</p>
+                    <p>{{ finding.limitation }}</p>
+                </details>
+            </article>
+            {% endfor %}
         </div>
-    </div>
-    {% endif %}
-</section>
+        {% else %}
+        <div class="review-empty-state">
+            <span class="review-empty-mark">i</span>
+            <div>
+                <strong>No current rule matched this scan</strong>
+                <p>This release checks a limited set of service-exposure conditions. An empty result is not proof that a host is secure.</p>
+            </div>
+        </div>
+        {% endif %}
+    </section>
 
-<details class="scan-help scan-help-refined">
-    <summary>
-        <span>{{ icon('activity', 'me-2') }}Understand the risk indicator</span>
-        <span class="scan-help-summary-note">Project heuristic · Not a vulnerability verdict</span>
-    </summary>
-    <p>
-        Risk is a simple project heuristic based on open ports and their configured service weights.
-        It is a learning aid, not a CVSS score and not proof that a vulnerability exists.
-        <a href="https://github.com/Ihab0Gomaa/PortScope/blob/main/docs/RISK_METHODOLOGY.md"
-           target="_blank" rel="noopener noreferrer">Read the scoring method</a>
-    </p>
-    <div class="risk-key">
-        <span><i class="risk-dot risk-low"></i>Low: 0–5</span>
-        <span><i class="risk-dot risk-medium"></i>Medium: 6–11</span>
-        <span><i class="risk-dot risk-high"></i>High: 12+</span>
-    </div>
-</details>
-
-{% set filters_active = filters.ip or filters.port or filters.service or filters.device_tag or filters.service_tag %}
-<details class="scan-filters" {% if filters_active %}open{% endif %}>
-    <summary>
-        <span>{{ icon('filter', 'me-2') }}Filter results</span>
-        {% if filters_active %}<span class="filter-active-label">Filters applied</span>{% endif %}
-    </summary>
-    <form method="get" class="scan-filter-form" id="filter-form">
-        <div>
-            <label for="ip" class="form-label">IP address</label>
-            <input type="text" name="ip" id="ip" class="form-control" value="{{ filters.ip or '' }}" placeholder="Any IP">
-        </div>
-        <div>
-            <label for="port" class="form-label">Port</label>
-            <input type="text" name="port" id="port" class="form-control" value="{{ filters.port or '' }}" placeholder="Any port">
-        </div>
-        <div>
-            <label for="service" class="form-label">Service</label>
-            <input type="text" name="service" id="service" class="form-control" value="{{ filters.service or '' }}" placeholder="Any service">
-        </div>
-        <div>
-            <label for="device_tag" class="form-label">Device tag</label>
-            <select name="device_tag" id="device_tag" class="form-select">
-                <option value="">All devices</option>
-                {% for tag in all_device_tags %}
-                <option value="{{ tag }}" {% if filters.device_tag == tag %}selected{% endif %}>{{ tag }}</option>
-                {% endfor %}
-            </select>
-        </div>
-        <div>
-            <label for="service_tag" class="form-label">Service tag</label>
-            <select name="service_tag" id="service_tag" class="form-select">
-                <option value="">All tags</option>
-                {% for tag in all_service_tags %}
-                <option value="{{ tag }}" {% if filters.service_tag == tag %}selected{% endif %}>{{ tag }}</option>
-                {% endfor %}
-            </select>
-        </div>
-        <div class="scan-filter-actions">
-            <button type="submit" class="btn btn-primary btn-sm">Apply filters</button>
-            {% if filters_active %}<a href="{{ url_for('scans.scan_detail', session_id=session_id) }}">Clear filters</a>{% endif %}
-        </div>
-    </form>
-</details>
-
-<section class="host-list" aria-label="Scanned devices">
-    <div class="host-list-heading">
-        <div>
-            <span class="eyebrow">DISCOVERED IN THIS SESSION</span>
-            <h2>Devices</h2>
-            <p>{{ host_groups|length }} device records in the current view</p>
-        </div>
-    </div>
-
-    {% for host in host_groups %}
-    {% set score = host.risk_score %}
-    {% set risk_label = 'Not scored' if host.open_ports == 0 else ('High' if score >= 12 else ('Medium' if score >= 6 else 'Low')) %}
-    {% set risk_class = 'risk-none' if host.open_ports == 0 else ('risk-high' if score >= 12 else ('risk-medium' if score >= 6 else 'risk-low')) %}
-    {% set port_ratio = ((host.open_ports / host.port_count) * 100) if host.port_count else 0 %}
-    <details class="host-card host-card-refined" {% if loop.first %}open{% endif %}>
-        <summary class="host-card-header" aria-label="Toggle details for device {{ host.ip }}">
-            <div class="host-identity">
-                <span class="host-sequence">DEVICE {{ "%02d"|format(loop.index) }}</span>
-                <div class="host-address-line">
-                    <code class="host-ip">{{ host.ip }}</code>
-                    {% if host.hostname %}<span class="host-hostname">{{ host.hostname }}</span>{% endif %}
-                </div>
-                <div class="host-meta">
-                    {% if host.os %}<span class="host-meta-chip">{{ icon('monitor') }}{{ host.os }}</span>{% endif %}
-                    {% if host.vendor %}<span class="host-meta-chip">{{ host.vendor }}</span>{% endif %}
-                    {% if host.mac %}<span class="host-meta-chip host-meta-mac">MAC {{ host.mac }}</span>{% endif %}
-                </div>
-            </div>
-            <div class="host-at-a-glance">
-                <div class="host-risk-stack">
-                    <span class="host-review-label">PROJECT RISK INDICATOR</span>
-                    <span class="risk-badge {{ risk_class }}">{{ risk_label }}{% if host.open_ports %} · {{ score }}{% endif %}</span>
-                </div>
-                <div class="host-port-overview">
-                    <div class="host-port-overview-label">
-                        <strong>{{ host.open_ports }}</strong>
-                        <span>open of {{ host.port_count }} port records</span>
-                    </div>
-                    <div class="host-port-track" role="img" aria-label="{{ host.open_ports }} open of {{ host.port_count }} port records">
-                        <span style="width: {{ port_ratio|round(0) }}%"></span>
-                    </div>
-                    <div class="host-expand-hint">
-                        <span>View ports, services and tags</span>
-                        <span class="host-expand-indicator" aria-hidden="true"></span>
-                    </div>
-                </div>
-            </div>
+    <details class="method-note">
+        <summary>
+            <span>{{ icon('activity') }} Understand the risk indicator</span>
+            <small>Project heuristic · Not a vulnerability verdict</small>
         </summary>
-
-        <div class="host-card-body">
-            {% if host.port_count %}
-            <div class="host-ports-heading">
-                <div>
-                    <h3>Ports and services</h3>
-                    <p>Recorded service details for this device</p>
-                </div>
-                <span class="host-record-count">{{ host.rows|length }} {{ 'record' if host.rows|length == 1 else 'records' }}</span>
+        <div class="method-note-body">
+            <p>Risk is a simple project heuristic based on open ports and their configured service weights. It is a learning aid, not a CVSS score and not proof that a vulnerability exists. <a href="https://github.com/Ihab0Gomaa/PortScope/blob/main/docs/RISK_METHODOLOGY.md" target="_blank" rel="noopener noreferrer">Read the scoring method</a>.</p>
+            <div class="risk-legend">
+                <span><i class="risk-dot risk-low"></i>Low: 0–5</span>
+                <span><i class="risk-dot risk-medium"></i>Medium: 6–11</span>
+                <span><i class="risk-dot risk-high"></i>High: 12+</span>
             </div>
-            <div class="table-responsive host-port-table-wrap">
-                <table class="table align-middle host-port-table mb-0">
-                    <thead>
-                        <tr>
-                            <th scope="col">Port</th>
-                            <th scope="col">Protocol</th>
-                            <th scope="col">State</th>
-                            <th scope="col">Service</th>
-                            <th scope="col">Risk</th>
-                            <th scope="col">Details</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for row in host.rows %}
-                        {% set port_reference = host.port_references[loop.index0] %}
-                        {% set row_score = row[15] or 0 %}
-                        {% set row_open = (row[3] or '')|lower == 'open' %}
-                        {% set row_has_details = row[5] or row[6] or row[7] or row[8] or row[12] or row[13] or row[14] %}
-                        <tr>
-                            <td><span class="port-number">{{ row[2] if row[2] is not none else '—' }}</span></td>
-                            <td><span class="protocol-label">{{ (row[1] or '—')|upper }}</span></td>
-                            <td>
-                                <span class="state-pill {% if row_open %}state-open{% else %}state-other{% endif %}">
-                                    <span class="state-indicator"></span>{{ row[3] or 'Unknown' }}
-                                </span>
-                            </td>
-                            <td>
-                                <strong class="service-name">{{ row[4] or ('Host record' if row[2] is none else 'Unknown') }}</strong>
-                                {% if row[5] %}<span class="service-product">{{ row[5] }}</span>{% endif %}
-                                {% if port_reference %}
-                                <details class="service-reference">
-                                    <summary>
-                                        <span class="service-reference-label">Port reference</span>
-                                        <span>{{ port_reference.service_title }}</span>
-                                    </summary>
-                                    <div class="service-reference-content">
-                                        <span class="service-reference-kicker">
-                                            TEXTBOOK CASE PROJECT 3-1 · {{ port_reference.port }}/{{ port_reference.protocol|upper }}
-                                        </span>
-                                        <p>{{ port_reference.description }}</p>
-                                        <p class="service-reference-detection">{{ port_reference.detection_note }}</p>
-                                        <p class="service-reference-caveat">
-                                            A port assignment is a reference, not proof that this service is running
-                                            or that a vulnerability exists.
-                                        </p>
-                                        <a href="https://www.iana.org/assignments/service-names-port-numbers"
-                                           target="_blank" rel="noopener noreferrer">IANA service registry</a>
-                                    </div>
-                                </details>
-                                {% endif %}
-                            </td>
-                            <td>
-                                {% if row_open %}
-                                    <span class="risk-badge {% if row_score >= 12 %}risk-high{% elif row_score >= 6 %}risk-medium{% else %}risk-low{% endif %}">
-                                        {{ row_score }} · {% if row_score >= 12 %}High{% elif row_score >= 6 %}Medium{% else %}Low{% endif %}
-                                    </span>
-                                {% else %}
-                                    <span class="risk-badge risk-none">Not scored</span>
-                                {% endif %}
-                            </td>
-                            <td>
-                                {% if row_has_details %}
-                                <details class="port-more">
-                                    <summary>{{ icon('file', 'me-1') }}View</summary>
-                                    <div class="port-detail-grid">
-                                        {% if row[5] %}<div><span>Product</span><strong>{{ row[5] }}</strong></div>{% endif %}
-                                        {% if row[6] %}<div><span>Version</span><strong>{{ row[6] }}</strong></div>{% endif %}
-                                        {% if row[7] %}<div><span>Operating system</span><strong>{{ row[7] }}</strong></div>{% endif %}
-                                        {% if row[8] %}<div class="port-script"><span>Script output</span><pre>{{ row[8] }}</pre></div>{% endif %}
-                                        {% if row[12] %}<div><span>Uptime</span><strong>{{ row[12] }}</strong></div>{% endif %}
-                                        {% if row[13] %}<div><span>Last boot</span><strong>{{ row[13] }}</strong></div>{% endif %}
-                                        {% if row[14] %}<div class="port-script"><span>CPE</span><strong>{{ row[14] }}</strong></div>{% endif %}
-                                    </div>
-                                </details>
-                                {% else %}
-                                <span class="port-no-extra">No extra details</span>
-                                {% endif %}
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-            {% else %}
-            <div class="host-no-ports">
-                <span class="host-no-ports-icon">{{ icon('network') }}</span>
-                <div>
-                    <strong>No individual port records</strong>
-                    <p class="mb-0">The imported XML contains a host record without port details for this device.</p>
-                </div>
-            </div>
-            {% endif %}
-
-            <details class="host-tag-editor">
-                <summary>
-                    <span>{{ icon('tags', 'me-2') }}Device tags</span>
-                    <small>Edit saved labels</small>
-                </summary>
-                <div class="host-tag-content">
-                    <form method="POST" action="{{ url_for('scans.set_tags_route', session_id=session_id) }}" class="host-tag-form">
-                        <input type="hidden" name="ip" value="{{ host.ip }}">
-                        <input type="hidden" name="mac" value="{{ host.mac }}">
-                        <div>
-                            <label class="form-label" for="device-tag-{{ loop.index }}">Device tag</label>
-                            <input id="device-tag-{{ loop.index }}" type="text" name="device_tag"
-                                   value="{{ host.tags.global.device }}" class="form-control form-control-sm"
-                                   placeholder="e.g. Lab server">
-                            {% if host.tags.suggested.device and host.tags.suggested.device != host.tags.global.device %}
-                            <small class="tag-suggestion">Suggested: {{ host.tags.suggested.device }}</small>
-                            {% endif %}
-                        </div>
-                        <div>
-                            <label class="form-label" for="service-tag-{{ loop.index }}">Service tag</label>
-                            <input id="service-tag-{{ loop.index }}" type="text" name="service_tag"
-                                   value="{{ host.tags.global.service }}" class="form-control form-control-sm"
-                                   placeholder="e.g. Remote access">
-                            {% if host.tags.suggested.service and host.tags.suggested.service != host.tags.global.service %}
-                            <small class="tag-suggestion">Suggested: {{ host.tags.suggested.service }}</small>
-                            {% endif %}
-                        </div>
-                        <button type="submit" class="btn btn-primary btn-sm">Save tags</button>
-                    </form>
-                    {% if (host.tags.suggested.device and host.tags.suggested.device != host.tags.global.device) or
-                          (host.tags.suggested.service and host.tags.suggested.service != host.tags.global.service) %}
-                    <form method="POST" action="{{ url_for('scans.apply_suggested_tags', session_id=session_id) }}" class="suggested-tag-form">
-                        <input type="hidden" name="ip" value="{{ host.ip }}">
-                        <input type="hidden" name="mac" value="{{ host.mac }}">
-                        <input type="hidden" name="suggested_device" value="{{ host.tags.suggested.device or '' }}">
-                        <input type="hidden" name="suggested_service" value="{{ host.tags.suggested.service or '' }}">
-                        <button type="submit" class="btn btn-link btn-sm">Apply suggested tags</button>
-                    </form>
-                    {% endif %}
-                </div>
-            </details>
         </div>
     </details>
-    {% else %}
-    <div class="history-empty">
-        {{ icon('search') }}
-        <h3>No results found</h3>
-        <p>Try adjusting or clearing the filters to see more scan records.</p>
-        <a href="{{ url_for('scans.scan_detail', session_id=session_id) }}">Clear filters</a>
-    </div>
-    {% endfor %}
-</section>
+
+    {% set filters_active = filters.ip or filters.port or filters.service or filters.device_tag or filters.service_tag %}
+    <details class="filter-panel" {% if filters_active %}open{% endif %}>
+        <summary>
+            <span>{{ icon('filter') }} Filter device records</span>
+            {% if filters_active %}<span class="filter-applied-label">FILTERS APPLIED</span>{% endif %}
+        </summary>
+        <form method="get" class="scan-filter-grid" id="filter-form">
+            <div class="field-group">
+                <label for="ip">IP address</label>
+                <input type="text" name="ip" id="ip" class="form-control" value="{{ filters.ip or '' }}" placeholder="Any IP">
+            </div>
+            <div class="field-group">
+                <label for="port">Port</label>
+                <input type="text" name="port" id="port" class="form-control" value="{{ filters.port or '' }}" placeholder="Any port">
+            </div>
+            <div class="field-group">
+                <label for="service">Service</label>
+                <input type="text" name="service" id="service" class="form-control" value="{{ filters.service or '' }}" placeholder="Any service">
+            </div>
+            <div class="field-group">
+                <label for="device_tag">Device tag</label>
+                <select name="device_tag" id="device_tag" class="form-select">
+                    <option value="">All devices</option>
+                    {% for tag in all_device_tags %}
+                    <option value="{{ tag }}" {% if filters.device_tag == tag %}selected{% endif %}>{{ tag }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="field-group">
+                <label for="service_tag">Service tag</label>
+                <select name="service_tag" id="service_tag" class="form-select">
+                    <option value="">All tags</option>
+                    {% for tag in all_service_tags %}
+                    <option value="{{ tag }}" {% if filters.service_tag == tag %}selected{% endif %}>{{ tag }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="filter-actions">
+                <button type="submit" class="action-button action-button-primary">Apply filters</button>
+                {% if filters_active %}<a href="{{ url_for('scans.scan_detail', session_id=session_id) }}">Clear filters</a>{% endif %}
+            </div>
+        </form>
+    </details>
+
+    <section class="device-section" aria-label="Scanned devices">
+        <div class="device-section-heading">
+            <div>
+                <span class="section-kicker">HOSTS IN THIS SNAPSHOT</span>
+                <h2>Devices</h2>
+                <p>{{ host_groups|length }} device records in the current view.</p>
+            </div>
+        </div>
+
+        {% for host in host_groups %}
+        {% set score = host.risk_score %}
+        {% set risk_label = 'Not scored' if host.open_ports == 0 else ('High' if score >= 12 else ('Medium' if score >= 6 else 'Low')) %}
+        {% set risk_class = 'risk-none' if host.open_ports == 0 else ('risk-high' if score >= 12 else ('risk-medium' if score >= 6 else 'risk-low')) %}
+        {% set port_ratio = ((host.open_ports / host.port_count) * 100) if host.port_count else 0 %}
+        <details class="device-card" {% if loop.first %}open{% endif %}>
+            <summary class="device-card-summary" aria-label="Toggle details for device {{ host.ip }}">
+                <div class="device-identity">
+                    <span class="device-index">DEVICE {{ "%02d"|format(loop.index) }}</span>
+                    <div class="device-address">
+                        <code>{{ host.ip }}</code>
+                        {% if host.hostname %}<span>{{ host.hostname }}</span>{% endif %}
+                    </div>
+                    <div class="device-facts">
+                        {% if host.os %}<span>{{ icon('monitor') }} {{ host.os }}</span>{% endif %}
+                        {% if host.vendor %}<span>{{ host.vendor }}</span>{% endif %}
+                        {% if host.mac %}<span>MAC {{ host.mac }}</span>{% endif %}
+                    </div>
+                </div>
+                <div class="device-snapshot">
+                    <div class="device-risk">
+                        <span>PROJECT RISK INDICATOR</span>
+                        <strong class="risk-label {{ risk_class }}">{{ risk_label }}{% if host.open_ports %} · {{ score }}{% endif %}</strong>
+                    </div>
+                    <div class="device-port-summary">
+                        <div><strong>{{ host.open_ports }}</strong><span>open of {{ host.port_count }} port records</span></div>
+                        <div class="device-port-track" role="img" aria-label="{{ host.open_ports }} open of {{ host.port_count }} port records">
+                            <span style="width: {{ port_ratio|round(0) }}%"></span>
+                        </div>
+                        <small>Expand to review ports and tags <i aria-hidden="true"></i></small>
+                    </div>
+                </div>
+            </summary>
+
+            <div class="device-card-content">
+                {% if host.port_count %}
+                <div class="device-ports-heading">
+                    <div><h3>Ports and services</h3><p>Details recorded in the imported XML.</p></div>
+                    <span>{{ host.rows|length }} {{ 'record' if host.rows|length == 1 else 'records' }}</span>
+                </div>
+                <div class="table-viewport">
+                    <table class="data-table port-data-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">PORT</th>
+                                <th scope="col">PROTOCOL</th>
+                                <th scope="col">STATE</th>
+                                <th scope="col">SERVICE</th>
+                                <th scope="col">RISK</th>
+                                <th scope="col">DETAILS</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in host.rows %}
+                            {% set port_reference = host.port_references[loop.index0] %}
+                            {% set row_score = row[15] or 0 %}
+                            {% set row_open = (row[3] or '')|lower == 'open' %}
+                            {% set row_has_details = row[5] or row[6] or row[7] or row[8] or row[12] or row[13] or row[14] %}
+                            <tr>
+                                <td><code class="port-number">{{ row[2] if row[2] is not none else '—' }}</code></td>
+                                <td><span class="protocol-value">{{ (row[1] or '—')|upper }}</span></td>
+                                <td><span class="port-state {% if row_open %}state-open{% else %}state-other{% endif %}"><i></i>{{ row[3] or 'Unknown' }}</span></td>
+                                <td>
+                                    <strong class="service-name">{{ row[4] or ('Host record' if row[2] is none else 'Unknown') }}</strong>
+                                    {% if row[5] %}<small class="service-product">{{ row[5] }}</small>{% endif %}
+                                    {% if port_reference %}
+                                    <details class="port-reference">
+                                        <summary><span>Port reference</span> {{ port_reference.service_title }}</summary>
+                                        <div class="port-reference-content">
+                                            <strong>TEXTBOOK CASE PROJECT 3-1 · {{ port_reference.port }}/{{ port_reference.protocol|upper }}</strong>
+                                            <p>{{ port_reference.description }}</p>
+                                            <p>{{ port_reference.detection_note }}</p>
+                                            <p>A port assignment is a reference, not proof that this service is running or that a vulnerability exists.</p>
+                                            <a href="https://www.iana.org/assignments/service-names-port-numbers" target="_blank" rel="noopener noreferrer">IANA service registry</a>
+                                        </div>
+                                    </details>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if row_open %}
+                                    <span class="risk-label {% if row_score >= 12 %}risk-high{% elif row_score >= 6 %}risk-medium{% else %}risk-low{% endif %}">
+                                        {{ row_score }} · {% if row_score >= 12 %}High{% elif row_score >= 6 %}Medium{% else %}Low{% endif %}
+                                    </span>
+                                    {% else %}
+                                    <span class="risk-label risk-none">Not scored</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if row_has_details %}
+                                    <details class="record-details">
+                                        <summary>{{ icon('file') }} View fields</summary>
+                                        <div class="record-details-grid">
+                                            {% if row[5] %}<div><span>Product</span><strong>{{ row[5] }}</strong></div>{% endif %}
+                                            {% if row[6] %}<div><span>Version</span><strong>{{ row[6] }}</strong></div>{% endif %}
+                                            {% if row[7] %}<div><span>Operating system</span><strong>{{ row[7] }}</strong></div>{% endif %}
+                                            {% if row[8] %}<div class="wide-field"><span>Script output</span><pre>{{ row[8] }}</pre></div>{% endif %}
+                                            {% if row[12] %}<div><span>Uptime</span><strong>{{ row[12] }}</strong></div>{% endif %}
+                                            {% if row[13] %}<div><span>Last boot</span><strong>{{ row[13] }}</strong></div>{% endif %}
+                                            {% if row[14] %}<div class="wide-field"><span>CPE</span><strong>{{ row[14] }}</strong></div>{% endif %}
+                                        </div>
+                                    </details>
+                                    {% else %}
+                                    <span class="muted-cell">No extra details</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="host-without-ports">
+                    <span>{{ icon('network') }}</span>
+                    <div><strong>No individual port records</strong><p>The imported XML contains a host record without port details for this device.</p></div>
+                </div>
+                {% endif %}
+
+                <details class="device-tag-editor">
+                    <summary><span>{{ icon('tags') }} Device tags</span><small>Edit saved labels</small></summary>
+                    <div class="device-tag-editor-content">
+                        <form method="POST" action="{{ url_for('scans.set_tags_route', session_id=session_id) }}" class="device-tag-form">
+                            <input type="hidden" name="ip" value="{{ host.ip }}">
+                            <input type="hidden" name="mac" value="{{ host.mac }}">
+                            <div class="field-group">
+                                <label for="device-tag-{{ loop.index }}">Device tag</label>
+                                <input id="device-tag-{{ loop.index }}" type="text" name="device_tag"
+                                       value="{{ host.tags.global.device }}" class="form-control" placeholder="e.g. Lab server">
+                                {% if host.tags.suggested.device and host.tags.suggested.device != host.tags.global.device %}
+                                <small class="tag-suggestion">Suggested: {{ host.tags.suggested.device }}</small>
+                                {% endif %}
+                            </div>
+                            <div class="field-group">
+                                <label for="service-tag-{{ loop.index }}">Service tag</label>
+                                <input id="service-tag-{{ loop.index }}" type="text" name="service_tag"
+                                       value="{{ host.tags.global.service }}" class="form-control" placeholder="e.g. Remote access">
+                                {% if host.tags.suggested.service and host.tags.suggested.service != host.tags.global.service %}
+                                <small class="tag-suggestion">Suggested: {{ host.tags.suggested.service }}</small>
+                                {% endif %}
+                            </div>
+                            <button type="submit" class="action-button action-button-primary">Save tags</button>
+                        </form>
+                        {% if (host.tags.suggested.device and host.tags.suggested.device != host.tags.global.device) or
+                              (host.tags.suggested.service and host.tags.suggested.service != host.tags.global.service) %}
+                        <form method="POST" action="{{ url_for('scans.apply_suggested_tags', session_id=session_id) }}" class="suggested-tag-form">
+                            <input type="hidden" name="ip" value="{{ host.ip }}">
+                            <input type="hidden" name="mac" value="{{ host.mac }}">
+                            <input type="hidden" name="suggested_device" value="{{ host.tags.suggested.device or '' }}">
+                            <input type="hidden" name="suggested_service" value="{{ host.tags.suggested.service or '' }}">
+                            <button type="submit" class="text-action">Apply suggested tags</button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </details>
+            </div>
+        </details>
+        {% else %}
+        <div class="results-empty-state">
+            {{ icon('search') }}
+            <h3>No results found</h3>
+            <p>Try adjusting or clearing the filters to see more scan records.</p>
+            <a href="{{ url_for('scans.scan_detail', session_id=session_id) }}">Clear filters</a>
+        </div>
+        {% endfor %}
+    </section>
+</div>
 {% endblock %}
