@@ -320,6 +320,20 @@ def main():
         require('value="integration" selected' in filtered_homepage_html,
                 "The selected scan type was not retained in the filter")
 
+        connection.request("GET", "/?scan_type=no-matching-session")
+        no_match_response = connection.getresponse()
+        no_match_status = no_match_response.status
+        no_match_html = no_match_response.read().decode("utf-8", errors="replace")
+        require(no_match_status == 200, "No-match session filter did not return HTTP 200")
+        require("No saved sessions match these filters." in no_match_html,
+                "An empty filter result was not distinguished from a fresh workspace")
+        require("first-run-workspace" not in no_match_html,
+                "A user with saved sessions was incorrectly shown first-run onboarding")
+        require("1 saved session" in no_match_html,
+                "The no-match state did not retain the true workspace session count")
+        require('value="integration"' in no_match_html,
+                "Available scan-type filters disappeared when the selected filter had no matches")
+
         connection.request("GET", f"/logs/{redirect_location.rsplit('/', 1)[-1]}")
         log_response = connection.getresponse()
         log_html = log_response.read().decode("utf-8", errors="replace")

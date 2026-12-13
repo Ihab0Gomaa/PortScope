@@ -909,3 +909,10 @@ body.app-shell .table tbody td { vertical-align: middle; }
  .workspace-history-heading h2 { font-size:19px; }
  .first-run-sample { align-items:flex-start; flex-direction:column; }
 }
+
+.workspace-no-results { display:flex; flex-direction:column; align-items:flex-start; gap:6px; margin:0 19px 18px; padding:19px; border:1px dashed #d9e4d8; border-radius:8px; background:#fafcf8; }
+.workspace-no-results strong { color:#3f5f4d; font-size:13px; font-weight:760; }
+.workspace-no-results p { margin:0; color:#7f8f84; font-size:11px; line-height:1.6; }
+.workspace-no-results a { display:inline-flex; margin-top:3px; color:#397657; font-size:10px; font-weight:750; text-decoration:none; }
+.workspace-no-results a:hover { color:#20563a; text-decoration:underline; }
+@media (max-width:520px) { .workspace-no-results { margin-inline:14px; padding:14px; } }
