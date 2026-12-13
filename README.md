@@ -27,7 +27,9 @@ Keep the small console window open while using PortScope. Press **Ctrl+C** in th
 - **app/services/** — application workflows such as validating and importing Nmap XML.
 - **app/repositories/** — focused persistence operations for scan sessions, scan results, and tags.
 - **app/utils/** — parser, database queries, and focused domain helpers.
-- **app/templates/** and **app/static/** — page templates and interface assets.
+- **app/templates/** — page templates, shared partials, and reusable presentation macros.
+- **app/static/css/portscope-interface.css** — the single local interface stylesheet and responsive design system.
+- **app/static/js/portscope.js** — small local interactions for navigation-adjacent controls, import feedback, and tag search.
 - **docs/** — setup instructions and the risk-scoring explanation.
 - **tests/** — automated application and Windows compatibility tests.
 - **Start-PortScope.bat** — normal one-click Windows launcher.
@@ -51,7 +53,7 @@ PortScope reviews existing scan output. It does not run Nmap, perform live netwo
 
 - Python and Flask
 - SQLite
-- Jinja templates and Bootstrap
+- Jinja templates with local CSS and lightweight JavaScript
 - Nmap XML input
 
 ## Run locally on Windows
