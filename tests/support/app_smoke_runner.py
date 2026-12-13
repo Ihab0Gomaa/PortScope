@@ -166,6 +166,12 @@ def main():
                 "Comparison or tag-library styles were not served")
         require(".log-reader-panel" in css_content,
                 "Scan log reader styles were not served")
+        compact_import_selector = ".xml-import-form--compact > .action-button.action-button-primary"
+        require(compact_import_selector in css_content,
+                "Compact XML import button sizing was not served")
+        compact_import_rule = css_content.split(compact_import_selector, 1)[1].split("}", 1)[0]
+        require("width: auto" in compact_import_rule and "min-width: 145px" in compact_import_rule,
+                "Compact XML import button must not cover the file picker")
         require("@media (max-width: 760px)" in css_content,
                 "Responsive interface styles were not served")
         require("@media (prefers-reduced-motion: reduce)" in css_content,
