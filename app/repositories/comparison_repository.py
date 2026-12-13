@@ -77,7 +77,10 @@ def compute_diff(old_id, new_id, *, database_path=None):
         removed_hosts = old_hosts - new_hosts
         port_changes = {}
 
-        for ip in new_hosts.union(old_hosts):
+        # New and missing hosts are reported separately above. Compare port
+        # details only for IP addresses present in both snapshots so one host
+        # is not counted again as a list of added or removed ports.
+        for ip in sorted(new_hosts.intersection(old_hosts)):
             new_data = load_ports(new_id, ip)
             old_data = load_ports(old_id, ip)
 
