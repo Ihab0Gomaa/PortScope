@@ -140,6 +140,116 @@ class NmapXmlImportTests(unittest.TestCase):
 
         self.assertEqual(("2026-12-08 20:59:00", "security"), metadata)
 
+    def test_scaninfo_metadata_takes_priority_over_generated_filename(self):
+        xml_path = self.temp_root / "uploaded_export_20261208T070000_a1b2c3d4e5.xml"
+        xml_path.write_text(
+            """<nmaprun>
+              <scaninfo type="syn" protocol="tcp" numservices="1" services="22" />
+              <host>
+                <status state="up" />
+                <address addr="192.0.2.41" addrtype="ipv4" />
+                <ports />
+              </host>
+            </nmaprun>""",
+            encoding="utf-8",
+        )
+
+        session_id = parse2_nmap.parse_and_insert(str(xml_path))
+        with closing(sqlite3.connect(self.database_path)) as conn:
+            scan_type = conn.execute(
+                "SELECT scan_type FROM scan_sessions WHERE id = ?",
+                (session_id,),
+            ).fetchone()[0]
+
+        self.assertEqual("syn", scan_type)
+
+    def test_mixed_scaninfo_types_are_recorded_as_mixed(self):
+        xml_path = self.temp_root / "uploaded_export.xml"
+        xml_path.write_text(
+            """<nmaprun>
+              <scaninfo type="syn" protocol="tcp" numservices="1" services="22" />
+              <scaninfo type="udp" protocol="udp" numservices="1" services="53" />
+            </nmaprun>""",
+            encoding="utf-8",
+        )
+
+        session_id = parse2_nmap.parse_and_insert(str(xml_path))
+        with closing(sqlite3.connect(self.database_path)) as conn:
+            scan_type = conn.execute(
+                "SELECT scan_type FROM scan_sessions WHERE id = ?",
+                (session_id,),
+            ).fetchone()[0]
+
+        self.assertEqual("mixed", scan_type)
+
+    def test_ipv6_addresses_are_preserved_and_ipv4_remains_preferred(self):
+        xml_path = self.temp_root / "ipv6-scan.xml"
+        xml_path.write_text(
+            """<nmaprun>
+              <host>
+                <status state="up" />
+                <address addr="2001:db8::10" addrtype="ipv6" />
+                <ports />
+              </host>
+              <host>
+                <status state="up" />
+                <address addr="2001:db8::20" addrtype="ipv6" />
+                <address addr="192.0.2.42" addrtype="ipv4" />
+                <ports />
+              </host>
+            </nmaprun>""",
+            encoding="utf-8",
+        )
+
+        session_id = parse2_nmap.parse_and_insert(str(xml_path))
+        with closing(sqlite3.connect(self.database_path)) as conn:
+            addresses = {
+                row[0]
+                for row in conn.execute(
+                    "SELECT DISTINCT ip FROM scan_results WHERE session_id = ?",
+                    (session_id,),
+                )
+            }
+
+        self.assertEqual({"2001:db8::10", "192.0.2.42"}, addresses)
+        self.assertNotIn("unknown", addresses)
+
+    def test_device_summaries_count_distinct_normalized_mac_identities(self):
+        xml_path = self.temp_root / "shared-ip-devices.xml"
+        xml_path.write_text(
+            """<nmaprun>
+              <host>
+                <status state="up" />
+                <address addr="192.0.2.43" addrtype="ipv4" />
+                <address addr="AA:BB:CC:DD:EE:01" addrtype="mac" />
+                <ports><port protocol="tcp" portid="22"><state state="open" /><service name="ssh" /></port></ports>
+              </host>
+              <host>
+                <status state="up" />
+                <address addr="192.0.2.43" addrtype="ipv4" />
+                <address addr="aa-bb-cc-dd-ee-01" addrtype="mac" />
+                <ports><port protocol="tcp" portid="80"><state state="open" /><service name="http" /></port></ports>
+              </host>
+              <host>
+                <status state="up" />
+                <address addr="192.0.2.43" addrtype="ipv4" />
+                <address addr="AA:BB:CC:DD:EE:02" addrtype="mac" />
+                <ports><port protocol="tcp" portid="443"><state state="open" /><service name="https" /></port></ports>
+              </host>
+            </nmaprun>""",
+            encoding="utf-8",
+        )
+
+        session_id = parse2_nmap.parse_and_insert(str(xml_path))
+        summary = db_utils.get_scan_summary(session_id)
+        session_metrics = db_utils.get_session_metrics([session_id])
+        dashboard_summary = db_utils.get_dashboard_summary([session_id])
+
+        self.assertEqual(2, summary["total_hosts"])
+        self.assertEqual(2, session_metrics[session_id]["hosts"])
+        self.assertEqual(2, dashboard_summary["host_records"])
+        self.assertEqual(3, summary["open_ports"])
+
     def test_summary_excludes_host_only_fallback_from_services_and_dashboard_counts(self):
         source = Path(__file__).resolve().parents[1] / "app" / "static" / "sample_nmap.xml"
         first_session = parse2_nmap.parse_and_insert(str(source))
