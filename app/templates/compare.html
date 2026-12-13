@@ -33,6 +33,7 @@
         {{ summary_metric('ADDED HOSTS', diff.added_hosts|length) }}
         {{ summary_metric('HOSTS MISSING LATER', diff.removed_hosts|length) }}
         {{ summary_metric('PORT CHANGES ON SHARED IPs', port_change_count.value) }}
+        {{ summary_metric('MAC IDENTITY REVIEWS', diff.identity_mismatches|length) }}
     </section>
 
     <div class="change-legend" aria-label="Change types">
@@ -42,8 +43,35 @@
     </div>
 
     <p class="comparison-caveat">
-        These results compare records in the two imported XML files. Port changes below are limited to IP addresses recorded in both snapshots; new and missing IP addresses are listed separately. A host missing from the later file is not necessarily offline, because scan timing, options, and selected scope can affect what each file contains.
+        These results compare records in the two imported XML files. Port changes are compared for IPs recorded in both snapshots. When both files include MAC addresses for an IP but the recorded MAC sets differ, PortScope withholds the port comparison and lists the identity for review. If MAC data is missing on either side, matching falls back to IP. A device that changes IP is listed as missing/new rather than matched across addresses. A host missing from the later file is not necessarily offline, because scan timing, options, and selected scope can affect what each file contains.
     </p>
+
+    {% if diff.identity_mismatches %}
+    <section class="identity-review-panel" aria-labelledby="identity-review-heading">
+        <div class="identity-review-heading">
+            <div>
+                <span class="section-kicker">MAC ADDRESS DIFFERENCES</span>
+                <h2 id="identity-review-heading">Device identity needs review</h2>
+                <p>The same IP has different non-empty MAC data between snapshots. Port details were withheld to avoid attributing one device's changes to another.</p>
+            </div>
+        </div>
+        <div class="identity-review-list">
+            {% for item in diff.identity_mismatches %}
+            <article class="identity-review-item">
+                <code class="identity-review-ip">{{ item.ip }}</code>
+                <div class="identity-review-side">
+                    <span>Earlier snapshot</span>
+                    {% for mac in item.old_macs %}<code>{{ mac }}</code>{% endfor %}
+                </div>
+                <div class="identity-review-side">
+                    <span>Later snapshot</span>
+                    {% for mac in item.new_macs %}<code>{{ mac }}</code>{% endfor %}
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
 
     {% if diff.added_hosts or diff.removed_hosts %}
     <div class="host-difference-panels">
@@ -151,8 +179,12 @@
         {% else %}
         <div class="results-empty-state comparison-no-changes">
             {{ icon('check-circle') }}
-            <h3>No port or service changes found</h3>
+            <h3>No confirmed port changes to display</h3>
+            {% if diff.identity_mismatches %}
+            <p>Port changes were withheld for the IP addresses listed in the identity review above. The remaining comparable records contain no port or service differences.</p>
+            {% else %}
             <p>The selected sessions contain no differences in the recorded port details.</p>
+            {% endif %}
         </div>
         {% endfor %}
     </section>

@@ -629,7 +629,7 @@ body.app-shell .table tbody td { vertical-align: middle; }
 .comparison-session-side > small { color: #87968b; font-size: 10px; }
 .comparison-arrow { width: 30px; height: 30px; display: grid; place-items: center; border: 1px solid #e2e9e0; border-radius: 50%; color: #6f8e7b; background: #f8fbf6; }
 .comparison-arrow .ui-icon { width: 14px; height: 14px; }
-.comparison-metrics { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); border-top: 1px solid #e0e8df; border-bottom: 1px solid #e0e8df; background: rgba(255,255,255,.45); }
+.comparison-metrics { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); border-top: 1px solid #e0e8df; border-bottom: 1px solid #e0e8df; background: rgba(255,255,255,.45); }
 .comparison-metrics .summary-metric { padding: 11px 15px; }
 .comparison-metrics .summary-metric > strong { font-size: 23px; }
 .change-legend { display: flex; align-items: center; flex-wrap: wrap; gap: 13px; color: #7f8e83; font-size: 10px; }
@@ -713,6 +713,7 @@ body.app-shell .table tbody td { vertical-align: middle; }
 .script-earlier-changed { border-left: 3px solid #c48b7a; }
 .script-later-changed { border-left: 3px solid #6da27b; }
 @media (max-width: 760px) {
+  .comparison-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .comparison-select-form { grid-template-columns: 1fr; }
   .comparison-direction { transform: rotate(90deg); }
   .comparison-select-actions { grid-column: auto; align-items: flex-start; flex-direction: column; }
@@ -1083,6 +1084,79 @@ body.app-shell .table tbody td { vertical-align: middle; }
 @media (max-width: 480px) {
   .scan-insight-list {
     grid-template-columns: 1fr;
+  }
+}
+
+/* Conservative device-identity review in scan comparisons. */
+.identity-review-panel {
+  display: grid;
+  gap: 11px;
+  padding: 15px;
+  border: 1px solid #e9dfc9;
+  border-left: 3px solid #c49a59;
+  border-radius: 8px;
+  background: #fffdf8;
+}
+.identity-review-heading h2 {
+  margin: 4px 0 3px;
+  color: #66563e;
+  font-size: 16px;
+  font-weight: 760;
+  letter-spacing: -.03em;
+}
+.identity-review-heading p {
+  max-width: 760px;
+  margin: 0;
+  color: #8a7b63;
+  font-size: 10px;
+  line-height: 1.6;
+}
+.identity-review-list {
+  display: grid;
+  gap: 7px;
+}
+.identity-review-item {
+  display: grid;
+  grid-template-columns: minmax(120px,.7fr) repeat(2,minmax(0,1fr));
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border: 1px solid #eee6d7;
+  border-radius: 6px;
+  background: #fff;
+}
+.identity-review-ip {
+  color: #705d40;
+  font-size: 11px;
+  font-weight: 740;
+  overflow-wrap: anywhere;
+}
+.identity-review-side {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  min-width: 0;
+}
+.identity-review-side > span {
+  width: 100%;
+  color: #9a8d77;
+  font-size: 9px;
+  font-weight: 720;
+}
+.identity-review-side > code {
+  padding: 3px 5px;
+  border: 1px solid #eee5d5;
+  border-radius: 4px;
+  color: #796444;
+  background: #fbf7ee;
+  font-size: 9px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 760px) {
+  .identity-review-item {
+    grid-template-columns: 1fr;
+    gap: 8px;
   }
 }
 

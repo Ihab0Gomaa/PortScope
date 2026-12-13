@@ -81,28 +81,37 @@ class ScanComparisonTests(unittest.TestCase):
                 ),
             )
 
-    def test_comparison_does_not_reuse_global_tag_from_a_different_mac(self):
+    def test_comparison_withholds_port_diff_when_nonempty_macs_disagree(self):
         ip = "192.0.2.53"
         old_mac = "AA:BB:CC:DD:EE:01"
         new_mac = "AA:BB:CC:DD:EE:02"
         self.insert_result(self.old_id, "tcp", 22, "ssh", "9.5", ip=ip, mac=old_mac)
         self.insert_result(self.new_id, "tcp", 22, "ssh", "9.6", ip=ip, mac=new_mac)
 
-        with closing(sqlite3.connect(self.database_path)) as conn, conn:
-            conn.execute(
-                "INSERT INTO global_tags (ip, mac_addr, device_tag, service_tag) VALUES (?, ?, ?, ?)",
-                (ip, old_mac, "Previous device", "Previous service"),
-            )
-
         diff = db_utils.compute_diff(self.old_id, self.new_id)
 
-        self.assertEqual([], diff["port_changes"][ip]["tags"])
+        self.assertEqual({}, diff["port_changes"])
+        self.assertEqual(
+            [{"ip": ip, "old_macs": [old_mac], "new_macs": [new_mac]}],
+            diff["identity_mismatches"],
+        )
+
+        response = self.client.get(
+            "/compare/view",
+            query_string={"old_id": self.old_id, "new_id": self.new_id},
+        )
+        self.assertEqual(200, response.status_code)
+        page = " ".join(response.get_data(as_text=True).split())
+        self.assertIn("Device identity needs review", page)
+        self.assertIn(old_mac, page)
+        self.assertIn(new_mac, page)
+        self.assertIn("Port details were withheld", page)
 
     def test_comparison_uses_global_tag_for_the_matching_mac(self):
         ip = "192.0.2.54"
         mac = "AA:BB:CC:DD:EE:03"
         self.insert_result(self.old_id, "tcp", 22, "ssh", "9.5", ip=ip, mac=mac)
-        self.insert_result(self.new_id, "tcp", 22, "ssh", "9.6", ip=ip, mac=mac)
+        self.insert_result(self.new_id, "tcp", 22, "ssh", "9.6", ip=ip, mac="aa-bb-cc-dd-ee-03")
 
         with closing(sqlite3.connect(self.database_path)) as conn, conn:
             conn.execute(
@@ -116,6 +125,23 @@ class ScanComparisonTests(unittest.TestCase):
             ["Device: Known host", "Service: Admin device"],
             diff["port_changes"][ip]["tags"],
         )
+
+    def test_comparison_falls_back_to_ip_when_mac_is_missing_on_one_side(self):
+        ip = "192.0.2.56"
+        self.insert_result(
+            self.old_id, "tcp", 22, "ssh", "9.5",
+            ip=ip, mac="AA:BB:CC:DD:EE:10",
+        )
+        self.insert_result(self.new_id, "tcp", 22, "ssh", "9.6", ip=ip)
+
+        diff = db_utils.compute_diff(self.old_id, self.new_id)
+
+        self.assertEqual([], diff["identity_mismatches"])
+        self.assertIn(ip, diff["port_changes"])
+        row = diff["port_changes"][ip]["side_by_side"][0]
+        self.assertEqual("changed", row["change_type"])
+        self.assertEqual("9.5", row["full_old"]["version"])
+        self.assertEqual("9.6", row["full_new"]["version"])
 
     def test_comparison_page_explains_snapshot_limitations(self):
         response = self.client.get(
@@ -184,7 +210,8 @@ class ScanComparisonTests(unittest.TestCase):
         self.assertEqual(200, response.status_code)
         page = response.get_data(as_text=True)
         self.assertIn("PORT CHANGES ON SHARED IPs", page)
-        self.assertIn("new and missing IP addresses are listed separately", page)
+        self.assertIn("Hosts recorded only in the later scan", page)
+        self.assertIn("Hosts missing from the later scan", page)
 
     def test_added_and_removed_ports_are_classified(self):
         self.insert_result(self.old_id, "tcp", 22, "ssh", "9.6")

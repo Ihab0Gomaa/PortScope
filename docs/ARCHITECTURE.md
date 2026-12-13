@@ -39,7 +39,7 @@ The parser remains a separate process so parser failures do not leave a database
 SQLite stores the imported sessions, parsed scan results, upload history, and device/service tags. The database and uploaded files are kept outside the source tree during normal Windows use.
 
 - `scan_repository.py` owns saved-session and scan-result queries.
-- `comparison_repository.py` compares hosts and ports across two saved sessions. Port identity includes both protocol and port number.
+- `comparison_repository.py` compares hosts and ports across two saved sessions. Port identity includes both protocol and port number. When the same IP has different non-empty MAC sets in the two snapshots, PortScope withholds the port comparison and lists the identity for review. If MAC data is missing on either side, it falls back to IP matching. A device that moves to a different IP is currently listed as missing/new rather than matched across addresses.
 - `tag_repository.py` owns global and session-scoped device/service labels. Global identity uses IP and normalized MAC when available.
 - `db_utils.py` initializes the schema and retains compatibility helpers for the parser and routes.
 
