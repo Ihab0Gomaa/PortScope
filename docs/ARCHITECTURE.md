@@ -1,38 +1,64 @@
-# PortScope application architecture
+# Application architecture
 
-## Request layer
+## Application flow
 
-Flask route modules handle HTTP concerns only: read request values, call an application service or database query, and select the response or template.
+PortScope is a local Flask application. Its normal Windows entry point is `Start-PortScope.bat`, which starts `run_local.py`.
 
-## Import service
+The launcher:
+- creates the per-user data directories under `%LOCALAPPDATA%\PortScope`;
+- creates or reuses the local secret;
+- configures the SQLite database, XML upload, and log paths;
+- disables Flask debug mode;
+- binds the server to `127.0.0.1` and opens the browser after startup.
 
-`app/services/scan_import.py` owns the Nmap XML import workflow:
+The application does not scan networks or connect to imported hosts. Its input is an Nmap XML file selected by the user.
 
-1. Check the uploaded filename and extension.
-2. Validate XML structure, size, and entity-declaration policy.
-3. Compare a SHA-256 digest with prior imported XML files to avoid duplicate imports.
-4. Create a safe stored filename and persist the uploaded XML.
-5. Run `app/utils/parse2_nmap.py` as a separate process.
-6. Validate the parser's returned session ID and clean up files on failure.
-7. Register the successful upload in SQLite.
+## Request and presentation layers
 
-The service does not render pages or flash messages. It raises typed exceptions so the Flask route can decide how to respond.
+Flask blueprints in `app/routes/` handle page requests, form data, redirects, and user-facing messages. The shared Jinja layout lives in `app/templates/layout.html`; navigation, notifications, footer, and import controls are isolated in reusable partials.
 
-## Parser process boundary
+All screens use one local stylesheet, `app/static/css/portscope-interface.css`, and the small local script, `app/static/js/portscope.js`. The interface does not need a remote CDN, font service, front-end framework, or icon package at runtime.
 
-The parser is still invoked in a separate Python process. This preserves the current database-import behavior while keeping parser crashes and unexpected exits outside the Flask request process. Replacing this boundary is a separate future refactor, not part of this task.
+## XML import boundary
+
+`app/services/scan_import.py` owns the import workflow:
+
+1. Check the uploaded file and extension.
+2. Enforce the size and XML safety rules.
+3. Validate the Nmap XML structure.
+4. Detect duplicate content.
+5. Store the XML under a safe generated filename.
+6. Run `app/utils/parse2_nmap.py` as a separate process.
+7. Validate the returned session ID and clean up on failure.
+8. Register the successful upload in SQLite.
+
+The parser remains a separate process so parser failures do not leave a database connection open inside the Flask request process.
+
+## Data and repository layer
+
+SQLite stores the imported sessions, parsed scan results, upload history, and device/service tags. The database and uploaded files are kept outside the source tree during normal Windows use.
+
+- `scan_repository.py` owns saved-session and scan-result queries.
+- `comparison_repository.py` compares hosts and ports across two saved sessions. Port identity includes both protocol and port number.
+- `tag_repository.py` owns global and session-scoped device/service labels. Global identity uses IP and normalized MAC when available.
+- `db_utils.py` initializes the schema and retains compatibility helpers for the parser and routes.
+
+A workspace reset is an explicit, confirmed action. It clears the workspace's database records but does not remove the local database file, generated secret, or original XML/log files.
+
+## Security and limitations
+
+- The server binds to loopback (`127.0.0.1`) and debug mode is disabled by the normal launcher.
+- XML upload validation rejects malformed or unsupported input and limits files to 10 MB.
+- Response headers include a restrictive Content Security Policy and standard browser security headers.
+- PortScope has no authentication or multi-user role system; it is intended as a local, single-user application.
+- Findings and risk values are limited observations from imported scan data. They are not vulnerability verdicts, proof of compromise, or a replacement for a security assessment.
 
 ## Verification
 
-- Upload validation tests exercise invalid extensions, empty/malformed/non-Nmap XML, oversized files, entity declarations, and duplicates.
-- Additional service tests exercise parser failures, missing session IDs, file cleanup, and upload-history failures.
-- The end-to-end HTTP smoke test exercises a successful XML import through the real Flask server using isolated temporary data paths.
+Run:
 
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
 
-## Presentation layer
-
-The application uses one shared Jinja layout in `app/templates/layout.html`. Its header/navigation, flash notifications, and footer are isolated in `app/templates/partials/`; shared page-heading and summary-metric macros live in `_components.html`.
-
-All user-facing screens use the same local interface stylesheet, `app/static/css/portscope-interface.css`, and the small local interaction script, `app/static/js/portscope.js`. The interface does not rely on a Bootstrap stylesheet, icon font, date-picker library, remote font, or CDN script. Responsive navigation, visible keyboard focus, and reduced-motion preferences are handled locally.
-
-This presentation layer is intentionally separate from the Flask routes and repositories. Rebuilding the interface does not change how scan XML is validated, parsed, persisted, compared, or tagged.
+The tests use temporary SQLite databases, synthetic XML fixtures, and a local loopback HTTP server. The HTTP smoke flow covers the fresh workspace, XML import, scan review, comparison, tags, logs, and explicit workspace reset. CI runs on Linux and Windows.
