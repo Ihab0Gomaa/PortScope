@@ -84,13 +84,13 @@ Status: **Complete** · Priority: **P2**
 - [x] Update README and architecture documentation to match the rebuilt presentation layer.
 
 ### Phase 7 — Final verification and local handoff
-Status: **In progress** · Priority: **P0 final gate**
+Status: **Ready for local handoff** · Priority: **P0 final gate**
 
 - [x] Run all automated tests and the local HTTP smoke test on Linux and Windows.
 - [x] Verify a fresh workspace is empty and import/sample flows still work.
 - [x] Verify the Windows launcher and persistent user-data paths are unchanged.
-- [ ] Review merged main commit and ensure no open rebuild PRs remain.
-- [ ] Only then provide one final local synchronization and launch sequence.
+- [x] Review merged main commit and ensure no open rebuild PRs remain.
+- [ ] Apply the one final synchronization and launch on the user's Windows machine.
 
 ## Current execution log
 
@@ -104,6 +104,9 @@ Status: **In progress** · Priority: **P0 final gate**
 | 2026-12-13 | Updated local content-security policy, README, architecture notes, and route-level shell smoke assertions | Implemented |
 | 2026-12-13 | CI run #280 — Linux Python 3.11 and Windows Python 3.12 | 74/74 tests passed on both platforms; HTTP smoke passed |
 | 2026-12-13 | Corrected the existing comparison button-label assertion without changing the comparison flow | Complete |
+| 2026-12-13 | Merged PR #32 as `e6d9f8b`; verified `main` contains the new single stylesheet and no legacy CSS files | Complete |
+| 2026-12-13 | Post-merge CI run #282 — Linux and Windows | 74/74 tests passed on both platforms; HTTP smoke passed |
+| 2026-12-13 | Checked repository pull-request queue after merge | No open pull requests; local Windows handoff is the only remaining step |
 
 ## Definition of done
 
