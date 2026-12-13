@@ -4,86 +4,118 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#f2f6f9">
-    <meta name="description" content="PortScope — review imported Nmap XML scan results">
+    <meta name="theme-color" content="#111e2d">
+    <meta name="description" content="PortScope — a focused workspace for reviewing imported Nmap XML scan results">
     <title>{% block title %}PortScope{% endblock %}</title>
-
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/portscope.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/portscope-refresh.css', v='2') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/portscope-studio.css', v='1') }}">
 </head>
-<body class="ports-body">
+<body class="ports-body studio-body">
     <a class="skip-to-content" href="#main-content">Skip to main content</a>
-    <nav class="navbar navbar-expand-lg ports-navbar" aria-label="Main navigation">
-        <div class="container-xl">
-            <a class="navbar-brand ports-brand" href="{{ url_for('core.index') }}" aria-label="PortScope home">
-                <span class="ports-brand-mark">{{ icon('shield-check') }}</span>
-                <span class="ports-brand-copy">
+    <div class="studio-layout">
+        <aside class="studio-sidebar" aria-label="Main navigation">
+            <a class="studio-brand" href="{{ url_for('core.index') }}" aria-label="PortScope home">
+                <span class="studio-brand-mark">P<span>.</span></span>
+                <span class="studio-brand-copy">
                     <strong>PortScope</strong>
-                    <small>NETWORK SCAN REVIEW</small>
+                    <small>NETWORK INTELLIGENCE</small>
                 </span>
             </a>
 
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#portsMainNav"
-                    aria-controls="portsMainNav" aria-expanded="false" aria-label="Toggle navigation">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-
-            <div class="collapse navbar-collapse" id="portsMainNav">
-                <span class="ports-nav-meta"><span class="nav-status-dot"></span> LOCAL XML WORKSPACE</span>
-                <ul class="navbar-nav ms-auto align-items-lg-center ports-nav-links">
-                    <li class="nav-item">
-                        <a class="nav-link {% if request.endpoint in ['core.index', 'scans.scan_detail', 'scans.view_logs'] %}active{% endif %}"
-                           href="{{ url_for('core.index') }}"
-                           {% if request.endpoint in ['core.index', 'scans.scan_detail', 'scans.view_logs'] %}aria-current="page"{% endif %}>
-                            {{ icon('grid', 'nav-icon') }}Dashboard
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link {% if request.endpoint in ['compare.compare_form', 'compare.compare_view', 'compare.full_info'] %}active{% endif %}"
-                           href="{{ url_for('compare.compare_form') }}"
-                           {% if request.endpoint in ['compare.compare_form', 'compare.compare_view', 'compare.full_info'] %}aria-current="page"{% endif %}>
-                            {{ icon('arrows-left-right', 'nav-icon') }}Compare
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link {% if request.endpoint == 'tagging.tag_inventory' %}active{% endif %}"
-                           href="{{ url_for('tagging.tag_inventory') }}"
-                           {% if request.endpoint == 'tagging.tag_inventory' %}aria-current="page"{% endif %}>
-                            {{ icon('tags', 'nav-icon') }}Tags
-                        </a>
-                    </li>
-                </ul>
+            <div class="studio-nav-group">
+                <span class="studio-nav-heading">WORKSPACE</span>
+                <a class="studio-nav-link {% if request.endpoint in ['core.index', 'scans.scan_detail', 'scans.view_logs'] %}is-active{% endif %}"
+                   href="{{ url_for('core.index') }}"
+                   {% if request.endpoint in ['core.index', 'scans.scan_detail', 'scans.view_logs'] %}aria-current="page"{% endif %}>
+                    {{ icon('grid') }}<span>Overview</span>
+                    {% if request.endpoint == 'core.index' %}<i class="studio-nav-marker"></i>{% endif %}
+                </a>
+                <a class="studio-nav-link {% if request.endpoint in ['compare.compare_form', 'compare.compare_view', 'compare.full_info'] %}is-active{% endif %}"
+                   href="{{ url_for('compare.compare_form') }}"
+                   {% if request.endpoint in ['compare.compare_form', 'compare.compare_view', 'compare.full_info'] %}aria-current="page"{% endif %}>
+                    {{ icon('arrows-left-right') }}<span>Compare scans</span>
+                </a>
+                <a class="studio-nav-link {% if request.endpoint == 'tagging.tag_inventory' %}is-active{% endif %}"
+                   href="{{ url_for('tagging.tag_inventory') }}"
+                   {% if request.endpoint == 'tagging.tag_inventory' %}aria-current="page"{% endif %}>
+                    {{ icon('tags') }}<span>Tag library</span>
+                </a>
             </div>
-        </div>
-    </nav>
 
-    <main id="main-content" class="container-xl ports-main">
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-                <div class="ports-flash-stack mb-3">
-                    {% for category, message in messages %}
-                        <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
-                            {{ message }}
-                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                        </div>
-                    {% endfor %}
+            <div class="studio-sidebar-spacer"></div>
+
+            <div class="studio-local-card">
+                <div class="studio-local-card-top">
+                    <span class="studio-local-pulse"></span>
+                    <span>LOCAL WORKSPACE</span>
                 </div>
-            {% endif %}
-        {% endwith %}
+                <strong>Your data stays here.</strong>
+                <p>PortScope reviews imported XML files and stores its workspace on this computer.</p>
+                <div class="studio-local-foot">
+                    <span>{{ icon('shield-check') }} Private by design</span>
+                    <span>127.0.0.1</span>
+                </div>
+            </div>
 
-        {% block content %}{% endblock %}
-    </main>
+            <div class="studio-sidebar-bottom">
+                <span class="studio-sidebar-version">PORTSCOPE <b>·</b> XML REVIEW</span>
+            </div>
+        </aside>
 
-    <footer class="ports-footer">
-        <div class="container-xl">
-            <span><strong>PortScope</strong><span class="footer-separator">·</span>Imported XML review</span>
-            <span class="footer-note">LOCAL BY DESIGN <span class="footer-note-dot"></span> NO LIVE SCANNING</span>
+        <div class="studio-stage">
+            <header class="studio-topbar">
+                <div class="studio-breadcrumb">
+                    <span>PORTSCOPE</span>
+                    <i>/</i>
+                    <strong>
+                        {% if request.endpoint in ['compare.compare_form', 'compare.compare_view', 'compare.full_info'] %}
+                            Comparisons
+                        {% elif request.endpoint == 'tagging.tag_inventory' %}
+                            Tag library
+                        {% elif request.endpoint == 'scans.scan_detail' %}
+                            Scan details
+                        {% elif request.endpoint == 'scans.view_logs' %}
+                            Session log
+                        {% else %}
+                            Overview
+                        {% endif %}
+                    </strong>
+                </div>
+                <div class="studio-topbar-actions">
+                    <span class="studio-live-status"><i></i> LOCAL ONLY</span>
+                    <a class="studio-topbar-button" href="{{ url_for('core.index') }}#import-section">
+                        {{ icon('upload') }}<span>Import XML</span>
+                    </a>
+                </div>
+            </header>
+
+            <main id="main-content" class="studio-main">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        <div class="studio-flash-stack">
+                            {% for category, message in messages %}
+                                <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                                    {{ message }}
+                                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                {% endwith %}
+                {% block content %}{% endblock %}
+            </main>
+
+            <footer class="studio-footer">
+                <span><b>PortScope</b> <i>·</i> Imported scan review</span>
+                <span>NO LIVE SCANNING <i class="studio-footer-dot"></i> LOCAL DATA</span>
+            </footer>
         </div>
-    </footer>
+    </div>
 
-    <div id="scanSpinner" class="ports-scan-spinner" role="status" aria-live="polite">
+    <div id="scanSpinner" class="ports-scan-spinner studio-spinner" role="status" aria-live="polite">
         <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
         <span>Processing scan data…</span>
     </div>
