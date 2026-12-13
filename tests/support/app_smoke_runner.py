@@ -111,17 +111,15 @@ def main():
         require("default-src 'self'" in homepage_csp, "Content security policy is missing")
         require("cdn.jsdelivr.net" not in homepage_csp, "Content security policy still allows the removed CDN")
         require("PortScope" in homepage, "PortScope branding was not rendered")
-        require("Scan results, without the noise." in homepage, "New overview heading was not rendered")
-        require("Import scan data" in homepage, "XML import panel was not rendered")
-        require("Saved sessions" in homepage, "Saved sessions panel was not rendered")
-        history_position = homepage.find('class="surface-panel session-archive"')
-        import_position = homepage.find('class="surface-panel import-panel"')
-        require(history_position >= 0 and import_position >= 0 and history_position < import_position,
-                "Dashboard reading order should place saved sessions before XML import")
-        require("No scan sessions yet" in homepage, "Dashboard empty state was not rendered")
-        require('<header class="app-header">' in homepage, "New application header was not rendered")
-        require('class="primary-navigation"' in homepage, "Primary navigation was not rendered")
-        require('aria-current="page"' in homepage, "Overview navigation state was not marked as current")
+        require("Your scan workspace" in homepage, "Workspace heading was not rendered")
+        require("Start with a scan snapshot." in homepage, "Dedicated first-run message was not rendered")
+        require('class="first-run-workspace"' in homepage, "Fresh-workspace layout was not rendered")
+        require('class="xml-import-form xml-import-form--first-run"' in homepage,
+                "First-run XML import control was not rendered")
+        require('id="import-panel"' in homepage, "Header import link has no first-run target")
+        require("Download the sample XML" in homepage, "Optional sample download was not rendered")
+        require("workspace-summary" not in homepage, "Zero-value workspace metrics should be hidden")
+        require("Saved sessions" not in homepage, "Empty history table should not be rendered for a fresh workspace")
         with sqlite3.connect(database_path) as initial_database:
             initial_sessions = initial_database.execute(
                 "SELECT COUNT(*) FROM scan_sessions"
@@ -140,11 +138,7 @@ def main():
         require(initial_results == 0, "A fresh workspace must not contain imported scan results")
         require(initial_upload_records == 0, "A fresh workspace must not contain upload-history records")
         require(initial_upload_files == 0, "A fresh workspace must not contain preloaded XML files")
-        require("Download sample XML" in homepage, "Sample XML download link was not rendered")
-        require("overview-metric" in homepage, "Overview metrics were not rendered")
-        require("overview-workspace-grid" in homepage, "New overview grid was not rendered")
-        require("import-panel" in homepage and "session-archive" in homepage,
-                "Overview panels were not rendered")
+        require("first-run-points" in homepage, "First-run usage guidance was not rendered")
         require('class="ui-icon ' in homepage, "Embedded SVG icons were not rendered")
         require("bootstrap-icons" not in homepage, "External icon font dependency is still present")
         require("cdn.jsdelivr.net" not in homepage, "A third-party CDN dependency remains in the page shell")
@@ -165,8 +159,9 @@ def main():
         require(css_content_type == "text/css", f"Unexpected stylesheet content type: {css_content_type}")
         require("--ps-ink" in css_content and "--ps-forest" in css_content,
                 "New interface design tokens were not served")
-        require(".overview-metric" in css_content and ".device-card" in css_content,
-                "Overview or scan-review styles were not served")
+        require(".first-run-workspace" in css_content and ".workspace-summary" in css_content,
+                "Empty-state or populated-workspace styles were not served")
+        require(".device-card" in css_content, "Scan-review styles were not served")
         require(".changed-device-card" in css_content and ".tag-library-panel" in css_content,
                 "Comparison or tag-library styles were not served")
         require(".log-reader-panel" in css_content,
@@ -299,6 +294,21 @@ def main():
         require("/static/css/portscope-interface.css" in detail_html, "Scan detail page did not load the interface stylesheet")
         require('aria-current="page"' in detail_html, "Shared navigation did not mark the active section")
         require("No individual port records" in detail_html, "Host-only device record was not kept visible")
+
+        connection.request("GET", "/")
+        populated_homepage_response = connection.getresponse()
+        populated_homepage_status = populated_homepage_response.status
+        populated_homepage_html = populated_homepage_response.read().decode("utf-8", errors="replace")
+        require(populated_homepage_status == 200, "Populated workspace overview did not return HTTP 200")
+        require_app_shell(populated_homepage_html, "/")
+        require("Saved sessions" in populated_homepage_html, "Saved session history was not rendered")
+        require("workspace-summary" in populated_homepage_html, "Populated workspace summary was not rendered")
+        require("workspace-import-strip" in populated_homepage_html, "Compact import strip was not rendered")
+        require('class="workspace-table"' in populated_homepage_html, "Populated session table was not rendered")
+        require("nmap" in populated_homepage_html or "integration" in populated_homepage_html,
+                "Imported session type was not visible in workspace history")
+        require("first-run-workspace" not in populated_homepage_html,
+                "First-run state remained visible after importing a session")
 
         connection.request("GET", f"/logs/{redirect_location.rsplit('/', 1)[-1]}")
         log_response = connection.getresponse()
@@ -438,6 +448,7 @@ def main():
             + json.dumps(
                 {
                     "homepage_http": homepage_status,
+                    "populated_homepage_http": populated_homepage_status,
                     "initial_scan_sessions": initial_sessions,
                     "initial_scan_results": initial_results,
                     "initial_upload_records": initial_upload_records,
