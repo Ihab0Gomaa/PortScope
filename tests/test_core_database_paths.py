@@ -175,6 +175,38 @@ class CoreDatabasePathTests(unittest.TestCase):
         self.assertIn("2 hosts · 2 open ports", page_text)
         self.assertIn("1 host · 1 open port", page_text)
 
+    def test_compare_action_uses_total_sessions_when_history_is_filtered(self):
+        response = self.client.get("/?scan_type=target")
+
+        self.assertEqual(200, response.status_code)
+        page = response.get_data(as_text=True)
+        self.assertIn('class="workspace-secondary-action"', page)
+        self.assertIn("1 of 2 shown", " ".join(page.split()))
+        self.assertIn('class="workspace-history-tools"', page)
+
+    def test_compare_action_is_hidden_when_only_one_session_is_saved(self):
+        with closing(sqlite3.connect(self.database_path)) as conn, conn:
+            conn.execute("DELETE FROM scan_results WHERE session_id = ?", (self.other_id,))
+            conn.execute("DELETE FROM tags WHERE session_id = ?", (self.other_id,))
+            conn.execute("DELETE FROM uploads WHERE session_id = ?", (self.other_id,))
+            conn.execute("DELETE FROM scan_sessions WHERE id = ?", (self.other_id,))
+
+        response = self.client.get("/")
+
+        self.assertEqual(200, response.status_code)
+        page = response.get_data(as_text=True)
+        self.assertNotIn('class="workspace-secondary-action"', page)
+
+    def test_import_shortcut_is_not_duplicated_on_overview(self):
+        overview = self.client.get("/")
+        comparison = self.client.get("/compare")
+
+        self.assertEqual(200, overview.status_code)
+        self.assertEqual(200, comparison.status_code)
+        self.assertNotIn('class="header-import-link"', overview.get_data(as_text=True))
+        self.assertIn('class="header-import-link"', comparison.get_data(as_text=True))
+
+
     def test_workspace_reset_requires_explicit_confirmation(self):
         response = self.client.post(
             "/workspace/reset",
