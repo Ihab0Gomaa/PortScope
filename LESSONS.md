@@ -33,6 +33,10 @@ The finding asks the user to verify business need and firewall policy. It is not
 
 The HTTP upload route is intentionally kept thin. It validates the presence of the uploaded file, calls the Nmap import service, and translates service outcomes into user-facing messages. The import service owns XML validation, duplicate-content checking, safe file naming, file persistence, parser-process execution, cleanup after failures, and upload-history registration. The existing parser remains a separate process during this refactor so parser failures cannot leave a database connection open inside the Flask web process.
 
+## Tag repository separation
+
+Device and service tag persistence lives in `app/repositories/tag_repository.py`. The functions own tag-specific SQL and the identity rules for global tags (IP plus normalized MAC) and session tags (session ID plus IP). `app/utils/db_utils.py` retains small compatibility functions that pass its currently configured database path to the repository, so existing routes, parser code, and isolated database tests can be migrated incrementally without changing behavior.
+
 ## Engineering decisions and lessons
 
 ### XML parsing and validation
