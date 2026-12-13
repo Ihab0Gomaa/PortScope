@@ -12,7 +12,7 @@ from unittest.mock import patch
 os.environ.setdefault("SECRET_KEY", "portscope-test-only-secret")
 
 from flask import Flask
-from app.routes import core
+from app.routes import core, scans
 from app.services.scan_import import MAX_XML_UPLOAD_BYTES
 
 
@@ -31,6 +31,7 @@ class UploadValidationTests(unittest.TestCase):
         app = Flask(__name__)
         app.config["SECRET_KEY"] = "portscope-test-only-secret"
         app.register_blueprint(core.bp)
+        app.register_blueprint(scans.bp)
         self.client = app.test_client()
 
     def tearDown(self):
