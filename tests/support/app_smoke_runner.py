@@ -93,6 +93,24 @@ def main():
                 "Dashboard reading and keyboard order should place saved sessions before XML import")
         require("portscope-refresh.css" in homepage, "Shared visual refresh stylesheet was not linked")
         require("No saved sessions yet" in homepage, "Dashboard empty state was not rendered")
+        with sqlite3.connect(database_path) as initial_database:
+            initial_sessions = initial_database.execute(
+                "SELECT COUNT(*) FROM scan_sessions"
+            ).fetchone()[0]
+            initial_results = initial_database.execute(
+                "SELECT COUNT(*) FROM scan_results"
+            ).fetchone()[0]
+            initial_upload_records = initial_database.execute(
+                "SELECT COUNT(*) FROM uploads"
+            ).fetchone()[0]
+        initial_upload_files = (
+            sum(1 for item in upload_folder.iterdir() if item.is_file())
+            if upload_folder.exists() else 0
+        )
+        require(initial_sessions == 0, "A fresh workspace must not contain saved scan sessions")
+        require(initial_results == 0, "A fresh workspace must not contain imported scan results")
+        require(initial_upload_records == 0, "A fresh workspace must not contain upload-history records")
+        require(initial_upload_files == 0, "A fresh workspace must not contain preloaded XML files")
         require("Download sample XML" in homepage, "Sample XML download link was not rendered")
         require("summary-card" in homepage, "Dashboard summary cards were not rendered")
         require("dashboard-content-grid" in homepage, "Compact two-column dashboard layout was not rendered")
@@ -382,6 +400,10 @@ def main():
             + json.dumps(
                 {
                     "homepage_http": homepage_status,
+                    "initial_scan_sessions": initial_sessions,
+                    "initial_scan_results": initial_results,
+                    "initial_upload_records": initial_upload_records,
+                    "initial_upload_files": initial_upload_files,
                     "stylesheet_http": css_status,
                     "stylesheet_content_type": css_content_type,
                     "refresh_stylesheet_http": refresh_css_status,

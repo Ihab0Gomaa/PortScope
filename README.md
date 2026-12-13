@@ -59,6 +59,8 @@ Python 3.12 is covered by the Windows compatibility workflow. From PowerShell in
     .venv\Scripts\python.exe -m pip install --upgrade pip
     .venv\Scripts\python.exe -m pip install -r requirements.txt
 
+A new installation starts with an empty workspace: no scan sessions or sample data are imported automatically. The sample XML is optional and can be imported manually from the dashboard.
+
 For normal use, double-click **Start-PortScope.bat**. It starts the local application, opens the dashboard in your browser, and keeps the database, uploaded XML files, logs, and generated secret in the user's local application-data folder:
 
     %LOCALAPPDATA%\PortScope
