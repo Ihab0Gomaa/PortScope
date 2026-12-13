@@ -148,7 +148,7 @@
 
         {% for host in host_groups %}
         {% set score = host.risk_score %}
-        {% set risk_label = 'No open-port score' if host.open_ports == 0 else 'Host total' %}
+        {% set risk_label = 'Not scored' if host.open_ports == 0 else 'Host total' %}
         {% set risk_class = 'risk-none' if host.open_ports == 0 else 'risk-total' %}
         {% set port_ratio = ((host.open_ports / host.port_count) * 100) if host.port_count else 0 %}
         <details class="device-card" {% if loop.first %}open{% endif %}>
