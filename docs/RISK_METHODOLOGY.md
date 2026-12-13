@@ -53,6 +53,10 @@ The scan-detail table labels open-port rows using these thresholds. Non-open por
 
 These are project-defined display bands, not industry severity levels. They do not prove a vulnerability exists, account for the host's exposure context, or replace a professional security assessment. Results depend on the information present in the imported XML.
 
+## Host totals
+
+A device's displayed host total is the sum of its open-port row scores. The interface shows this as a number only. The Low, Medium, and High bands above apply to individual open-port rows, not to the combined host total.
+
 ## Implementation
 
 Weights are defined in `app/utils/risk_utils.py`. The parser in `app/utils/parse2_nmap.py` assigns the score only to open ports. Tests verify that non-open ports receive zero.

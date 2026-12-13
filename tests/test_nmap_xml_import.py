@@ -160,6 +160,38 @@ class NmapXmlImportTests(unittest.TestCase):
             dashboard_summary,
         )
 
+    def test_scan_summary_top_ports_and_services_include_only_open_records(self):
+        xml_path = self.temp_root / "mixed-port-states.xml"
+        xml_path.write_text(
+            """<nmaprun>
+              <host>
+                <status state="up" />
+                <address addr="192.0.2.31" addrtype="ipv4" />
+                <ports>
+                  <port protocol="tcp" portid="22">
+                    <state state="open" />
+                    <service name="ssh" />
+                  </port>
+                  <port protocol="tcp" portid="23">
+                    <state state="closed" />
+                    <service name="telnet" />
+                  </port>
+                  <port protocol="tcp" portid="80">
+                    <state state="open" />
+                    <service name="http" />
+                  </port>
+                </ports>
+              </host>
+            </nmaprun>""",
+            encoding="utf-8",
+        )
+
+        session_id = parse2_nmap.parse_and_insert(str(xml_path))
+        summary = db_utils.get_scan_summary(session_id)
+
+        self.assertEqual({(22, 1), (80, 1)}, set(summary["top_ports"]))
+        self.assertEqual({("ssh", 1), ("http", 1)}, set(summary["top_services"]))
+
     def test_non_open_ports_receive_zero_risk_score(self):
         xml_path = self.temp_root / "closed-port.xml"
         xml_path.write_text(

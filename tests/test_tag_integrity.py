@@ -61,7 +61,7 @@ class TagIntegrityTests(unittest.TestCase):
         parse2_nmap.DB_PATH = self.original_db_paths["parser"]
         self.temp_dir.cleanup()
 
-    def insert_result(self, session_id, ip, mac):
+    def insert_result(self, session_id, ip, mac, port=22):
         with closing(sqlite3.connect(self.database_path)) as conn, conn:
             conn.execute(
                 """
@@ -72,7 +72,7 @@ class TagIntegrityTests(unittest.TestCase):
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
-                    session_id, ip, "test-host", mac, "", "tcp", 22,
+                    session_id, ip, "test-host", mac, "", "tcp", port,
                     "open", "ssh", "OpenSSH", "9.6", "Linux", "", "", "", "", 5,
                 ),
             )
@@ -208,6 +208,22 @@ class TagIntegrityTests(unittest.TestCase):
             ).fetchone()[0]
 
         self.assertEqual(0, global_count)
+
+    def test_scan_detail_shows_host_total_without_applying_row_severity_bands(self):
+        ip = "192.0.2.63"
+        mac = "AA:BB:CC:DD:EE:17"
+        self.insert_result(self.current_session_id, ip, mac, port=22)
+        self.insert_result(self.current_session_id, ip, mac, port=443)
+
+        response = self.client.get(f"/scan/{self.current_session_id}")
+
+        self.assertEqual(200, response.status_code)
+        page = response.get_data(as_text=True)
+        self.assertIn('class="risk-label risk-total">Host total · 10</strong>', page)
+        self.assertIn("Most common open ports", page)
+        self.assertIn("Most common open services", page)
+        self.assertIn('<details class="review-section">', page)
+        self.assertLess(page.index('class="device-section"'), page.index('class="review-section"'))
 
     def test_scan_detail_does_not_display_global_tag_for_different_mac(self):
         ip = "192.0.2.58"
