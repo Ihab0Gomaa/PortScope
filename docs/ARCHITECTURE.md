@@ -24,11 +24,10 @@ All screens use one local stylesheet, `app/static/css/portscope-interface.css`, 
 `app/services/scan_import.py` owns the import workflow:
 
 1. Check the uploaded file and extension.
-2. Enforce the size and XML safety rules.
+2. Enforce the HTTP request limit and the XML file's 10 MB limit, plus XML safety rules.
 3. Validate the Nmap XML structure.
 4. Detect duplicate content.
-5. Enforce a bounded HTTP request size before Flask accepts an oversized upload, then validate the XML file's own 10 MB limit.
-6. Store the XML under a safe generated filename.
+5. Store the XML under a safe generated filename.
 6. Run `app/utils/parse2_nmap.py` as a separate process.
 7. Validate the returned session ID and clean up on failure.
 8. Register the successful upload in SQLite.
