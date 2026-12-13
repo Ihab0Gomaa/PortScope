@@ -210,7 +210,8 @@ class ScanComparisonTests(unittest.TestCase):
         self.assertEqual(200, response.status_code)
         page = response.get_data(as_text=True)
         self.assertIn("PORT CHANGES ON SHARED IPs", page)
-        self.assertIn("new and missing IP addresses are listed separately", page)
+        self.assertIn("Hosts recorded only in the later scan", page)
+        self.assertIn("Hosts missing from the later scan", page)
 
     def test_added_and_removed_ports_are_classified(self):
         self.insert_result(self.old_id, "tcp", 22, "ssh", "9.6")
