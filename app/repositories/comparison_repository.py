@@ -228,9 +228,6 @@ def compute_diff(old_id, new_id, *, database_path=None):
         }
 
 
-    # ------------------------
-    # Retrieve detailed info for a specific IP/Port combo from both sessions
-    # ------------------------
     finally:
         conn.close()
 
