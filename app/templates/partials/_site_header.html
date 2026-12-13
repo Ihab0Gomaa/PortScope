@@ -29,9 +29,11 @@
 
         <div class="app-header-tools">
             <span class="local-state"><i aria-hidden="true"></i> LOCAL ONLY</span>
+            {% if request.endpoint != 'core.index' %}
             <a class="header-import-link" href="{{ url_for('core.index') }}#import-panel">
                 {{ icon('upload') }} <span>Import XML</span>
             </a>
+            {% endif %}
         </div>
     </div>
 </header>
