@@ -29,6 +29,10 @@ The first security-review rule reports an open Telnet service only when the impo
 
 The finding asks the user to verify business need and firewall policy. It is not a vulnerability verdict or an attack detector. An imported Nmap XML file does not reveal whether a service is required, whether firewall rules are effective, or whether a host has been compromised. If no supported rule matches, the interface explicitly avoids presenting that as proof of security.
 
+## Import workflow separation
+
+The HTTP upload route is intentionally kept thin. It validates the presence of the uploaded file, calls the Nmap import service, and translates service outcomes into user-facing messages. The import service owns XML validation, duplicate-content checking, safe file naming, file persistence, parser-process execution, cleanup after failures, and upload-history registration. The existing parser remains a separate process during this refactor so parser failures cannot leave a database connection open inside the Flask web process.
+
 ## Engineering decisions and lessons
 
 ### XML parsing and validation

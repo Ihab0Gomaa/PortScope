@@ -23,7 +23,10 @@ Keep the small console window open while using PortScope. Press **Ctrl+C** in th
 
 ## Project layout
 
-- **app/** — Flask routes, page templates, styles, and application utilities.
+- **app/routes/** — thin Flask request and response handlers.
+- **app/services/** — application workflows such as validating and importing Nmap XML.
+- **app/utils/** — parser, database queries, and focused domain helpers.
+- **app/templates/** and **app/static/** — page templates and interface assets.
 - **docs/** — setup instructions and the risk-scoring explanation.
 - **tests/** — automated application and Windows compatibility tests.
 - **Start-PortScope.bat** — normal one-click Windows launcher.
