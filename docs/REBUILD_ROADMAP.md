@@ -1,0 +1,104 @@
+# PortScope Rebuild Roadmap
+
+> Living task register for the full application-interface rebuild. Update this file in every rebuild pull request so completed work, current priority, and remaining work stay visible in the repository.
+
+## Rebuild principles
+
+- Rebuild the user-facing application structure and interface as a coherent product, not by stacking another theme on top of old styles.
+- Keep proven import, parser, SQLite, comparison, tagging, and security-review behavior stable unless a separately tested defect requires a change.
+- Preserve the project's existing upstream attribution and license obligations.
+- Keep the normal Windows launch flow simple: `Start-PortScope.bat`.
+- Keep new installations empty; sample XML remains optional.
+- Do not introduce backup workflows, external services, AI claims, live scanning, or features outside the project scope.
+- Work in small pull requests. Run the full unit and HTTP integration suite on Linux and Windows before merging.
+- Do not ask for local synchronization until the full rebuild and final review are complete.
+
+## Baseline
+
+- Starting branch: `main`
+- Starting commit: `29c59faf4e3ef08f8abf6a817928ba2deca56713`
+- Existing backend boundaries: Flask blueprints, import service, repositories, parser/utilities, and SQLite.
+- Existing presentation issue: multiple generations of global CSS are loaded together (`portscope.css`, `portscope-refresh.css`, `portscope-studio.css`, plus the recently added `portscope-control-room.css`). The result is layered overrides rather than one deliberate interface system.
+- Existing route/page coverage: overview, scan details, compare setup, comparison results, per-port comparison, tag library, and scan log.
+- Existing regression baseline: 74 tests, including a real local HTTP smoke flow and Windows compatibility coverage.
+
+## Work phases
+
+### Phase 0 — Repository and behavior audit
+Status: **Complete**
+
+- [x] Confirm the actual repository structure and current main commit.
+- [x] Map the existing request, import, repository, parser, and template layers.
+- [x] Identify the presentation debt: multiple overlapping CSS generations and a sidebar-led dashboard that still feels like a dressed-up template.
+- [x] Record the behavior that must remain stable during the rebuild.
+
+### Phase 1 — New interface foundation
+Status: **In progress** · Priority: **P0**
+
+- [ ] Replace the old sidebar shell with a new application frame and navigation model.
+- [ ] Split the shell into small Jinja partials (header/navigation, flash messages, footer, shared page heading).
+- [ ] Establish one design-token and component stylesheet; remove the stacked stylesheet chain once page migration is complete.
+- [ ] Remove avoidable runtime CDN dependence from the application shell; keep interactions local and lightweight.
+- [ ] Keep active navigation, keyboard focus, landmarks, responsive behavior, and reduced-motion support.
+- [ ] Add regression assertions for the new shell on every primary route.
+
+### Phase 2 — Overview and import experience
+Status: **Queued** · Priority: **P1**
+
+- [ ] Build a new overview composition around saved sessions and the import action.
+- [ ] Present the key totals as a compact data summary, not oversized decorative cards.
+- [ ] Redesign the empty workspace state and optional sample-file affordance.
+- [ ] Improve the upload interaction and selected-file feedback without changing server-side validation.
+- [ ] Preserve filters, session opening, log access, and session deletion.
+
+### Phase 3 — Scan review workspace
+Status: **Queued** · Priority: **P1**
+
+- [ ] Rebuild scan summary and evidence-based security review presentation.
+- [ ] Rebuild host/device records and expandable port/service tables.
+- [ ] Make project risk heuristic limitations visible and unambiguous.
+- [ ] Rework host tags, service references, filters, and long script/CPE fields.
+- [ ] Preserve every existing detail and filter behavior.
+
+### Phase 4 — Comparison workspace
+Status: **Queued** · Priority: **P1**
+
+- [ ] Rebuild comparison selection and empty states.
+- [ ] Rebuild change summary, added/missing host lists, and per-host changes.
+- [ ] Rebuild field-level port comparison.
+- [ ] Keep comparison language factual (recorded differences, not proof of compromise).
+
+### Phase 5 — Tags and logs
+Status: **Queued** · Priority: **P2**
+
+- [ ] Rebuild tag inventory search, editing, and add-entry flows.
+- [ ] Rebuild read-only scan log presentation and missing-log notice.
+- [ ] Preserve accessible labels and keyboard interaction.
+
+### Phase 6 — Cleanup and consistency
+Status: **Queued** · Priority: **P2**
+
+- [ ] Remove unused legacy templates/styles/scripts and obsolete dependencies only after references are verified.
+- [ ] Consolidate repeated presentation patterns into shared partials/macros.
+- [ ] Review visual consistency, responsive overflow, empty states, and focus states across all routes.
+- [ ] Update README and architecture documentation to match the final implementation.
+
+### Phase 7 — Final verification and local handoff
+Status: **Queued** · Priority: **P0 final gate**
+
+- [ ] Run all automated tests and the local HTTP smoke test on Linux and Windows.
+- [ ] Verify a fresh workspace is empty and import/sample flows still work.
+- [ ] Verify the Windows launcher and persistent user-data paths are unchanged.
+- [ ] Review merged main commit and ensure no open rebuild PRs remain.
+- [ ] Only then provide one final local synchronization and launch sequence.
+
+## Current execution log
+
+| Date | Change | Result |
+|---|---|---|
+| 2026-12-13 | Repository and behavior audit | Complete |
+| 2026-12-13 | Created `rebuild/foundation-and-interface` from the audited main baseline | In progress |
+
+## Definition of done
+
+The rebuild is complete only when all primary screens share the new structure and visual language, the stacked legacy stylesheet chain is removed, the documented functions remain intact, responsive and accessibility checks are satisfactory, and both CI platforms pass. A successful homepage alone is not sufficient.
