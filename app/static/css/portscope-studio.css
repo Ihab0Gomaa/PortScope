@@ -585,8 +585,7 @@ body.ports-body.studio-body {
   .studio-stat-card { min-height: 105px; padding: 13px 16px; }
   .studio-stat-value { font-size: 26px; }
   .studio-dashboard-grid { grid-template-columns: 1fr; }
-  .studio-import-panel { order: -1; }
-  .studio-filter-form { grid-template-columns: 1fr 1fr; }
+    .studio-filter-form { grid-template-columns: 1fr 1fr; }
   .studio-filter-actions { grid-column: 1/-1; }
   .page-heading { align-items: flex-start; flex-direction: column; }
   .page-heading .btn { align-self: flex-start; }
