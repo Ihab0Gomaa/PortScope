@@ -916,3 +916,17 @@ body.app-shell .table tbody td { vertical-align: middle; }
 .workspace-no-results a { display:inline-flex; margin-top:3px; color:#397657; font-size:10px; font-weight:750; text-decoration:none; }
 .workspace-no-results a:hover { color:#20563a; text-decoration:underline; }
 @media (max-width:520px) { .workspace-no-results { margin-inline:14px; padding:14px; } }
+
+/* Keep the compact import action beside the file picker instead of stretching over it. */
+.xml-import-form--compact > .action-button.action-button-primary {
+  width: auto;
+  min-width: 145px;
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+@media (max-width: 520px) {
+  .xml-import-form--compact > .action-button.action-button-primary {
+    width: 100%;
+    min-width: 0;
+  }
+}
