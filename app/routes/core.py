@@ -22,13 +22,58 @@ def index():
     all_scans = get_scan_summaries()
     scans = get_scan_summaries(scan_type=scan_type, timestamp=timestamp)
     summary = get_dashboard_summary(scan[0] for scan in all_scans)
+    with sqlite3.connect(DB_PATH, timeout=10.0) as conn:
+        workspace_has_data = any(
+            conn.execute(f"SELECT 1 FROM {table} LIMIT 1").fetchone()
+            for table in ("scan_sessions", "scan_results", "tags", "uploads", "global_tags")
+        )
     return render_template(
         "index.html",
         scans=scans,
         all_scans=all_scans,
         summary=summary,
         workspace_has_sessions=bool(all_scans),
+        workspace_has_data=workspace_has_data,
     )
+
+
+@bp.route("/workspace/reset", methods=["POST"])
+def reset_workspace():
+    """Clear all saved workspace records while preserving original local files."""
+    if request.form.get("confirm_workspace_reset") != "CLEAR_PORTSCOPE":
+        flash("Workspace reset was not confirmed. No data was changed.", "warning")
+        return redirect(url_for("core.index"))
+
+    conn = sqlite3.connect(DB_PATH, timeout=10.0)
+    try:
+        cursor = conn.cursor()
+        cursor.execute("BEGIN IMMEDIATE")
+        counts = {
+            table: cursor.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+            for table in ("scan_sessions", "scan_results", "tags", "uploads", "global_tags")
+        }
+
+        cursor.execute("DELETE FROM scan_results")
+        cursor.execute("DELETE FROM tags")
+        cursor.execute("DELETE FROM uploads")
+        cursor.execute("DELETE FROM global_tags")
+        cursor.execute("DELETE FROM scan_sessions")
+        conn.commit()
+
+        flash(
+            "Workspace reset complete. Saved sessions, results, upload history, "
+            "and device/service tags were cleared. Original XML and log files remain on this computer.",
+            "success",
+        )
+        logging.info("PortScope workspace reset completed: %s", counts)
+    except sqlite3.Error:
+        conn.rollback()
+        logging.exception("Failed to reset the PortScope workspace")
+        flash("The workspace could not be reset. No partial changes were kept.", "danger")
+    finally:
+        conn.close()
+
+    return redirect(url_for("core.index"))
 
 
 @bp.route("/delete/<int:session_id>", methods=["POST"])

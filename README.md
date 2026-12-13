@@ -65,7 +65,7 @@ Python 3.12 is covered by the Windows compatibility workflow. From PowerShell in
     .venv\Scripts\python.exe -m pip install --upgrade pip
     .venv\Scripts\python.exe -m pip install -r requirements.txt
 
-A new installation starts with an empty workspace: no scan sessions or sample data are imported automatically. The sample XML is optional and can be imported manually from the dashboard. Imported sessions are intentionally kept in the local workspace between application starts. Use **Delete** beside a session to remove its saved database records; the original uploaded XML file is kept.
+A new installation starts with an empty workspace: no scan sessions or sample data are imported automatically. The sample XML is optional and can be imported manually from the dashboard. Imported sessions are intentionally kept in the local workspace between application starts. Use **Delete** beside one session to remove only that session's saved records. To return the entire app to its first-run state, open **Workspace options** and choose **Clear workspace data**. After confirmation, all sessions, scan results, upload-history rows, and device/service tags are removed from the local database. Original XML and log files remain on this computer; the application settings and generated secret are preserved.
 
 For normal use, double-click **Start-PortScope.bat**. It starts the local application, opens the dashboard in your browser, and keeps the database, uploaded XML files, logs, and generated secret in the user's local application-data folder:
 

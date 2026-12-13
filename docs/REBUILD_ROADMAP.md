@@ -104,6 +104,17 @@ Status: **Implemented and CI-verified** · Priority: **P0**
 - [x] Validate the revised layout and all application routes in cross-platform CI.
 - [ ] Review the local screenshot after the final synchronization.
 
+### Phase 9 — Explicit local workspace reset
+Status: **In progress** · Priority: **P0**
+
+- [x] Explain the difference between a genuinely fresh database and persisted data from earlier use.
+- [x] Add an explicit, confirmed reset action that clears all database workspace records, including global tags.
+- [x] Preserve the local database file, app settings, generated secret, and original XML/log files.
+- [x] Add unit tests for valid and invalid reset confirmation.
+- [x] Extend the HTTP smoke flow to verify the first-run screen and empty tag library after reset.
+- [ ] Verify Linux and Windows CI and merge.
+- [ ] Synchronize once on the user's Windows machine and run the reset action once.
+
 ## Current execution log
 
 | Date | Change | Result |
@@ -124,6 +135,9 @@ Status: **Implemented and CI-verified** · Priority: **P0**
 | 2026-12-13 | Post-merge CI run #288 — Linux Python 3.11 and Windows Python 3.12 | 75/75 tests passed on both platforms; HTTP smoke passed |
 | 2026-12-13 | User's local screenshot findings | Existing local session #1 explains non-empty view; saved sessions are intentionally persistent and not seeded |
 | 2026-12-13 | User screenshot review | Confirmed very small 7–8 px interface typography, uneven split dashboard, and one previously saved session in the local workspace |
+| 2026-12-13 | User clarified that the local workspace should be completely empty once, while future imported sessions should persist normally | Selected a deliberate one-time reset instead of clearing data on every app start |
+| 2026-12-13 | Added `POST /workspace/reset` and a tucked-away, confirmed **Workspace options → Clear workspace data** action | Implementation complete; CI pending |
+| 2026-12-13 | Workspace reset scope | Clears scan sessions, scan results, per-session tags, upload-history rows, and global tags; preserves original XML/log files, database schema, local settings, and generated secret |
 | 2026-12-13 | Rebuilt the overview into first-run and populated-workspace states; raised global typography and made session-type filters data-driven | Implemented; CI pending |
 | 2026-12-13 | Added regression checks for both workspace states and preservation of existing local database/import files | Implemented; CI pending |
 

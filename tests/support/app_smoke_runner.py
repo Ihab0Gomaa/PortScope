@@ -13,6 +13,7 @@ import subprocess
 import sys
 import time
 from urllib.error import URLError
+from urllib.parse import urlencode
 from urllib.request import urlopen
 
 
@@ -166,6 +167,8 @@ def main():
                 "Comparison or tag-library styles were not served")
         require(".log-reader-panel" in css_content,
                 "Scan log reader styles were not served")
+        require(".workspace-maintenance-menu" in css_content and ".workspace-reset-action" in css_content,
+                "Explicit workspace reset controls were not styled")
         compact_import_selector = ".xml-import-form--compact > .action-button.action-button-primary"
         require(compact_import_selector in css_content,
                 "Compact XML import button sizing was not served")
@@ -416,6 +419,8 @@ def main():
         require(comparison_status == 200, f"Comparison results returned HTTP {comparison_status}")
         require_app_shell(comparison_html, "/compare")
         require("Comparison results" in comparison_html, "Comparison result heading was not rendered")
+        require("Workspace options" in populated_homepage_html,
+                "Populated workspace does not expose the explicit reset option")
         require("9.6p1" in comparison_html and "9.7p1" in comparison_html,
                 "Changed service versions were not shown side by side")
         require("Changed devices" in comparison_html, "Changed-device section was not rendered")
@@ -473,6 +478,52 @@ def main():
             "A second database was created in the server working directory",
         )
 
+        reset_connection = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+        reset_body = urlencode({"confirm_workspace_reset": "CLEAR_PORTSCOPE"})
+        reset_connection.request(
+            "POST",
+            "/workspace/reset",
+            body=reset_body,
+            headers={"Content-Type": "application/x-www-form-urlencoded"},
+        )
+        reset_response = reset_connection.getresponse()
+        reset_status = reset_response.status
+        reset_response.read()
+        require(reset_status == 302, f"Workspace reset returned HTTP {reset_status}")
+
+        reset_connection.request("GET", "/")
+        reset_homepage_response = reset_connection.getresponse()
+        reset_homepage_status = reset_homepage_response.status
+        reset_homepage_html = reset_homepage_response.read().decode("utf-8", errors="replace")
+        require(reset_homepage_status == 200, "Reset workspace homepage did not return HTTP 200")
+        require_app_shell(reset_homepage_html, "/")
+        require('class="first-run-workspace"' in reset_homepage_html,
+                "Reset workspace did not return to the first-run state")
+        require("workspace-summary" not in reset_homepage_html,
+                "Workspace summary remained visible after a full reset")
+        require("Workspace options" not in reset_homepage_html,
+                "Reset option remained visible after the workspace was cleared")
+
+        reset_connection.request("GET", "/tag_inventory")
+        reset_tags_response = reset_connection.getresponse()
+        reset_tag_inventory_status = reset_tags_response.status
+        reset_tag_inventory_html = reset_tags_response.read().decode("utf-8", errors="replace")
+        require(reset_tag_inventory_status == 200,
+                f"Tag inventory after reset returned HTTP {reset_tag_inventory_status}")
+        require("No saved tags yet" in reset_tag_inventory_html,
+                "Global tags remained visible after the workspace reset")
+        reset_connection.close()
+
+        with sqlite3.connect(database_path) as database:
+            remaining_counts = {
+                table: database.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+                for table in ("scan_sessions", "scan_results", "tags", "uploads", "global_tags")
+            }
+        require(not any(remaining_counts.values()),
+                f"Workspace reset left database records behind: {remaining_counts}")
+        require(Path(xml_path).is_file(),
+                "Workspace reset should preserve the original imported XML file")
+
         print(
             "PORTSCOPE_SMOKE_OK "
             + json.dumps(
@@ -496,6 +547,9 @@ def main():
                     "tag_inventory_http": tag_inventory_status,
                     "comparison_http": comparison_status,
                     "full_port_comparison_http": full_info_status,
+                    "workspace_reset_http": reset_status,
+                    "reset_homepage_http": reset_homepage_status,
+                    "reset_tag_inventory_http": reset_tag_inventory_status,
                     "scan_sessions": len(sessions),
                     "scan_log_http": log_response.status,
                     "empty_compare_http": empty_compare_status,
