@@ -61,6 +61,21 @@ def compute_diff(old_id, new_id, *, database_path=None):
                 for field in compared_fields
             }
 
+        def load_macs(session_id, ip):
+            cur.execute(
+                """
+                SELECT DISTINCT mac_addr FROM scan_results
+                WHERE session_id = ? AND ip = ?
+                """,
+                (session_id, ip),
+            )
+            values = sorted({
+                clean(row[0])
+                for row in cur.fetchall()
+                if normalize_mac(row[0])
+            })
+            return {normalize_mac(value) for value in values}, values
+
         cur.execute(
             "SELECT DISTINCT ip FROM scan_results WHERE session_id = ?",
             (new_id,),
@@ -76,11 +91,26 @@ def compute_diff(old_id, new_id, *, database_path=None):
         added_hosts = new_hosts - old_hosts
         removed_hosts = old_hosts - new_hosts
         port_changes = {}
+        identity_mismatches = []
 
         # New and missing hosts are reported separately above. Compare port
         # details only for IP addresses present in both snapshots so one host
         # is not counted again as a list of added or removed ports.
         for ip in sorted(new_hosts.intersection(old_hosts)):
+            old_mac_keys, old_mac_values = load_macs(old_id, ip)
+            new_mac_keys, new_mac_values = load_macs(new_id, ip)
+
+            # Do not attribute port changes to the same device when both
+            # snapshots provide MAC data and their recorded identities differ.
+            # If either snapshot lacks MAC data, retain the existing IP fallback.
+            if old_mac_keys and new_mac_keys and old_mac_keys != new_mac_keys:
+                identity_mismatches.append({
+                    "ip": ip,
+                    "old_macs": old_mac_values,
+                    "new_macs": new_mac_values,
+                })
+                continue
+
             new_data = load_ports(new_id, ip)
             old_data = load_ports(old_id, ip)
 
@@ -227,6 +257,7 @@ def compute_diff(old_id, new_id, *, database_path=None):
         return {
             "added_hosts": sorted(added_hosts),
             "removed_hosts": sorted(removed_hosts),
+            "identity_mismatches": identity_mismatches,
             "port_changes": port_changes,
         }
 
