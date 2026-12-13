@@ -33,55 +33,55 @@ Status: **Complete**
 - [x] Record the behavior that must remain stable during the rebuild.
 
 ### Phase 1 — New interface foundation
-Status: **In progress** · Priority: **P0**
+Status: **Implemented — verification in progress** · Priority: **P0**
 
-- [ ] Replace the old sidebar shell with a new application frame and navigation model.
-- [ ] Split the shell into small Jinja partials (header/navigation, flash messages, footer, shared page heading).
-- [ ] Establish one design-token and component stylesheet; remove the stacked stylesheet chain once page migration is complete.
-- [ ] Remove avoidable runtime CDN dependence from the application shell; keep interactions local and lightweight.
-- [ ] Keep active navigation, keyboard focus, landmarks, responsive behavior, and reduced-motion support.
-- [ ] Add regression assertions for the new shell on every primary route.
+- [x] Replace the old sidebar shell with a new application frame and navigation model.
+- [x] Split the shell into small Jinja partials (header/navigation, flash messages, footer, shared page heading).
+- [x] Establish one design-token and component stylesheet; remove the stacked stylesheet chain once page migration is complete.
+- [x] Remove avoidable runtime CDN dependence from the application shell; keep interactions local and lightweight.
+- [x] Keep active navigation, keyboard focus, landmarks, responsive behavior, and reduced-motion support.
+- [x] Add regression assertions for the new shell on every primary route.
 
 ### Phase 2 — Overview and import experience
-Status: **Queued** · Priority: **P1**
+Status: **Implemented — verification in progress** · Priority: **P1**
 
-- [ ] Build a new overview composition around saved sessions and the import action.
-- [ ] Present the key totals as a compact data summary, not oversized decorative cards.
-- [ ] Redesign the empty workspace state and optional sample-file affordance.
-- [ ] Improve the upload interaction and selected-file feedback without changing server-side validation.
-- [ ] Preserve filters, session opening, log access, and session deletion.
+- [x] Build a new overview composition around saved sessions and the import action.
+- [x] Present the key totals as a compact data summary, not oversized decorative cards.
+- [x] Redesign the empty workspace state and optional sample-file affordance.
+- [x] Improve the upload interaction and selected-file feedback without changing server-side validation.
+- [x] Preserve filters, session opening, log access, and session deletion.
 
 ### Phase 3 — Scan review workspace
-Status: **Queued** · Priority: **P1**
+Status: **Implemented — verification in progress** · Priority: **P1**
 
-- [ ] Rebuild scan summary and evidence-based security review presentation.
-- [ ] Rebuild host/device records and expandable port/service tables.
-- [ ] Make project risk heuristic limitations visible and unambiguous.
-- [ ] Rework host tags, service references, filters, and long script/CPE fields.
-- [ ] Preserve every existing detail and filter behavior.
+- [x] Rebuild scan summary and evidence-based security review presentation.
+- [x] Rebuild host/device records and expandable port/service tables.
+- [x] Make project risk heuristic limitations visible and unambiguous.
+- [x] Rework host tags, service references, filters, and long script/CPE fields.
+- [x] Preserve every existing detail and filter behavior.
 
 ### Phase 4 — Comparison workspace
-Status: **Queued** · Priority: **P1**
+Status: **Implemented — verification in progress** · Priority: **P1**
 
-- [ ] Rebuild comparison selection and empty states.
-- [ ] Rebuild change summary, added/missing host lists, and per-host changes.
-- [ ] Rebuild field-level port comparison.
-- [ ] Keep comparison language factual (recorded differences, not proof of compromise).
+- [x] Rebuild comparison selection and empty states.
+- [x] Rebuild change summary, added/missing host lists, and per-host changes.
+- [x] Rebuild field-level port comparison.
+- [x] Keep comparison language factual (recorded differences, not proof of compromise).
 
 ### Phase 5 — Tags and logs
-Status: **Queued** · Priority: **P2**
+Status: **Implemented — verification in progress** · Priority: **P2**
 
-- [ ] Rebuild tag inventory search, editing, and add-entry flows.
-- [ ] Rebuild read-only scan log presentation and missing-log notice.
-- [ ] Preserve accessible labels and keyboard interaction.
+- [x] Rebuild tag inventory search, editing, and add-entry flows.
+- [x] Rebuild read-only scan log presentation and missing-log notice.
+- [x] Preserve accessible labels and keyboard interaction.
 
 ### Phase 6 — Cleanup and consistency
-Status: **Queued** · Priority: **P2**
+Status: **In progress** · Priority: **P2**
 
-- [ ] Remove unused legacy templates/styles/scripts and obsolete dependencies only after references are verified.
-- [ ] Consolidate repeated presentation patterns into shared partials/macros.
-- [ ] Review visual consistency, responsive overflow, empty states, and focus states across all routes.
-- [ ] Update README and architecture documentation to match the final implementation.
+- [x] Remove unused legacy templates/styles/scripts and obsolete dependencies only after references are verified.
+- [x] Consolidate repeated presentation patterns into shared partials/macros.
+- [x] Review visual consistency, responsive overflow, empty states, and focus states across all routes.
+- [x] Update README and architecture documentation to match the rebuilt presentation layer.
 
 ### Phase 7 — Final verification and local handoff
 Status: **Queued** · Priority: **P0 final gate**
@@ -98,6 +98,10 @@ Status: **Queued** · Priority: **P0 final gate**
 |---|---|---|
 | 2026-12-13 | Repository and behavior audit | Complete |
 | 2026-12-13 | Created `rebuild/foundation-and-interface` from the audited main baseline | In progress |
+| 2026-12-13 | Replaced the shared sidebar shell with reusable top-navigation partials and one local stylesheet/script | Implemented |
+| 2026-12-13 | Rebuilt overview, scan detail, comparison, port detail, tag library, and log pages | Implemented |
+| 2026-12-13 | Removed four superseded CSS generations and third-party shell assets | Implemented |
+| 2026-12-13 | Updated local content-security policy, README, architecture notes, and route-level shell smoke assertions | Implemented; CI pending |
 
 ## Definition of done
 
