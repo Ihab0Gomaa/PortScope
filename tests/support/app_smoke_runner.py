@@ -309,6 +309,16 @@ def main():
                 "Imported session type was not visible in workspace history")
         require("first-run-workspace" not in populated_homepage_html,
                 "First-run state remained visible after importing a session")
+        require('value="integration"' in populated_homepage_html,
+                "The filter options did not include the imported scan type")
+
+        connection.request("GET", "/?scan_type=integration")
+        filtered_homepage_response = connection.getresponse()
+        filtered_homepage_status = filtered_homepage_response.status
+        filtered_homepage_html = filtered_homepage_response.read().decode("utf-8", errors="replace")
+        require(filtered_homepage_status == 200, "Filtered session history did not return HTTP 200")
+        require('value="integration" selected' in filtered_homepage_html,
+                "The selected scan type was not retained in the filter")
 
         connection.request("GET", f"/logs/{redirect_location.rsplit('/', 1)[-1]}")
         log_response = connection.getresponse()
