@@ -67,6 +67,14 @@ class CoreDatabasePathTests(unittest.TestCase):
                     (f"scan-{session_id}.xml", "2026-12-08T07:00:00", session_id),
                 )
 
+                conn.execute(
+                    """
+                    INSERT INTO global_tags (ip, mac_addr, device_tag, service_tag)
+                    VALUES (?, ?, ?, ?)
+                    """,
+                    (ip, f"AA:BB:CC:DD:EE:{session_id:02d}", f"Global device {session_id}", ""),
+                )
+
         app = Flask(__name__)
         app.config["SECRET_KEY"] = "portscope-test-only-secret"
         app.register_blueprint(core.bp)
@@ -127,6 +135,50 @@ class CoreDatabasePathTests(unittest.TestCase):
 
         self.assertEqual(2, session_count)
         self.assertEqual(2, result_count)
+
+
+    def test_workspace_reset_requires_explicit_confirmation(self):
+        response = self.client.post(
+            "/workspace/reset",
+            data={"confirm_workspace_reset": "wrong-value"},
+        )
+        self.assertEqual(302, response.status_code)
+
+        with closing(sqlite3.connect(self.database_path)) as conn:
+            counts = {
+                table: conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+                for table in ("scan_sessions", "scan_results", "tags", "uploads", "global_tags")
+            }
+
+        self.assertEqual(
+            {"scan_sessions": 2, "scan_results": 2, "tags": 2, "uploads": 2, "global_tags": 2},
+            counts,
+        )
+
+    def test_workspace_reset_clears_all_workspace_records_without_removing_database(self):
+        response = self.client.post(
+            "/workspace/reset",
+            data={"confirm_workspace_reset": "CLEAR_PORTSCOPE"},
+        )
+        self.assertEqual(302, response.status_code)
+
+        with closing(sqlite3.connect(self.database_path)) as conn:
+            counts = {
+                table: conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+                for table in ("scan_sessions", "scan_results", "tags", "uploads", "global_tags")
+            }
+
+        self.assertEqual(
+            {
+                "scan_sessions": 0,
+                "scan_results": 0,
+                "tags": 0,
+                "uploads": 0,
+                "global_tags": 0,
+            },
+            counts,
+        )
+        self.assertTrue(self.database_path.is_file())
 
     def test_undo_route_is_not_part_of_the_application(self):
         self.assertEqual(404, self.client.get("/undo_preview").status_code)
