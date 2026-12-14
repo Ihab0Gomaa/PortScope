@@ -130,7 +130,7 @@
                 <tbody>
                     {% for scan in scans %}
                     <tr>
-                        <td>
+                        <td data-label="Session">
                             {% set metrics = scan_metrics.get(scan[0], {}) %}
                             <span class="workspace-row-session">#{{ scan[0] }}</span>
                             <small>
@@ -139,9 +139,9 @@
                                 {{ metrics.get('open_ports', 0) }} {{ 'open port' if metrics.get('open_ports', 0) == 1 else 'open ports' }}
                             </small>
                         </td>
-                        <td><span class="workspace-row-date">{{ scan[1] }}</span></td>
-                        <td><span class="workspace-row-type">{{ scan[2] }}</span></td>
-                        <td>
+                        <td data-label="Imported"><span class="workspace-row-date">{{ scan[1] }}</span></td>
+                        <td data-label="Scan type"><span class="workspace-row-type">{{ scan[2] }}</span></td>
+                        <td data-label="Actions">
                             <div class="workspace-row-actions">
                                 <a class="workspace-open-session" href="{{ url_for('scans.scan_detail', session_id=scan[0]) }}">
                                     Open session {{ icon('arrow-right') }}
