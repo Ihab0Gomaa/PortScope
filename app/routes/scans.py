@@ -5,8 +5,8 @@
 
 from flask import Blueprint, render_template, request, redirect, flash, url_for, jsonify
 from app.utils.db_utils import (
-    get_scan_details, get_scan_summary, get_session_info, get_tags, set_tag,
-    normalize_mac
+    get_scan_details, get_scan_summary, get_session_info, get_scan_capture_time,
+    get_tags, set_tag, normalize_mac
 )
 from app.config import DB_PATH
 from app.utils.tag_suggestions import suggest_tags
@@ -149,6 +149,7 @@ def scan_detail(session_id):
 
     conn.close()
     timestamp, scan_type = get_session_info(session_id)
+    scan_capture_time = get_scan_capture_time(session_id)
 
     port_counts = {}
     service_counts = {}
@@ -218,6 +219,7 @@ def scan_detail(session_id):
         "scan_detail.html",
         session_id=session_id,
         timestamp=timestamp,
+        scan_capture_time=scan_capture_time,
         scan_type=scan_type,
         details=details,
         host_groups=host_groups,
