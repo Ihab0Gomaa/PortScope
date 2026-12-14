@@ -286,13 +286,8 @@ def main():
         require_app_shell(detail_html, "/")
         require("192.0.2.10" in detail_html, "Imported host was not rendered on the detail page")
         require("OpenSSH" in detail_html, "Imported service metadata was not rendered")
-        require("Security review" in detail_html, "Security review panel was not rendered")
-        require("Telnet service is open" in detail_html,
-                "Open Telnet service was not reported as a security finding")
-        require("Chapter 4, pp. 230–231" in detail_html and "Chapter 8, p. 479" in detail_html,
-                "Security finding did not show its textbook basis")
-        require("This is a service-exposure observation" in detail_html,
-                "Security finding did not explain its limitations")
+        require("Security review" not in detail_html, "Secondary security review panel should stay out of the main workflow")
+        require("Telnet service is open" not in detail_html, "Rule-based findings should stay out of the simplified detail page")
         require("Port reference" in detail_html and "Telnet remote login" in detail_html,
                 "Textbook-aligned Telnet port reference was not rendered")
         require("TEXTBOOK CASE PROJECT 3-1" in detail_html,
@@ -300,7 +295,9 @@ def main():
         require("A port assignment is a reference" in detail_html,
                 "Service reference must distinguish registered ports from confirmed services")
         require("PortScope" in detail_html, "Scan detail page did not use PortScope branding")
-        require("Understand the risk indicator" in detail_html, "Risk methodology explanation was not rendered")
+        require("Understand the risk indicator" not in detail_html, "Custom risk heuristic should stay out of the simplified detail page")
+        require("PROJECT RISK INDICATOR" not in detail_html and "data-label=\"Risk\"" not in detail_html,
+                "Risk labels should stay out of the main device and port tables")
         require("Devices" in detail_html, "Device grouping was not rendered")
         require("Ports and services" in detail_html, "Port details were not rendered")
         require('<summary class="device-card-summary"' in detail_html,
@@ -365,7 +362,7 @@ def main():
         tag_inventory_status = tag_inventory_response.status
         tag_inventory_html = tag_inventory_response.read().decode("utf-8", errors="replace")
         require(tag_inventory_status == 200, f"Tag inventory returned HTTP {tag_inventory_status}")
-        require_app_shell(tag_inventory_html, "/tag_inventory")
+        require_app_shell(tag_inventory_html, "/")
         require("Saved entries" in tag_inventory_html, "Tag inventory did not render the saved entries section")
         require('value="192.0.2.10"' in tag_inventory_html, "Imported IP tag was not shown in the inventory")
         require('value="Linux Server"' in tag_inventory_html, "Suggested device tag was not saved to the inventory")
