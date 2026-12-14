@@ -224,6 +224,8 @@ class TagIntegrityTests(unittest.TestCase):
         self.assertIn("Most common open services", page)
         self.assertIn('<details class="review-section">', page)
         self.assertLess(page.index('class="device-section"'), page.index('class="review-section"'))
+        for label in ("Port", "Protocol", "State", "Service", "Risk", "Details"):
+            self.assertIn(f'data-label="{label}"', page)
 
     def test_scan_detail_does_not_display_global_tag_for_different_mac(self):
         ip = "192.0.2.58"
