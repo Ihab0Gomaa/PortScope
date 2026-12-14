@@ -177,6 +177,12 @@ def main():
                 "Compact XML import button must not cover the file picker")
         require("@media (max-width: 760px)" in css_content,
                 "Responsive interface styles were not served")
+        require(
+            ".workspace-table td::before" in css_content
+            and ".port-data-table td::before" in css_content
+            and ".change-data-table td::before" in css_content,
+            "Responsive table labels were not served",
+        )
         require("@media (prefers-reduced-motion: reduce)" in css_content,
                 "Reduced-motion accessibility styles were not served")
 
