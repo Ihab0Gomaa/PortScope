@@ -209,7 +209,7 @@ class TagIntegrityTests(unittest.TestCase):
 
         self.assertEqual(0, global_count)
 
-    def test_scan_detail_shows_host_total_without_applying_row_severity_bands(self):
+    def test_scan_detail_keeps_the_main_review_flow_free_of_secondary_panels(self):
         ip = "192.0.2.63"
         mac = "AA:BB:CC:DD:EE:17"
         self.insert_result(self.current_session_id, ip, mac, port=22)
@@ -219,12 +219,14 @@ class TagIntegrityTests(unittest.TestCase):
 
         self.assertEqual(200, response.status_code)
         page = response.get_data(as_text=True)
-        self.assertIn('class="risk-label risk-total">Host total · 10</strong>', page)
-        self.assertIn("Most common open ports", page)
-        self.assertIn("Most common open services", page)
-        self.assertIn('<details class="review-section">', page)
-        self.assertLess(page.index('class="device-section"'), page.index('class="review-section"'))
-        for label in ("Port", "Protocol", "State", "Service", "Risk", "Details"):
+        self.assertNotIn("Most common open ports", page)
+        self.assertNotIn("Most common open services", page)
+        self.assertNotIn("Understand the risk indicator", page)
+        self.assertNotIn("PROJECT RISK INDICATOR", page)
+        self.assertNotIn('data-label="Risk"', page)
+        self.assertNotIn('class="review-section"', page)
+        self.assertIn("Manage saved tags", page)
+        for label in ("Port", "Protocol", "State", "Service", "Details"):
             self.assertIn(f'data-label="{label}"', page)
 
     def test_scan_detail_does_not_display_global_tag_for_different_mac(self):
