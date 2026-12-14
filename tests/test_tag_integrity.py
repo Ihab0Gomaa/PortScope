@@ -495,8 +495,9 @@ class TagIntegrityTests(unittest.TestCase):
 
         self.assertEqual(200, response.status_code)
         page = response.get_data(as_text=True)
+        page_text = " ".join(page.split())
         self.assertIn('value="Device 055"', page)
-        self.assertIn("1 matching entry", page)
+        self.assertIn("1 matching entry", page_text)
         self.assertNotIn('value="Device 001"', page)
 
     def test_tag_inventory_update_preserves_search_and_page(self):
