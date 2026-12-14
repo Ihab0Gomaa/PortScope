@@ -5,64 +5,88 @@
 {% block title %}PortScope | Compare scans{% endblock %}
 
 {% block content %}
-<div class="compare-page">
-    {{ page_heading('SESSION REVIEW / COMPARISON', 'Compare scan sessions', 'Choose two imported XML snapshots to see which recorded hosts, ports, and service details changed.') }}
+<div class="compare-page compare-page--workspace">
+    {{ page_heading('SESSION REVIEW / COMPARISON', 'Compare scans', 'Review two saved Nmap XML snapshots and see what changed between them.') }}
 
     {% if scans|length >= 2 %}
-    <section class="comparison-setup-panel" aria-labelledby="comparison-setup-title">
+    <section class="comparison-setup-panel comparison-setup-panel--dark" aria-labelledby="comparison-setup-title">
         <div class="comparison-setup-heading">
             <span class="setup-icon">{{ icon('arrows-left-right') }}</span>
-            <div>
+            <div class="comparison-setup-copy">
                 <span class="section-kicker">COMPARISON SETUP</span>
                 <h2 id="comparison-setup-title">Choose your two snapshots</h2>
-                <p>Set an earlier session as the baseline and compare it with a later session.</p>
+                <p>Use the earlier scan as your baseline, then compare it with a later snapshot.</p>
             </div>
+            <span class="comparison-saved-count">{{ scans|length }} saved snapshots</span>
         </div>
 
         <form action="{{ url_for('compare.compare_view') }}" method="get" class="comparison-select-form">
             <div class="comparison-select-field baseline-field">
-                <span class="comparison-step">01 <small>BASELINE</small></span>
+                <span class="comparison-step"><b>01</b><small>BASELINE</small></span>
                 <label for="old_id">Earlier scan</label>
                 <select id="old_id" name="old_id" class="form-select" required>
                     {% for scan in scans %}
                     <option value="{{ scan[0] }}" {% if loop.index == 2 %}selected{% endif %}>{{ scan[1] }} — {{ scan[2] }} (#{{ scan[0] }})</option>
                     {% endfor %}
                 </select>
-                <small>The reference session used for comparison.</small>
+                <small>The reference snapshot.</small>
             </div>
 
             <div class="comparison-direction" aria-hidden="true">{{ icon('arrow-right') }}</div>
 
             <div class="comparison-select-field later-field">
-                <span class="comparison-step">02 <small>UPDATED SNAPSHOT</small></span>
+                <span class="comparison-step"><b>02</b><small>COMPARISON</small></span>
                 <label for="new_id">Later scan</label>
                 <select id="new_id" name="new_id" class="form-select" required>
                     {% for scan in scans %}
                     <option value="{{ scan[0] }}" {% if loop.index == 1 %}selected{% endif %}>{{ scan[1] }} — {{ scan[2] }} (#{{ scan[0] }})</option>
                     {% endfor %}
                 </select>
-                <small>The newer session to compare against.</small>
+                <small>The snapshot you want to review against the baseline.</small>
             </div>
 
             <div class="comparison-select-actions">
                 <button type="submit" class="action-button action-button-primary">{{ icon('arrows-left-right') }} Compare selected scans</button>
-                <p>Select two different sessions. Results describe differences between the saved XML files only.</p>
+                <p>Choose two different sessions. PortScope compares the records saved in those XML files.</p>
             </div>
         </form>
     </section>
     {% else %}
-    <section class="comparison-empty-panel">
-        <span class="empty-state-symbol">{{ icon('arrows-left-right') }}</span>
-        {% if scans|length == 1 %}
-            <span class="section-kicker">ONE SNAPSHOT AVAILABLE</span>
-            <h2>One scan session is available</h2>
-            <p>A comparison needs two different scan sessions. Import another XML file, then return here.</p>
-        {% else %}
-            <span class="section-kicker">NOTHING TO COMPARE YET</span>
-            <h2>No scan sessions to compare yet</h2>
-            <p>Import two Nmap XML files before starting a comparison. You can begin with the sample file on the overview page.</p>
-        {% endif %}
-        <a class="action-button action-button-primary" href="{{ url_for('core.index') }}">Go to overview</a>
+    <section class="comparison-empty-panel comparison-empty-panel--guided" aria-labelledby="comparison-empty-title">
+        <div class="comparison-empty-main">
+            <span class="comparison-empty-icon">{{ icon('arrows-left-right') }}</span>
+            <span class="section-kicker">{% if scans|length == 1 %}ONE SNAPSHOT SAVED{% else %}YOUR COMPARISON WORKSPACE{% endif %}</span>
+            <h2 id="comparison-empty-title">{% if scans|length == 1 %}One scan session is available{% else %}No scan sessions to compare yet{% endif %}</h2>
+            {% if scans|length == 1 %}
+            <p>Your first snapshot is ready. Import one more Nmap XML file to compare recorded hosts, open ports, and service details across the two sessions.</p>
+            {% else %}
+            <p>Start by importing an Nmap XML snapshot. Once you have two saved sessions, PortScope can show the recorded differences between them.</p>
+            {% endif %}
+
+            <div class="comparison-progress" aria-label="Comparison setup progress">
+                <div class="comparison-progress-step {% if scans|length == 1 %}is-complete{% else %}is-current{% endif %}">
+                    <span>01</span>
+                    <div><strong>First snapshot</strong><small>{% if scans|length == 1 %}Saved and ready{% else %}Import an XML file{% endif %}</small></div>
+                </div>
+                <div class="comparison-progress-step {% if scans|length == 1 %}is-current{% else %}is-upcoming{% endif %}">
+                    <span>02</span>
+                    <div><strong>Second snapshot</strong><small>{% if scans|length == 1 %}Next step{% else %}Import another XML file{% endif %}</small></div>
+                </div>
+                <div class="comparison-progress-step is-upcoming">
+                    <span>03</span>
+                    <div><strong>Review changes</strong><small>Compare hosts and services</small></div>
+                </div>
+            </div>
+        </div>
+
+        <aside class="comparison-empty-next">
+            <span class="comparison-next-label">NEXT STEP <b>02</b></span>
+            <div class="comparison-next-icon">{{ icon('file-code') }}</div>
+            <h3>{% if scans|length == 1 %}Add another scan snapshot{% else %}Import your first snapshot{% endif %}</h3>
+            <p>{% if scans|length == 1 %}Choose a second XML export from your computer. Your existing session will stay saved.{% else %}Choose an Nmap XML export from your computer to create your first saved session.{% endif %}</p>
+            <a class="action-button action-button-primary" href="{{ url_for('core.index') }}#import-panel">{{ icon('upload') }} Import XML</a>
+            <small class="comparison-local-note">{{ icon('shield-check') }} Local workspace · Files stay on this computer</small>
+        </aside>
     </section>
     {% endif %}
 </div>
