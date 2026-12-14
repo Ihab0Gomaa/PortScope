@@ -161,6 +161,10 @@ def main():
         require(css_content_type == "text/css", f"Unexpected stylesheet content type: {css_content_type}")
         require("--ps-ink" in css_content and "--ps-forest" in css_content,
                 "New interface design tokens were not served")
+        require("color-scheme: dark;" in css_content,
+                "Dark mode must be the default application theme")
+        require(".comparison-empty-panel--guided" in css_content,
+                "Guided comparison workspace styles were not served")
         require(".first-run-workspace" in css_content and ".workspace-summary" in css_content,
                 "Empty-state or populated-workspace styles were not served")
         require(".device-card" in css_content, "Scan-review styles were not served")
@@ -223,6 +227,10 @@ def main():
         require(empty_compare_status == 200, f"Empty comparison form returned HTTP {empty_compare_status}")
         require_app_shell(empty_compare_html, "/compare")
         require("No scan sessions to compare yet" in empty_compare_html, "Zero-session comparison state was not rendered")
+        require("comparison-empty-panel--guided" in empty_compare_html,
+                "Zero-session comparison guidance layout was not rendered")
+        require("Import XML" in empty_compare_html,
+                "Comparison empty state has no direct import action")
 
         for method, path in (
             ("POST", "/run_scan"),
@@ -378,6 +386,10 @@ def main():
         require(one_scan_compare_response.status == 200, f"One-scan comparison form returned HTTP {one_scan_compare_response.status}")
         require_app_shell(one_scan_compare_html, "/compare")
         require("One scan session is available" in one_scan_compare_html, "One-session comparison state was not rendered")
+        require("comparison-empty-panel--guided" in one_scan_compare_html,
+                "One-session comparison guidance layout was not rendered")
+        require("Import XML" in one_scan_compare_html,
+                "One-session comparison state has no direct import action")
         require("Select two scans" not in one_scan_compare_html, "Comparison form was shown without two sessions")
 
         first_session_id = int(redirect_location.rsplit("/", 1)[-1])
