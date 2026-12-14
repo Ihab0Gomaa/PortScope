@@ -503,6 +503,7 @@ body.app-shell .table tbody td { vertical-align: middle; }
 .device-facts > span { display: inline-flex; align-items: center; gap: 4px; padding: 3px 6px; border: 1px solid #e7ece5; border-radius: 4px; color: #617369; font-size: 10px; }
 .device-facts .ui-icon { width: 10px; height: 10px; }
 .device-snapshot { min-width: 0; display: grid; grid-template-columns: auto minmax(115px,1fr); align-items: center; gap: 15px; }
+.device-snapshot-simple { grid-template-columns: minmax(0,1fr); }
 .device-risk { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
 .device-risk > span { color: #617369; font-size: 10px; font-weight: 850; letter-spacing: .1em; }
 .risk-label { display: inline-flex; align-items: center; padding: 4px 6px; border-radius: 4px; font-size: 10px; font-weight: 780; white-space: nowrap; }
@@ -639,6 +640,8 @@ body.app-shell .table tbody td { vertical-align: middle; }
 .legend-removed { background: #c36a60; }
 .legend-changed { background: #c89a4d; }
 .comparison-caveat { margin: 0; padding: 10px 12px; border: 1px solid #e3e9df; border-radius: 7px; color: #78877d; background: #fafcf8; font-size: 10px; line-height: 1.6; }
+.comparison-caveat summary { cursor: pointer; color: #52695c; font-weight: 750; }
+.comparison-caveat p { margin: 8px 0 0; }
 .host-difference-panels { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
 .host-difference-panel { min-width: 0; border: 1px solid #e1e9e0; border-radius: 7px; background: #fff; }
 .host-difference-panel > summary { display: flex; align-items: center; justify-content: space-between; gap: 9px; padding: 9px 11px; color: #62776a; font-size: 10px; font-weight: 740; list-style: none; cursor: pointer; }

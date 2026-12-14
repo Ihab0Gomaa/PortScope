@@ -53,13 +53,10 @@ To return the entire workspace to its first-run state, open **Workspace options 
 
 - Import and validate Nmap XML files (10 MB maximum); reject malformed or unsupported files and skip duplicate XML content.
 - Review hosts, ports, services, operating-system details, scripts, tags, and scan metadata.
-- See limited, evidence-based service-exposure observations.
 - Compare two saved sessions and inspect recorded host, port, and service changes.
 - Maintain reusable device and service tags.
-- Read the log associated with an imported session.
-- Review a transparent, project-defined risk indicator.
 
-The risk indicator is a learning aid, not CVSS and not proof that a vulnerability exists. Service observations are based only on evidence in the imported XML and do not prove compromise or misconfiguration.
+The simplified interface focuses on imported hosts, ports, services, tags, and session comparison. The repository retains documented risk-scoring and rule-based review logic for learning and regression testing, but these are not presented as conclusions in the main review screens. The risk calculation is not CVSS and does not prove that a vulnerability exists.
 
 ## Project structure
 

@@ -109,6 +109,7 @@ def main():
 
         require(homepage_status == 200, f"Homepage returned HTTP {homepage_status}")
         require_app_shell(homepage, "/")
+        require('<span>Tags</span>' not in homepage, "Tags should not be a primary navigation item")
         require("default-src 'self'" in homepage_csp, "Content security policy is missing")
         require("cdn.jsdelivr.net" not in homepage_csp, "Content security policy still allows the removed CDN")
         require("PortScope" in homepage, "PortScope branding was not rendered")
@@ -286,13 +287,8 @@ def main():
         require_app_shell(detail_html, "/")
         require("192.0.2.10" in detail_html, "Imported host was not rendered on the detail page")
         require("OpenSSH" in detail_html, "Imported service metadata was not rendered")
-        require("Security review" in detail_html, "Security review panel was not rendered")
-        require("Telnet service is open" in detail_html,
-                "Open Telnet service was not reported as a security finding")
-        require("Chapter 4, pp. 230–231" in detail_html and "Chapter 8, p. 479" in detail_html,
-                "Security finding did not show its textbook basis")
-        require("This is a service-exposure observation" in detail_html,
-                "Security finding did not explain its limitations")
+        require("Security review" not in detail_html, "Secondary security review panel should stay out of the main workflow")
+        require("Telnet service is open" not in detail_html, "Rule-based findings should stay out of the simplified detail page")
         require("Port reference" in detail_html and "Telnet remote login" in detail_html,
                 "Textbook-aligned Telnet port reference was not rendered")
         require("TEXTBOOK CASE PROJECT 3-1" in detail_html,
@@ -300,16 +296,20 @@ def main():
         require("A port assignment is a reference" in detail_html,
                 "Service reference must distinguish registered ports from confirmed services")
         require("PortScope" in detail_html, "Scan detail page did not use PortScope branding")
-        require("Understand the risk indicator" in detail_html, "Risk methodology explanation was not rendered")
+        require("Understand the risk indicator" not in detail_html, "Custom risk heuristic should stay out of the simplified detail page")
+        require("PROJECT RISK INDICATOR" not in detail_html and "data-label=\"Risk\"" not in detail_html,
+                "Risk labels should stay out of the main device and port tables")
         require("Devices" in detail_html, "Device grouping was not rendered")
         require("Ports and services" in detail_html, "Port details were not rendered")
+        require("Manage saved tags" in detail_html, "Secondary tag library access was not rendered")
+        require("View log" not in detail_html, "Log access should stay out of the main scan review flow")
         require('<summary class="device-card-summary"' in detail_html,
                 "New device cards are not collapsible")
         require('class="device-card" open' in detail_html,
                 "The first device card should be expanded by default")
         require(detail_html.count('class="device-card"') >= 2,
                 "The smoke fixture should render both device cards")
-        require("Not scored" in detail_html, "Non-open port rows were not marked as not scored")
+        require("Not scored" not in detail_html, "The simplified page should not display heuristic scoring labels")
         require("/static/css/portscope-interface.css" in detail_html, "Scan detail page did not load the interface stylesheet")
         require('aria-current="page"' in detail_html, "Shared navigation did not mark the active section")
         require("No individual port records" in detail_html, "Host-only device record was not kept visible")
@@ -365,7 +365,7 @@ def main():
         tag_inventory_status = tag_inventory_response.status
         tag_inventory_html = tag_inventory_response.read().decode("utf-8", errors="replace")
         require(tag_inventory_status == 200, f"Tag inventory returned HTTP {tag_inventory_status}")
-        require_app_shell(tag_inventory_html, "/tag_inventory")
+        require_app_shell(tag_inventory_html, "/")
         require("Saved entries" in tag_inventory_html, "Tag inventory did not render the saved entries section")
         require('value="192.0.2.10"' in tag_inventory_html, "Imported IP tag was not shown in the inventory")
         require('value="Linux Server"' in tag_inventory_html, "Suggested device tag was not saved to the inventory")
@@ -434,6 +434,8 @@ def main():
         require("9.6p1" in comparison_html and "9.7p1" in comparison_html,
                 "Changed service versions were not shown side by side")
         require("Changed devices" in comparison_html, "Changed-device section was not rendered")
+        require("How comparison works" in comparison_html,
+                "Comparison explanation should remain available in a collapsed disclosure")
 
         full_info_path = (
             f"/compare/full_info?old_id={first_session_id}&new_id={second_session_id}"

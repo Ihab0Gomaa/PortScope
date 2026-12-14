@@ -10,20 +10,15 @@
         </a>
 
         <nav class="primary-navigation" aria-label="Primary navigation">
-            <a class="primary-navigation-link {% if request.endpoint in ['core.index', 'scans.scan_detail', 'scans.view_logs'] %}is-current{% endif %}"
+            <a class="primary-navigation-link {% if request.endpoint in ['core.index', 'scans.scan_detail', 'scans.view_logs', 'tagging.tag_inventory'] %}is-current{% endif %}"
                href="{{ url_for('core.index') }}"
-               {% if request.endpoint in ['core.index', 'scans.scan_detail', 'scans.view_logs'] %}aria-current="page"{% endif %}>
+               {% if request.endpoint in ['core.index', 'scans.scan_detail', 'scans.view_logs', 'tagging.tag_inventory'] %}aria-current="page"{% endif %}>
                 {{ icon('grid') }} <span>Overview</span>
             </a>
             <a class="primary-navigation-link {% if request.endpoint in ['compare.compare_form', 'compare.compare_view', 'compare.full_info'] %}is-current{% endif %}"
                href="{{ url_for('compare.compare_form') }}"
                {% if request.endpoint in ['compare.compare_form', 'compare.compare_view', 'compare.full_info'] %}aria-current="page"{% endif %}>
                 {{ icon('arrows-left-right') }} <span>Compare</span>
-            </a>
-            <a class="primary-navigation-link {% if request.endpoint == 'tagging.tag_inventory' %}is-current{% endif %}"
-               href="{{ url_for('tagging.tag_inventory') }}"
-               {% if request.endpoint == 'tagging.tag_inventory' %}aria-current="page"{% endif %}>
-                {{ icon('tags') }} <span>Tags</span>
             </a>
         </nav>
 
