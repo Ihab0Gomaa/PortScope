@@ -453,5 +453,119 @@ class TagIntegrityTests(unittest.TestCase):
         self.assertEqual(0, count)
 
 
+    def _insert_tag_inventory_batch(self, count):
+        with closing(sqlite3.connect(self.database_path)) as conn, conn:
+            conn.executemany(
+                """
+                INSERT INTO global_tags (ip, mac_addr, device_tag, service_tag)
+                VALUES (?, ?, ?, ?)
+                """,
+                [
+                    (
+                        f"198.51.100.{index}",
+                        f"AA:BB:CC:DD:EE:{index:02X}",
+                        f"Device {index:03d}",
+                        "Operations",
+                    )
+                    for index in range(1, count + 1)
+                ],
+            )
+
+    def test_tag_inventory_paginates_large_tag_lists_in_groups_of_50(self):
+        self._insert_tag_inventory_batch(55)
+
+        first_page = self.client.get("/tag_inventory")
+        self.assertEqual(200, first_page.status_code)
+        first_html = first_page.get_data(as_text=True)
+        self.assertEqual(50, first_html.count('data-label="IP address"'))
+        self.assertIn("Page 1 of 2", first_html)
+        self.assertIn("198.51.100.1", first_html)
+
+        second_page = self.client.get("/tag_inventory?page=2")
+        self.assertEqual(200, second_page.status_code)
+        second_html = second_page.get_data(as_text=True)
+        self.assertEqual(5, second_html.count('data-label="IP address"'))
+        self.assertIn("Page 2 of 2", second_html)
+        self.assertIn("198.51.100.55", second_html)
+
+    def test_tag_inventory_search_covers_entries_on_all_pages(self):
+        self._insert_tag_inventory_batch(55)
+
+        response = self.client.get("/tag_inventory?q=Device+055")
+
+        self.assertEqual(200, response.status_code)
+        page = response.get_data(as_text=True)
+        page_text = " ".join(page.split())
+        self.assertIn('value="Device 055"', page)
+        self.assertIn("matching entry", page_text)
+        self.assertNotIn('value="Device 001"', page)
+
+    def test_tag_inventory_update_preserves_search_and_page(self):
+        self._insert_tag_inventory_batch(55)
+        with closing(sqlite3.connect(self.database_path)) as conn:
+            ip, mac, _device, _service = conn.execute(
+                """
+                SELECT ip, mac_addr, device_tag, service_tag
+                FROM global_tags
+                ORDER BY ip, mac_addr
+                LIMIT 1 OFFSET 50
+                """
+            ).fetchone()
+
+        response = self.client.post(
+            "/tag_inventory",
+            data={
+                "total_rows": "1",
+                "return_page": "2",
+                "return_query": "Device",
+                "form_action": "update",
+                "original_ip_1": ip,
+                "original_mac_1": mac,
+                "original_device_tag_1": "Device 001",
+                "original_service_tag_1": "Operations",
+                "ip_1": ip,
+                "mac_1": mac,
+                "device_tag_1": "Updated device label",
+                "service_tag_1": "Operations",
+            },
+        )
+
+        self.assertEqual(302, response.status_code)
+        self.assertIn("page=2", response.headers["Location"])
+        self.assertIn("q=Device", response.headers["Location"])
+
+        with closing(sqlite3.connect(self.database_path)) as conn:
+            updated = conn.execute(
+                "SELECT device_tag FROM global_tags WHERE ip = ? AND mac_addr = ?",
+                (ip, mac),
+            ).fetchone()
+        self.assertEqual(("Updated device label",), updated)
+
+    def test_tag_inventory_rejects_more_rows_than_one_page(self):
+        response = self.client.post(
+            "/tag_inventory",
+            data={
+                "total_rows": "51",
+                "return_page": "2",
+                "return_query": "",
+            },
+        )
+
+        self.assertEqual(302, response.status_code)
+        self.assertIn("page=2", response.headers["Location"])
+        with closing(sqlite3.connect(self.database_path)) as conn:
+            self.assertEqual(0, conn.execute("SELECT COUNT(*) FROM global_tags").fetchone()[0])
+
+    def test_tag_inventory_clamps_an_out_of_range_page(self):
+        self._insert_tag_inventory_batch(55)
+
+        response = self.client.get("/tag_inventory?page=99")
+
+        self.assertEqual(200, response.status_code)
+        page = response.get_data(as_text=True)
+        self.assertEqual(5, page.count('data-label="IP address"'))
+        self.assertIn("Page 2 of 2", page)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -47,27 +47,83 @@
             });
         }
 
-        const tagSearch = document.getElementById("tag-search");
-        const tagTable = document.getElementById("tag-table-body");
-        const tagEmpty = document.getElementById("tag-search-empty");
-        if (tagSearch && tagTable && tagEmpty) {
-            tagSearch.addEventListener("input", () => {
-                const query = tagSearch.value.trim().toLowerCase();
-                let visibleRows = 0;
+        const savedTagsForm = document.getElementById("saved-tags-form");
+        if (savedTagsForm) {
+            const editableInputs = Array.from(
+                savedTagsForm.querySelectorAll("input:not([type='hidden'])")
+            );
+            const saveButton = document.getElementById("save-tags-button");
+            const changeStatus = document.getElementById("tag-change-status");
+            const originalValues = new Map(
+                editableInputs.map((input) => [input, input.value])
+            );
 
-                tagTable.querySelectorAll("tr[data-tag-search]").forEach((row) => {
-                    const currentValues = Array.from(
-                        row.querySelectorAll("input:not([type='hidden'])"),
-                        (input) => input.value
-                    ).join(" ");
-                    const searchable = (row.dataset.tagSearch + " " + currentValues).toLowerCase();
-                    const visible = searchable.includes(query);
-                    row.hidden = !visible;
-                    if (visible) visibleRows += 1;
+            const hasUnsavedChanges = () => editableInputs.some(
+                (input) => input.value !== originalValues.get(input)
+            );
+
+            const updateSaveState = () => {
+                const dirty = hasUnsavedChanges();
+                savedTagsForm.dataset.dirty = dirty ? "true" : "false";
+                if (saveButton) saveButton.disabled = !dirty;
+                if (changeStatus) {
+                    changeStatus.textContent = dirty
+                        ? "Unsaved changes"
+                        : "No unsaved changes";
+                    changeStatus.classList.toggle("is-dirty", dirty);
+                }
+            };
+
+            editableInputs.forEach((input) => {
+                input.addEventListener("input", updateSaveState);
+                input.addEventListener("change", updateSaveState);
+            });
+
+            savedTagsForm.addEventListener("submit", (event) => {
+                if (!hasUnsavedChanges()) {
+                    event.preventDefault();
+                    return;
+                }
+
+                const rowsBeingRemoved = Array.from(
+                    savedTagsForm.querySelectorAll("tbody tr")
+                ).filter((row) => {
+                    const originalDevice = row.querySelector(
+                        'input[name^="original_device_tag_"]'
+                    )?.value.trim();
+                    const originalService = row.querySelector(
+                        'input[name^="original_service_tag_"]'
+                    )?.value.trim();
+                    const device = row.querySelector(
+                        'input[name^="device_tag_"]:not([type="hidden"])'
+                    )?.value.trim();
+                    const service = row.querySelector(
+                        'input[name^="service_tag_"]:not([type="hidden"])'
+                    )?.value.trim();
+
+                    return (originalDevice || originalService) && !device && !service;
                 });
 
-                tagEmpty.hidden = visibleRows !== 0;
+                if (rowsBeingRemoved.length > 0 && !window.confirm(
+                    "This will remove " + rowsBeingRemoved.length
+                    + " saved tag " + (rowsBeingRemoved.length === 1 ? "entry" : "entries")
+                    + ". Continue?"
+                )) {
+                    event.preventDefault();
+                    return;
+                }
+
+                savedTagsForm.dataset.submitting = "true";
             });
+
+            window.addEventListener("beforeunload", (event) => {
+                if (hasUnsavedChanges() && savedTagsForm.dataset.submitting !== "true") {
+                    event.preventDefault();
+                    event.returnValue = "";
+                }
+            });
+
+            updateSaveState();
         }
     });
 })();
