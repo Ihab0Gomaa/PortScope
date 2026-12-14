@@ -205,10 +205,10 @@
                             {% set row_open = (row[3] or '')|lower == 'open' %}
                             {% set row_has_details = row[5] or row[6] or row[7] or row[8] or row[12] or row[13] or row[14] %}
                             <tr>
-                                <td><code class="port-number">{{ row[2] if row[2] is not none else '—' }}</code></td>
-                                <td><span class="protocol-value">{{ (row[1] or '—')|upper }}</span></td>
-                                <td><span class="port-state {% if row_open %}state-open{% else %}state-other{% endif %}"><i></i>{{ row[3] or 'Unknown' }}</span></td>
-                                <td>
+                                <td data-label="Port"><code class="port-number">{{ row[2] if row[2] is not none else '—' }}</code></td>
+                                <td data-label="Protocol"><span class="protocol-value">{{ (row[1] or '—')|upper }}</span></td>
+                                <td data-label="State"><span class="port-state {% if row_open %}state-open{% else %}state-other{% endif %}"><i></i>{{ row[3] or 'Unknown' }}</span></td>
+                                <td data-label="Service">
                                     <strong class="service-name">{{ row[4] or ('Host record' if row[2] is none else 'Unknown') }}</strong>
                                     {% if row[5] %}<small class="service-product">{{ row[5] }}</small>{% endif %}
                                     {% if port_reference %}
@@ -224,7 +224,7 @@
                                     </details>
                                     {% endif %}
                                 </td>
-                                <td>
+                                <td data-label="Risk">
                                     {% if row_open %}
                                     <span class="risk-label {% if row_score >= 12 %}risk-high{% elif row_score >= 6 %}risk-medium{% else %}risk-low{% endif %}">
                                         {{ row_score }} · {% if row_score >= 12 %}High{% elif row_score >= 6 %}Medium{% else %}Low{% endif %}
@@ -233,7 +233,7 @@
                                     <span class="risk-label risk-none">Not scored</span>
                                     {% endif %}
                                 </td>
-                                <td>
+                                <td data-label="Details">
                                     {% if row_has_details %}
                                     <details class="record-details">
                                         <summary>{{ icon('file') }} View fields</summary>
