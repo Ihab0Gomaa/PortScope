@@ -174,6 +174,10 @@ class CoreDatabasePathTests(unittest.TestCase):
         page_text = " ".join(response.get_data(as_text=True).split())
         self.assertIn("2 hosts · 2 open ports", page_text)
         self.assertIn("1 host · 1 open port", page_text)
+        self.assertIn('data-label="Session"', page_text)
+        self.assertIn('data-label="Imported"', page_text)
+        self.assertIn('data-label="Scan type"', page_text)
+        self.assertIn('data-label="Actions"', page_text)
 
     def test_compare_action_uses_total_sessions_when_history_is_filtered(self):
         response = self.client.get("/?scan_type=target")
