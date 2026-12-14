@@ -309,7 +309,7 @@ def main():
                 "The first device card should be expanded by default")
         require(detail_html.count('class="device-card"') >= 2,
                 "The smoke fixture should render both device cards")
-        require("Not scored" in detail_html, "Non-open port rows were not marked as not scored")
+        require("Not scored" not in detail_html, "The simplified page should not display heuristic scoring labels")
         require("/static/css/portscope-interface.css" in detail_html, "Scan detail page did not load the interface stylesheet")
         require('aria-current="page"' in detail_html, "Shared navigation did not mark the active section")
         require("No individual port records" in detail_html, "Host-only device record was not kept visible")
