@@ -187,8 +187,12 @@ def main():
         require(script_status == 200, f"Local application script returned HTTP {script_status}")
         require(script_content_type in ("text/javascript", "application/javascript"),
                 f"Unexpected application script content type: {script_content_type}")
-        require("data-dismiss-flash" in script_content and "tag-search" in script_content,
-                "Local application interactions were not served")
+        require(
+                "data-dismiss-flash" in script_content
+                and "savedTagsForm" in script_content
+                and "beforeunload" in script_content,
+                "Local application interactions were not served",
+            )
 
         with urlopen(base_url + "/static/sample_nmap.xml", timeout=5) as sample_response:
             sample_status = sample_response.status
