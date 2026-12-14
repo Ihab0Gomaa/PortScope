@@ -109,6 +109,7 @@ def main():
 
         require(homepage_status == 200, f"Homepage returned HTTP {homepage_status}")
         require_app_shell(homepage, "/")
+        require('<span>Tags</span>' not in homepage, "Tags should not be a primary navigation item")
         require("default-src 'self'" in homepage_csp, "Content security policy is missing")
         require("cdn.jsdelivr.net" not in homepage_csp, "Content security policy still allows the removed CDN")
         require("PortScope" in homepage, "PortScope branding was not rendered")
@@ -300,6 +301,8 @@ def main():
                 "Risk labels should stay out of the main device and port tables")
         require("Devices" in detail_html, "Device grouping was not rendered")
         require("Ports and services" in detail_html, "Port details were not rendered")
+        require("Manage saved tags" in detail_html, "Secondary tag library access was not rendered")
+        require("View log" not in detail_html, "Log access should stay out of the main scan review flow")
         require('<summary class="device-card-summary"' in detail_html,
                 "New device cards are not collapsible")
         require('class="device-card" open' in detail_html,
@@ -431,6 +434,8 @@ def main():
         require("9.6p1" in comparison_html and "9.7p1" in comparison_html,
                 "Changed service versions were not shown side by side")
         require("Changed devices" in comparison_html, "Changed-device section was not rendered")
+        require("How comparison works" in comparison_html,
+                "Comparison explanation should remain available in a collapsed disclosure")
 
         full_info_path = (
             f"/compare/full_info?old_id={first_session_id}&new_id={second_session_id}"
