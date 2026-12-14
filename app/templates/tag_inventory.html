@@ -99,10 +99,10 @@
         <nav class="tag-pagination" aria-label="Tag inventory pages">
             {% if current_page > 1 %}
             <a href="{{ url_for('tagging.tag_inventory', page=current_page - 1, q=search_query) }}">
-                {{ icon('chevron-left') }} Previous
+                {{ icon('arrow-left') }} Previous
             </a>
             {% else %}
-            <span class="is-disabled">{{ icon('chevron-left') }} Previous</span>
+            <span class="is-disabled">{{ icon('arrow-left') }} Previous</span>
             {% endif %}
             <span class="tag-page-indicator">
                 Showing <strong>{{ first_entry }}–{{ last_entry }}</strong> of
@@ -110,10 +110,10 @@
             </span>
             {% if current_page < total_pages %}
             <a href="{{ url_for('tagging.tag_inventory', page=current_page + 1, q=search_query) }}">
-                Next {{ icon('chevron-right') }}
+                Next {{ icon('arrow-right') }}
             </a>
             {% else %}
-            <span class="is-disabled">Next {{ icon('chevron-right') }}</span>
+            <span class="is-disabled">Next {{ icon('arrow-right') }}</span>
             {% endif %}
         </nav>
         {% else %}
