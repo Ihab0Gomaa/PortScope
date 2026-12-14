@@ -133,12 +133,12 @@
                         <tbody>
                             {% for row in host.side_by_side %}
                             <tr>
-                                <td><code class="port-number">{{ row.port }}</code></td>
-                                <td><span class="protocol-value">{{ row.protocol|upper }}</span></td>
-                                <td><span class="change-badge change-{{ row.change_type }}">{{ row.change_type }}</span></td>
-                                <td><span class="compare-value">{{ row.old_state or '—' }}</span><small>{{ row.old_svc_ver or '' }}</small></td>
-                                <td><span class="compare-value">{{ row.new_state or '—' }}</span><small>{{ row.new_svc_ver or '' }}</small></td>
-                                <td>
+                                <td data-label="Port"><code class="port-number">{{ row.port }}</code></td>
+                                <td data-label="Protocol"><span class="protocol-value">{{ row.protocol|upper }}</span></td>
+                                <td data-label="Change"><span class="change-badge change-{{ row.change_type }}">{{ row.change_type }}</span></td>
+                                <td data-label="Earlier"><span class="compare-value">{{ row.old_state or '—' }}</span><small>{{ row.old_svc_ver or '' }}</small></td>
+                                <td data-label="Later"><span class="compare-value">{{ row.new_state or '—' }}</span><small>{{ row.new_svc_ver or '' }}</small></td>
+                                <td data-label="Details">
                                     <details class="field-difference-details">
                                         <summary>View changed fields</summary>
                                         <div class="field-difference-content">
