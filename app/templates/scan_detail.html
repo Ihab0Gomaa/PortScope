@@ -17,9 +17,7 @@
         {{ summary_metric('UNIQUE SERVICES', summary.unique_services) }}
     </section>
 
-
-
-
+    {% set filters_active = filters.ip or filters.port or filters.service or filters.device_tag or filters.service_tag %}
     <details class="filter-panel" {% if filters_active %}open{% endif %}>
         <summary>
             <span>{{ icon('filter') }} Filter device records</span>
@@ -219,5 +217,5 @@
         </div>
         {% endfor %}
     </section>
-
-
+</div>
+{% endblock %}
