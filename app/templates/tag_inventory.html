@@ -19,7 +19,11 @@
             </div>
             <span class="tag-entry-count">
                 <strong>{{ total_entries }}</strong>
-                {{ 'matching entries' if search_query else ('entry' if total_entries == 1 else 'entries') }}
+                {% if search_query %}
+                    {{ 'matching entry' if total_entries == 1 else 'matching entries' }}
+                {% else %}
+                    {{ 'entry' if total_entries == 1 else 'entries' }}
+                {% endif %}
             </span>
         </div>
 
@@ -118,7 +122,7 @@
         </nav>
         {% else %}
         <p class="tag-page-summary">
-            Showing {{ first_entry }}–{{ last_entry }} of {{ total_entries }} entries
+            Showing {{ first_entry }}–{{ last_entry }} of {{ total_entries }} {{ 'entry' if total_entries == 1 else 'entries' }}
         </p>
         {% endif %}
 
