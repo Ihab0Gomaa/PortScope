@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  PortScope demonstration copy derived from a publicly shared Nmap scan.
+  Original scan date: 2025-11-18 09:09:38 (source timezone as recorded by Nmap).
+  Source: https://github.com/MRIDULsinghRAWAT/Network-Scanner
+  Source file: raw/scan-172.20.10.0_28-2025-11-18_09:09:38.xml
+  Private network addresses were replaced with documentation-only addresses.
+  MAC addresses, local file paths, traceroute data, and bulky fingerprints
+  were removed. Recorded host states, open-port states, service labels, and
+  original scan date remain. This is historical sample data, not a live scan.
+-->
+<nmaprun scanner="nmap"
+         start="1763474978"
+         startstr="Tue Nov 18 09:09:38 2025"
+         version="7.94SVN"
+         xmloutputversion="1.05">
+  <scaninfo type="syn" protocol="tcp" numservices="1000" />
+  <verbose level="0" />
+  <debugging level="0" />
+  <host>
+    <status state="up" reason="arp-response" reason_ttl="0" />
+    <address addr="192.0.2.10" addrtype="ipv4" />
+    <hostnames />
+    <ports>
+      <extraports state="closed" count="996">
+        <extrareasons reason="reset" count="996" proto="tcp" />
+      </extraports>
+      <port protocol="tcp" portid="21">
+        <state state="open" reason="syn-ack" reason_ttl="64" />
+        <service name="tcpwrapped" method="probed" conf="8" />
+      </port>
+      <port protocol="tcp" portid="53">
+        <state state="open" reason="syn-ack" reason_ttl="64" />
+        <service name="domain" extrainfo="generic dns response: NOTIMP" method="probed" conf="10" />
+        <script id="fingerprint-strings" output="DNSVersionBindReqTCP: version, bind, root-servers, nstld, verisign-grs" />
+      </port>
+      <port protocol="tcp" portid="49152">
+        <state state="open" reason="syn-ack" reason_ttl="64" />
+        <service name="tcpwrapped" method="probed" conf="8" />
+      </port>
+      <port protocol="tcp" portid="62078">
+        <state state="open" reason="syn-ack" reason_ttl="64" />
+        <service name="tcpwrapped" method="probed" conf="8" />
+      </port>
+    </ports>
+  </host>
+  <host>
+    <status state="up" reason="arp-response" reason_ttl="0" />
+    <address addr="192.0.2.20" addrtype="ipv4" />
+    <hostnames />
+    <ports>
+      <extraports state="filtered" count="1000">
+        <extrareasons reason="no-response" count="1000" proto="tcp" />
+      </extraports>
+    </ports>
+  </host>
+  <host>
+    <status state="up" reason="localhost-response" reason_ttl="0" />
+    <address addr="192.0.2.30" addrtype="ipv4" />
+    <hostnames />
+    <ports>
+      <extraports state="closed" count="1000">
+        <extrareasons reason="reset" count="1000" proto="tcp" />
+      </extraports>
+    </ports>
+  </host>
+  <runstats>
+    <hosts up="3" down="13" total="16" />
+  </runstats>
+</nmaprun>
