@@ -163,6 +163,35 @@ class NmapXmlImportTests(unittest.TestCase):
 
         self.assertEqual("syn", scan_type)
 
+    def test_original_nmap_startstr_takes_priority_over_upload_filename_date(self):
+        source = Path(__file__).resolve().parent / "fixtures" / "nmap_2025.xml"
+        xml_path = self.temp_root / "uploaded_export_20261215T011500_deadbeef.xml"
+        shutil.copyfile(source, xml_path)
+
+        session_id = parse2_nmap.parse_and_insert(str(xml_path))
+
+        with closing(sqlite3.connect(self.database_path)) as conn:
+            timestamp, scan_type = conn.execute(
+                "SELECT timestamp, scan_type FROM scan_sessions WHERE id = ?",
+                (session_id,),
+            ).fetchone()
+            distinct_hosts = conn.execute(
+                "SELECT COUNT(DISTINCT ip) FROM scan_results WHERE session_id = ?",
+                (session_id,),
+            ).fetchone()[0]
+            open_ports = conn.execute(
+                """
+                SELECT COUNT(*) FROM scan_results
+                WHERE session_id = ? AND port IS NOT NULL AND state = 'open'
+                """,
+                (session_id,),
+            ).fetchone()[0]
+
+        self.assertEqual("2025-11-18 09:09:38", timestamp)
+        self.assertEqual("syn", scan_type)
+        self.assertEqual(3, distinct_hosts)
+        self.assertEqual(4, open_ports)
+
     def test_mixed_scaninfo_types_are_recorded_as_mixed(self):
         xml_path = self.temp_root / "uploaded_export.xml"
         xml_path.write_text(
