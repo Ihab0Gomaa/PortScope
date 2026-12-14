@@ -7,7 +7,6 @@
 {% block content %}
 <div class="scan-page">
     {% call page_heading('SCAN SESSION #' ~ session_id ~ ' / IMPORTED XML', 'Scan details', scan_type ~ ' · ' ~ timestamp) %}
-        <a href="{{ url_for('scans.view_logs', session_id=session_id) }}" class="action-link">{{ icon('book') }} View log</a>
         <a href="{{ url_for('core.index') }}" class="action-link">{{ icon('arrow-left') }} All sessions</a>
     {% endcall %}
 
@@ -20,80 +19,7 @@
 
 
 
-    <section class="scan-insights-grid" aria-label="Open port and service overview">
-        <article class="scan-insight-panel">
-            <div class="scan-insight-heading">
-                <div>
-                    <span class="section-kicker">OPEN PORTS</span>
-                    <h2>Most common open ports</h2>
-                    <p>Frequency in this imported snapshot.</p>
-                </div>
-            </div>
-            {% if summary.top_ports %}
-            {% set max_port_count = summary.top_ports[0][1] %}
-            <ol class="scan-insight-list">
-                {% for port, count in summary.top_ports %}
-                <li>
-                    <div class="scan-insight-item-copy">
-                        <code>{{ port }}</code>
-                        <span>{{ count }} {{ 'record' if count == 1 else 'records' }}</span>
-                    </div>
-                    <div class="scan-insight-track" aria-hidden="true">
-                        <span style="width: {{ (count / max_port_count * 100)|round(0) }}%"></span>
-                    </div>
-                </li>
-                {% endfor %}
-            </ol>
-            {% else %}
-            <p class="scan-insight-empty">No open port records were found in this snapshot.</p>
-            {% endif %}
-        </article>
 
-        <article class="scan-insight-panel">
-            <div class="scan-insight-heading">
-                <div>
-                    <span class="section-kicker">OPEN SERVICES</span>
-                    <h2>Most common open services</h2>
-                    <p>Service names reported for open ports.</p>
-                </div>
-            </div>
-            {% if summary.top_services %}
-            {% set max_service_count = summary.top_services[0][1] %}
-            <ol class="scan-insight-list">
-                {% for service, count in summary.top_services %}
-                <li>
-                    <div class="scan-insight-item-copy">
-                        <strong>{{ service }}</strong>
-                        <span>{{ count }} {{ 'record' if count == 1 else 'records' }}</span>
-                    </div>
-                    <div class="scan-insight-track" aria-hidden="true">
-                        <span style="width: {{ (count / max_service_count * 100)|round(0) }}%"></span>
-                    </div>
-                </li>
-                {% endfor %}
-            </ol>
-            {% else %}
-            <p class="scan-insight-empty">No service names were recorded for open ports.</p>
-            {% endif %}
-        </article>
-    </section>
-
-    <details class="method-note">
-        <summary>
-            <span>{{ icon('activity') }} Understand the risk indicator</span>
-            <small>Project heuristic · Not a vulnerability verdict</small>
-        </summary>
-        <div class="method-note-body">
-            <p>Risk is a simple project heuristic based on open ports and their configured service weights. Host totals are shown as sums only; Low, Medium, and High labels apply to individual open-port rows. It is a learning aid, not a CVSS score and not proof that a vulnerability exists. <a href="https://github.com/Ihab0Gomaa/PortScope/blob/main/docs/RISK_METHODOLOGY.md" target="_blank" rel="noopener noreferrer">Read the scoring method</a>.</p>
-            <div class="risk-legend">
-                <span><i class="risk-dot risk-low"></i>Low: 0–5</span>
-                <span><i class="risk-dot risk-medium"></i>Medium: 6–11</span>
-                <span><i class="risk-dot risk-high"></i>High: 12+</span>
-            </div>
-        </div>
-    </details>
-
-    {% set filters_active = filters.ip or filters.port or filters.service or filters.device_tag or filters.service_tag %}
     <details class="filter-panel" {% if filters_active %}open{% endif %}>
         <summary>
             <span>{{ icon('filter') }} Filter device records</span>
@@ -144,12 +70,10 @@
                 <h2>Devices</h2>
                 <p>{{ host_groups|length }} device records in the current view.</p>
             </div>
+            <a href="{{ url_for('tagging.tag_inventory') }}" class="action-link">{{ icon('tags') }} Manage saved tags</a>
         </div>
 
         {% for host in host_groups %}
-        {% set score = host.risk_score %}
-        {% set risk_label = 'Not scored' if host.open_ports == 0 else 'Host total' %}
-        {% set risk_class = 'risk-none' if host.open_ports == 0 else 'risk-total' %}
         {% set port_ratio = ((host.open_ports / host.port_count) * 100) if host.port_count else 0 %}
         <details class="device-card" {% if loop.first %}open{% endif %}>
             <summary class="device-card-summary" aria-label="Toggle details for device {{ host.ip }}">
@@ -165,11 +89,7 @@
                         {% if host.mac %}<span>MAC {{ host.mac }}</span>{% endif %}
                     </div>
                 </div>
-                <div class="device-snapshot">
-                    <div class="device-risk">
-                        <span>PROJECT RISK INDICATOR</span>
-                        <strong class="risk-label {{ risk_class }}">{{ risk_label }}{% if host.open_ports %} · {{ score }}{% endif %}</strong>
-                    </div>
+                <div class="device-snapshot device-snapshot-simple">
                     <div class="device-port-summary">
                         <div><strong>{{ host.open_ports }}</strong><span>open of {{ host.port_count }} port records</span></div>
                         <div class="device-port-track" role="img" aria-label="{{ host.open_ports }} open of {{ host.port_count }} port records">
@@ -194,14 +114,12 @@
                                 <th scope="col">PROTOCOL</th>
                                 <th scope="col">STATE</th>
                                 <th scope="col">SERVICE</th>
-                                <th scope="col">RISK</th>
                                 <th scope="col">DETAILS</th>
                             </tr>
                         </thead>
                         <tbody>
                             {% for row in host.rows %}
                             {% set port_reference = host.port_references[loop.index0] %}
-                            {% set row_score = row[15] or 0 %}
                             {% set row_open = (row[3] or '')|lower == 'open' %}
                             {% set row_has_details = row[5] or row[6] or row[7] or row[8] or row[12] or row[13] or row[14] %}
                             <tr>
@@ -222,15 +140,6 @@
                                             <a href="https://www.iana.org/assignments/service-names-port-numbers" target="_blank" rel="noopener noreferrer">IANA service registry</a>
                                         </div>
                                     </details>
-                                    {% endif %}
-                                </td>
-                                <td data-label="Risk">
-                                    {% if row_open %}
-                                    <span class="risk-label {% if row_score >= 12 %}risk-high{% elif row_score >= 6 %}risk-medium{% else %}risk-low{% endif %}">
-                                        {{ row_score }} · {% if row_score >= 12 %}High{% elif row_score >= 6 %}Medium{% else %}Low{% endif %}
-                                    </span>
-                                    {% else %}
-                                    <span class="risk-label risk-none">Not scored</span>
                                     {% endif %}
                                 </td>
                                 <td data-label="Details">
@@ -311,50 +220,4 @@
         {% endfor %}
     </section>
 
-    <details class="review-section">
-        <summary class="section-panel-heading">
-            <div>
-                <span class="section-kicker">EVIDENCE FROM IMPORTED DATA</span>
-                <h2 id="security-findings-heading">Security review</h2>
-                <p>Limited rule-based observations from services identified in this scan.</p>
-            </div>
-            <span class="section-count"><strong>{{ security_findings|length }}</strong> {{ 'finding' if security_findings|length == 1 else 'findings' }}</span>
-        </summary>
 
-        {% if security_findings %}
-        <div class="finding-list">
-            {% for finding in security_findings %}
-            <article class="finding-card" aria-labelledby="security-finding-{{ loop.index }}">
-                <div class="finding-card-top">
-                    <span class="finding-category">{{ finding.category }}</span>
-                    <span class="finding-severity">{{ finding.severity_label }}</span>
-                </div>
-                <h3 id="security-finding-{{ loop.index }}">{{ finding.title }}</h3>
-                <p class="finding-target">
-                    <code>{{ finding.host_ip }}</code>
-                    <span>{{ finding.port }}/{{ finding.protocol }}</span>
-                    <span>{{ finding.service }}</span>
-                </p>
-                <div class="finding-detail-row"><strong>Evidence</strong><p>{{ finding.evidence }}</p></div>
-                <div class="finding-detail-row"><strong>Why review it</strong><p>{{ finding.why_it_matters }}</p></div>
-                <div class="finding-detail-row"><strong>Suggested review</strong><p>{{ finding.recommendation }}</p></div>
-                <details class="source-note">
-                    <summary>Reference and limitations</summary>
-                    <p><strong>Book reference:</strong> {{ finding.source_reference }}</p>
-                    <p>{{ finding.limitation }}</p>
-                </details>
-            </article>
-            {% endfor %}
-        </div>
-        {% else %}
-        <div class="review-empty-state">
-            <span class="review-empty-mark">i</span>
-            <div>
-                <strong>No current rule matched this scan</strong>
-                <p>This release checks a limited set of service-exposure conditions. An empty result is not proof that a host is secure.</p>
-            </div>
-        </div>
-        {% endif %}
-    </details>
-</div>
-{% endblock %}
