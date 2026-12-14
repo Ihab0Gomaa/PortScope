@@ -1,6 +1,6 @@
 /* PortScope interface foundation — one semantic shell, shared tokens and responsive primitives. */
 :root {
-  color-scheme: light;
+  color-scheme: dark;
   --ps-ink: #1d302f;
   --ps-ink-soft: #415a56;
   --ps-muted: #758782;
@@ -1387,3 +1387,376 @@ body.app-shell .table tbody td { vertical-align: middle; }
   }
   .workspace-row-actions { gap: 11px; }
 }
+
+
+
+/* Dark workspace theme — the default PortScope appearance. */
+:root {
+  color-scheme: dark;
+  --ps-ink: #e7f0ea;
+  --ps-ink-soft: #c1d0c6;
+  --ps-muted: #93a69a;
+  --ps-faint: #6e8377;
+  --ps-line: #263a31;
+  --ps-line-strong: #354d40;
+  --ps-paper: #121e19;
+  --ps-canvas: #0a120f;
+  --ps-canvas-deep: #101b16;
+  --ps-forest: #174b39;
+  --ps-forest-2: #216347;
+  --ps-green: #72c99a;
+  --ps-green-pale: #19382b;
+  --ps-lime: #c5e69a;
+  --ps-amber: #e3b86e;
+  --ps-amber-pale: #3c2d1b;
+  --ps-red: #ec9188;
+  --ps-red-pale: #3b2421;
+  --ps-shadow: 0 16px 42px rgba(0,0,0,.22);
+  --ps-shadow-soft: 0 6px 20px rgba(0,0,0,.16);
+}
+html { color-scheme: dark; background: var(--ps-canvas); }
+body.app-shell { color: var(--ps-ink); background: radial-gradient(ellipse at 50% -22%, #183328 0%, #0d1712 43%, #0a120f 78%); }
+.app-header { border-bottom-color: #263a30; background: rgba(10,18,15,.94); }
+.brand-name strong { color: #e7f1e9; }
+.brand-name small { color: #81988a; }
+.brand-symbol { color: #f3f8f1; background: #174b39; }
+.primary-navigation-link { color: #9aafa2; }
+.primary-navigation-link:hover { color: #e6f0e8; background: #172820; }
+.primary-navigation-link.is-current { border-color: #2c4b3a; color: #dff1e5; background: #1a3024; }
+.primary-navigation-link .ui-icon { color: #779385; }
+.primary-navigation-link.is-current .ui-icon { color: #7bd1a0; }
+.local-state { color: #a5b7ab; }
+.local-state i { background: #6fc58f; box-shadow: 0 0 0 4px rgba(91,169,119,.13); }
+.header-import-link { border-color: #2e634a; color: #eff8f0; background: #174b39; }
+.header-import-link:hover { border-color: #3e805d; color: #fff; background: #216347; }
+.app-main { color: var(--ps-ink); }
+.app-footer { border-top-color: #26382f; color: #75897d; }
+.app-footer strong { color: #a5b9aa; }
+.app-footer i { color: #465b4d; }
+.skip-to-content { color: #fff; background: #236849; }
+.app-main :focus-visible { outline-color: #73c99a; }
+a { color: #83d2a1; }
+a:hover { color: #b2e8c1; }
+
+body.app-shell .app-main :where(
+  .surface-panel, .workspace-state-card, .workspace-import-strip,
+  .workspace-history-panel, .workspace-maintenance-menu, .comparison-setup-panel,
+  .comparison-session-bar, .comparison-empty-panel, .identity-review-panel,
+  .host-difference-panel, .changed-device-card, .port-field-comparison-panel,
+  .review-section, .scan-insight-panel, .tag-library-panel, .tag-inventory-panel,
+  .log-reader-panel, .log-panel, .scan-help, .filter-disclosure, .archive-empty-state,
+  .history-empty, .workspace-table-wrap, .table-viewport, .device-card,
+  .port-reference-content, .record-details-grid, .comparison-caveat,
+  .finding-card, .field-difference-content, .workspace-options-panel
+) {
+  border-color: var(--ps-line);
+  background-color: var(--ps-paper);
+  color: var(--ps-ink-soft);
+  box-shadow: var(--ps-shadow-soft);
+}
+body.app-shell .app-main :where(
+  .page-intro h1, .workspace-page-copy h1, .overview-heading h1,
+  .page-heading h1, .comparison-setup-heading h2, .comparison-empty-panel h2,
+  .panel-heading-row h2, .import-panel-heading h2, .section-panel-heading h2,
+  .device-section-heading h2, .comparison-detail-heading h2,
+  .archive-empty-state h3, .scan-insight-heading h2, .workspace-history-heading h2,
+  .workspace-import-copy h2
+) { color: #e5efe8; }
+body.app-shell .app-main :where(
+  .page-intro p, .workspace-page-copy > p, .overview-heading-copy > p,
+  .comparison-setup-heading p, .comparison-empty-panel p,
+  .panel-heading-row p, .import-panel-heading p, .section-panel-heading p,
+  .device-section-heading p, .comparison-detail-heading p, .archive-empty-state p,
+  .workspace-history-copy p, .workspace-import-copy p, .scan-insight-empty,
+  .workspace-state-card small, .comparison-select-actions p
+) { color: #94a99b; }
+body.app-shell .app-main :where(.section-kicker, .workspace-state-label, .local-state) { color: #8eaa98; }
+body.app-shell .app-main :where(.summary-metric > span, .summary-metric > small, .overview-metric-label, .overview-metric small) { color: #9aafa2; }
+body.app-shell .app-main :where(.summary-metric > strong, .overview-metric strong, .record-count strong) { color: #e2f1e6; }
+body.app-shell .app-main :where(.workspace-summary, .overview-metrics, .summary-metrics-row, .comparison-metrics) {
+  border-color: var(--ps-line);
+  background: rgba(18,30,25,.82);
+}
+body.app-shell .app-main :where(.workspace-summary article + article, .overview-metric + .overview-metric, .summary-metric + .summary-metric) {
+  border-color: var(--ps-line);
+}
+body.app-shell .app-main :where(.workspace-import-strip, .import-panel, .workspace-state-card) {
+  border-color: #2d4738;
+  background: #14231b;
+}
+body.app-shell .app-main :where(.workspace-history-panel, .workspace-maintenance-menu, .comparison-setup-panel, .comparison-session-bar) {
+  border-color: #2b4035;
+  background: #121f19;
+}
+body.app-shell .app-main :where(.workspace-secondary-action, .action-link, .action-button-secondary) {
+  border-color: #355444;
+  color: #b6d7c0;
+  background: #182a20;
+}
+body.app-shell .app-main :where(.workspace-secondary-action:hover, .action-link:hover, .action-button-secondary:hover) {
+  border-color: #4b7659;
+  color: #e5f3e8;
+  background: #1e3528;
+}
+body.app-shell .app-main :where(.action-button-primary, .header-import-link) {
+  border-color: #2b8056;
+  color: #f4fff6;
+  background: #1a6745;
+  box-shadow: 0 8px 20px rgba(14,83,53,.2);
+}
+body.app-shell .app-main :where(.action-button-primary:hover) {
+  border-color: #50a775;
+  color: #fff;
+  background: #218253;
+}
+body.app-shell .app-main :where(.workspace-maintenance > summary, .workspace-maintenance-menu strong) { color: #d9e7dd; }
+body.app-shell .app-main :where(.workspace-maintenance-menu p, .workspace-sample-link, .sample-file-row > span) { color: #9aafa2; }
+body.app-shell .app-main :where(.workspace-reset-action, .delete-action) { color: #e59a91; }
+body.app-shell .app-main :where(.filter-disclosure, .filter-disclosure > summary, .field-group label) {
+  border-color: #2a3d32;
+  color: #b0c2b5;
+  background: #142119;
+}
+body.app-shell .app-main :where(.record-count, .scan-type-label, .workspace-row-actions a, .text-action, .quiet-action) {
+  border-color: #2f4838;
+  color: #9ed5af;
+  background: #18291f;
+}
+body.app-shell .app-main :where(.form-control, .form-select, input, select, textarea) {
+  border-color: #344d3e;
+  color: #e2ece5;
+  background-color: #0d1812;
+}
+body.app-shell .app-main :where(.form-control::placeholder, input::placeholder, textarea::placeholder) { color: #718579; }
+body.app-shell .app-main :where(.form-control:focus, .form-select:focus, input:focus, select:focus, textarea:focus) {
+  border-color: #62a77c;
+  color: #f0f6f1;
+  background-color: #101e16;
+  box-shadow: 0 0 0 3px rgba(93,169,119,.17);
+}
+body.app-shell .app-main option { color: #e2ece5; background: #111d17; }
+body.app-shell .app-main :where(.data-table, .workspace-table) { color: #d4e0d7; }
+body.app-shell .app-main :where(.data-table th, .workspace-table th, .change-data-table thead) {
+  border-color: #2b4034;
+  color: #a4b9aa;
+  background: #192820;
+}
+body.app-shell .app-main :where(.data-table td, .workspace-table td) {
+  border-color: #26392f;
+  color: #c1d0c6;
+}
+body.app-shell .app-main :where(.data-table tbody tr:hover, .workspace-table tbody tr:hover) { background: #17261d; }
+body.app-shell .app-main :where(.data-table td small, .session-timestamp, .workspace-table td small) { color: #91a699; }
+body.app-shell .app-main :where(.session-reference, .changed-device-identity code, .port-number) { color: #a7e0b6; }
+body.app-shell .app-main :where(.sample-file-row, .comparison-key, .comparison-caveat, .scan-help, .scan-insight-empty) { border-color: #2b4034; }
+body.app-shell .app-main :where(.file-picker) {
+  border-color: #426b4e;
+  color: #b9d4c0;
+  background: #17281d;
+}
+body.app-shell .app-main :where(.file-picker:hover) { border-color: #6aa87a; background: #1b3224; }
+body.app-shell .app-main :where(.file-picker strong, .file-picker-icon, .import-panel-icon) { color: #b8e3c0; }
+body.app-shell .app-main :where(.file-picker-icon, .import-panel-icon, .empty-state-symbol) {
+  border-color: #31553c;
+  background: #1b3022;
+}
+body.app-shell .app-main :where(.empty-state-symbol, .empty-state-symbol .ui-icon, .archive-empty-state a) { color: #9bdbad; }
+body.app-shell .app-main :where(.import-facts span, .changed-device-meta span, .section-count, .scan-type-label) {
+  border-color: #30483a;
+  color: #adc2b2;
+  background: #182820;
+}
+body.app-shell .app-main :where(.workspace-table-wrap, .table-viewport) { border-color: #2a3d32; }
+body.app-shell .app-main :where(.workspace-table td, .workspace-table th) { border-bottom-color: #2a3d32; }
+body.app-shell .app-main :where(.host-card, .device-card) { border-color: #2b4034; background: #121f19; }
+body.app-shell .app-main :where(.device-card-summary, .changed-device-card[open] .changed-device-summary) {
+  border-color: #2b4034;
+  background: #17271e;
+}
+body.app-shell .app-main :where(.device-card-summary strong, .device-card-summary h3, .device-card h3) { color: #e0ece3; }
+body.app-shell .app-main :where(.device-card-summary small, .device-card p, .port-data-table td) { color: #b2c3b7; }
+body.app-shell .app-main :where(.port-data-table tbody tr, .change-data-table tbody tr) { background: transparent; }
+body.app-shell .app-main :where(.port-data-table tbody tr:hover, .change-data-table tbody tr:hover) { background: #17271e; }
+body.app-shell .app-main :where(.flash-message) { border-color: #2e4a39; color: #c9ddce; background: #14271b; }
+body.app-shell .app-main :where(.flash-success) { border-left-color: #64bd89; background: #14291d; }
+body.app-shell .app-main :where(.flash-warning) { border-left-color: #d4a65d; color: #e6c78f; background: #2d2417; }
+body.app-shell .app-main :where(.flash-danger) { border-left-color: #dc8178; color: #efb2ab; background: #301e1c; }
+body.app-shell .app-main :where(.flash-info) { border-left-color: #78a9c2; color: #b5d3e3; background: #182733; }
+body.app-shell .app-main :where(.finding-card) { border-color: #53432b; background: #241f16; }
+body.app-shell .app-main :where(.finding-card h3, .finding-target, .finding-category) { color: #e1c58f; }
+body.app-shell .app-main :where(.finding-severity) { color: #f0d29a; background: #3b2d19; }
+
+/* Comparison setup and guidance states. */
+.compare-page--workspace { gap: 22px; }
+.comparison-setup-panel--dark {
+  max-width: none;
+  padding: clamp(20px,3vw,34px);
+  border: 1px solid #2a4435;
+  border-radius: 18px;
+  background: linear-gradient(145deg, #14241b 0%, #111d17 58%, #15241b 100%);
+  box-shadow: 0 18px 48px rgba(0,0,0,.2);
+}
+.comparison-setup-heading { gap: 16px; margin-bottom: 24px; }
+.comparison-setup-heading .setup-icon {
+  width: 48px; height: 48px; flex: 0 0 48px;
+  display: grid; place-items: center; border: 1px solid #33563f;
+  border-radius: 14px; color: #a9e3b8; background: #1b3424;
+}
+.comparison-setup-heading .setup-icon .ui-icon { width: 22px; height: 22px; }
+.comparison-setup-copy { min-width: 0; }
+.comparison-setup-heading h2 { margin: 4px 0 4px; color: #e5f0e8; font-size: clamp(20px,2vw,24px); font-weight: 760; letter-spacing: -.04em; }
+.comparison-setup-heading p { margin: 0; color: #98ad9e; font-size: 13px; }
+.comparison-saved-count {
+  margin-left: auto; padding: 7px 11px; border: 1px solid #38523e;
+  border-radius: 999px; color: #baddc1; background: #192b20;
+  font-size: 11px; font-weight: 750; white-space: nowrap;
+}
+.comparison-select-form { grid-template-columns: minmax(0,1fr) 52px minmax(0,1fr); gap: 18px; }
+.comparison-select-field {
+  gap: 10px; min-height: 174px; padding: 20px;
+  border: 1px solid #314638; border-radius: 13px; background: #101c15;
+  box-shadow: inset 0 1px rgba(255,255,255,.025);
+}
+.comparison-select-field.baseline-field { border-top: 3px solid #829889; }
+.comparison-select-field.later-field { border: 1px solid #386c4b; border-top: 3px solid #71c48d; background: #13251a; }
+.comparison-step { gap: 9px; color: #9bb2a0; font-size: 10px; letter-spacing: .13em; }
+.comparison-step b {
+  width: 25px; height: 25px; display: grid; place-items: center;
+  border: 1px solid #405846; border-radius: 8px; color: #b6d9bd;
+  background: #1d3022; font-size: 11px;
+}
+.comparison-step small { color: #a2b5a7; font-size: 10px; }
+.comparison-select-field label { color: #e0ebe2; font-size: 13px; font-weight: 730; }
+.comparison-select-field .form-select { min-height: 45px; border-color: #3b5944; border-radius: 8px; color: #e5efe7; background-color: #0b1710; font-size: 12px; }
+.comparison-select-field > small { color: #81988a; font-size: 11px; }
+.comparison-direction { width: 40px; height: 40px; border: 1px solid #3a5542; border-radius: 50%; color: #a7d8b4; background: #1a2c20; }
+.comparison-direction .ui-icon { width: 19px; height: 19px; }
+.comparison-select-actions { gap: 16px; margin-top: 5px; }
+.comparison-select-actions .action-button { width: auto; min-width: 235px; min-height: 44px; padding: 0 18px; border-radius: 9px; font-size: 12px; }
+.comparison-select-actions p { color: #82998b; font-size: 11px; }
+
+/* Full-width, guided comparison empty state. */
+.comparison-empty-panel--guided {
+  width: 100%; max-width: none; min-height: 350px;
+  display: grid; grid-template-columns: minmax(0,1.25fr) minmax(300px,.75fr);
+  align-items: stretch; gap: 0; overflow: hidden; padding: 0;
+  border: 1px solid #2b4435; border-radius: 18px;
+  background: linear-gradient(125deg, #14231a 0%, #101b16 63%, #14251a 100%);
+  box-shadow: 0 18px 48px rgba(0,0,0,.2); text-align: left;
+}
+.comparison-empty-main { display: flex; flex-direction: column; align-items: flex-start; padding: clamp(24px,4vw,46px); }
+.comparison-empty-icon {
+  width: 52px; height: 52px; display: grid; place-items: center;
+  margin-bottom: 23px; border: 1px solid #365840; border-radius: 15px;
+  color: #b3e4bd; background: #1b3323;
+}
+.comparison-empty-icon .ui-icon { width: 23px; height: 23px; }
+.comparison-empty-main .section-kicker { color: #92b49a; }
+.comparison-empty-main h2 { margin: 9px 0 9px; color: #e8f2e9; font-size: clamp(23px,2.6vw,32px); line-height: 1.16; font-weight: 770; letter-spacing: -.05em; }
+.comparison-empty-main > p { max-width: 670px; margin: 0; color: #9aafa0; font-size: 13px; line-height: 1.75; }
+.comparison-progress {
+  width: 100%; display: grid; grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 10px; margin-top: 32px;
+}
+.comparison-progress-step {
+  min-width: 0; display: flex; align-items: flex-start; gap: 10px;
+  padding: 12px 10px; border: 1px solid #2a3e32; border-radius: 10px;
+  background: rgba(9,18,13,.35);
+}
+.comparison-progress-step > span {
+  width: 27px; height: 27px; flex: 0 0 27px; display: grid; place-items: center;
+  border: 1px solid #435748; border-radius: 8px; color: #a7b9aa;
+  background: #1a2a20; font-size: 10px; font-weight: 800;
+}
+.comparison-progress-step > div { min-width: 0; display: grid; gap: 3px; }
+.comparison-progress-step strong { color: #d2dfd5; font-size: 11px; line-height: 1.3; }
+.comparison-progress-step small { color: #7f9484; font-size: 10px; line-height: 1.4; }
+.comparison-progress-step.is-complete > span { border-color: #356a46; color: #b8ebc2; background: #1d3b27; }
+.comparison-progress-step.is-current { border-color: #416948; background: #182c1e; }
+.comparison-progress-step.is-current > span { border-color: #5a9667; color: #e4f5e5; background: #285136; }
+.comparison-progress-step.is-upcoming { opacity: .75; }
+.comparison-empty-next {
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: center;
+  padding: clamp(24px,3vw,38px); border-left: 1px solid #2c4535;
+  background: linear-gradient(160deg, rgba(33,62,42,.34), rgba(12,23,16,.12));
+}
+.comparison-next-label { display: flex; align-items: center; gap: 8px; color: #94ad9a; font-size: 10px; font-weight: 850; letter-spacing: .13em; }
+.comparison-next-label b { padding: 3px 7px; border: 1px solid #3d6347; border-radius: 5px; color: #c6e8c6; background: #203d28; font-size: 10px; }
+.comparison-next-icon { width: 42px; height: 42px; display: grid; place-items: center; margin: 22px 0 13px; border: 1px solid #3b6246; border-radius: 12px; color: #b1e2bb; background: #1c3523; }
+.comparison-next-icon .ui-icon { width: 20px; height: 20px; }
+.comparison-empty-next h3 { margin: 0 0 7px; color: #e3efe4; font-size: 19px; font-weight: 760; letter-spacing: -.035em; }
+.comparison-empty-next > p { max-width: 340px; margin: 0 0 19px; color: #94a99a; font-size: 12px; line-height: 1.7; }
+.comparison-empty-next .action-button { width: 100%; min-height: 45px; border-radius: 9px; font-size: 12px; }
+.comparison-local-note { display: inline-flex; align-items: center; gap: 7px; margin-top: 14px; color: #7f9686; font-size: 10px; }
+.comparison-local-note .ui-icon { width: 13px; height: 13px; color: #79c497; }
+
+/* Comparison result view. */
+.comparison-session-bar { padding: 18px 22px; border: 1px solid #2b4235; border-radius: 13px; background: #132019; }
+.comparison-session-side > strong { color: #e2efe5; font-size: 19px; }
+.comparison-session-side > small { color: #91a79a; font-size: 12px; }
+.session-side-label { color: #94a99a; }
+.comparison-arrow { border-color: #36523f; color: #a9d9b4; background: #1b3022; }
+.comparison-metrics { border-color: #2b4135; background: #111d17; }
+.comparison-metrics .summary-metric { padding: 17px 18px; }
+.comparison-metrics .summary-metric > span { color: #91a99a; }
+.comparison-metrics .summary-metric > strong { color: #e0efe3; font-size: 27px; }
+.change-legend { color: #96aa9c; font-size: 11px; }
+.comparison-caveat { border-color: #2b4034; color: #95a99a; background: #121e18; font-size: 11px; }
+.comparison-caveat summary { color: #c1d7c7; }
+.host-difference-panel { border-color: #2b4034; background: #121e18; }
+.host-difference-panel > summary { color: #b0c3b5; }
+.host-difference-panel > summary strong { color: #b7e2c0; }
+.changed-device-card { border-color: #2d4436; background: #121e18; }
+.changed-device-summary { color: #d9e7dc; }
+.changed-device-card[open] .changed-device-summary { border-bottom-color: #2c4033; background: #19291f; }
+.changed-device-identity code { border-color: #33513b; color: #b9e6c0; background: #1a3021; }
+.changed-device-identity > span, .changed-device-identity small { color: #9aafa0; }
+.changed-device-summary > span { color: #9cd7ac; }
+.changed-device-content { background: #111d17; }
+.changed-device-meta span { border-color: #344a3a; color: #a5b9a8; background: #17271d; }
+.compare-value { color: #d3e4d7; }
+.comparison-no-changes { border-color: #2c4435; background: #14231a; }
+.comparison-no-changes h3 { color: #cfe4d3; }
+.comparison-no-changes p { color: #94a99a; }
+.identity-review-panel { border-color: #564a30; background: #221f16; }
+.identity-review-heading h2 { color: #f0d8a4; }
+.identity-review-heading p { color: #c1ad82; }
+.identity-review-ip { border-color: #665333; color: #f0d49c; background: #342b1b; }
+.identity-review-side > span { color: #b9a77e; }
+.identity-review-side > code { border-color: #594b31; color: #ead6ad; background: #302819; }
+.change-badge { border-color: #405445; background: #1b2d21; }
+.change-badge.change-added { color: #9de0b1; background: #183526; }
+.change-badge.change-removed { color: #eda19a; background: #3a2421; }
+.change-badge.change-changed { color: #eccb86; background: #392e1c; }
+.field-difference-details > summary { color: #9fd6ad; }
+.field-difference-content { border-color: #31483a; background: #101b15; }
+.field-difference-row strong, .field-difference-pair small { color: #a2b6a7; }
+.field-difference-pair > div { border-color: #2a3e32; background: #16251b; }
+.field-difference-pair span, .field-difference-pair pre { color: #d0ddd2; }
+.field-difference-content > a { color: #8fd4a5; }
+.port-field-comparison-panel { border-color: #2a4033; background: #121e18; }
+
+@media (max-width: 900px) {
+  .comparison-empty-panel--guided { grid-template-columns: 1fr; }
+  .comparison-empty-next { border-top: 1px solid #2c4535; border-left: 0; }
+  .comparison-select-form { grid-template-columns: minmax(0,1fr) 40px minmax(0,1fr); }
+}
+@media (max-width: 680px) {
+  .comparison-setup-heading { align-items: flex-start; flex-wrap: wrap; }
+  .comparison-saved-count { margin-left: 64px; }
+  .comparison-select-form { grid-template-columns: 1fr; }
+  .comparison-direction { justify-self: center; transform: rotate(90deg); }
+  .comparison-select-actions { align-items: stretch; flex-direction: column; }
+  .comparison-select-actions .action-button { width: 100%; min-width: 0; }
+  .comparison-progress { grid-template-columns: 1fr; margin-top: 22px; }
+  .comparison-progress-step { align-items: center; }
+  .comparison-empty-main, .comparison-empty-next { padding: 24px 20px; }
+  .comparison-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .comparison-metrics .summary-metric + .summary-metric { border-top: 1px solid #2b4135; border-left: 0; }
+  .comparison-metrics .summary-metric:nth-child(2n) { border-left: 1px solid #2b4135; }
+}
+@media (max-width: 420px) {
+  .comparison-metrics { grid-template-columns: 1fr; }
+  .comparison-metrics .summary-metric:nth-child(2n) { border-left: 0; }
+}
+
