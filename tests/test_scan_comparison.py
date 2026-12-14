@@ -226,6 +226,20 @@ class ScanComparisonTests(unittest.TestCase):
         self.assertEqual("—", by_port[("tcp", 22)]["full_new"]["state"])
         self.assertEqual("open", by_port[("tcp", 443)]["full_new"]["state"])
 
+    def test_comparison_table_adds_mobile_labels_to_each_change_field(self):
+        self.insert_result(self.old_id, "tcp", 22, "ssh", "9.5")
+        self.insert_result(self.new_id, "tcp", 22, "ssh", "9.6")
+
+        response = self.client.get(
+            "/compare/view",
+            query_string={"old_id": self.old_id, "new_id": self.new_id},
+        )
+
+        self.assertEqual(200, response.status_code)
+        page = response.get_data(as_text=True)
+        for label in ("Port", "Protocol", "Change", "Earlier", "Later", "Details"):
+            self.assertIn(f'data-label="{label}"', page)
+
     def test_full_info_route_handles_an_added_port_and_uses_its_protocol(self):
         self.insert_result(self.new_id, "tcp", 443, "https", "2.0")
 
