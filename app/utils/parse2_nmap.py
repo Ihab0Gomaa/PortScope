@@ -213,9 +213,9 @@ def parse_and_insert(xml_path, log_path=None):
     timestamp = None
     startstr = root.attrib.get("startstr", "").strip()
     start_match = re.fullmatch(
-        r"(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\\s+"
-        r"(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\\s+"
-        r"(\\d{1,2})\\s+(\\d{2}):(\\d{2}):(\\d{2})\\s+(\\d{4})",
+        r"(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+"
+        r"(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+"
+        r"(\d{1,2})\s+(\d{2}):(\d{2}):(\d{2})\s+(\d{4})",
         startstr,
     )
     if start_match:
@@ -237,7 +237,7 @@ def parse_and_insert(xml_path, log_path=None):
     if timestamp is None:
         timestamp_tokens = [
             part for part in parts
-            if re.fullmatch(r"\\d{8}(?:T|-)\\d{6}", part)
+            if re.fullmatch(r"\d{8}(?:T|-)\d{6}", part)
         ]
         if timestamp_tokens:
             timestamp_token = timestamp_tokens[-1]
