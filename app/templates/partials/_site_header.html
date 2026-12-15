@@ -8,9 +8,11 @@
                 <small>LOCAL SCAN REVIEW</small>
             </span>
         </a>
+        {% if request.endpoint != 'core.index' %}
         <a class="sidebar-import-link" href="{{ url_for('core.index') }}#import-panel">
             {{ icon('upload') }} <span>Import XML</span>
         </a>
+        {% endif %}
     </div>
 
     <div class="sidebar-section-label">WORKSPACE</div>
