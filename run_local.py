@@ -39,7 +39,8 @@ def remove_previous_optional_sample_import(database_path, sample_xml_path, marke
     removed_sessions = 0
 
     if database_file.is_file():
-        with sqlite3.connect(database_file, timeout=10.0) as connection:
+        connection = sqlite3.connect(database_file, timeout=10.0)
+        try:
             tables = {
                 row[0]
                 for row in connection.execute(
@@ -81,6 +82,9 @@ def remove_previous_optional_sample_import(database_path, sample_xml_path, marke
                             (session_id,),
                         )
                     removed_sessions = len(matching_ids)
+            connection.commit()
+        finally:
+            connection.close()
 
     marker.parent.mkdir(parents=True, exist_ok=True)
     temporary_marker = marker.with_name(marker.name + ".tmp")
