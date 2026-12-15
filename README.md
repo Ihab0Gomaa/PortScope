@@ -45,7 +45,7 @@ A new installation opens with an empty workspace. No scans or sample data are im
 
 The sample XML is optional. It contains synthetic documentation-only addresses and is available from the workspace when you want to try the import flow.
 
-Saved sessions remain available when PortScope is closed and reopened. Use **Delete** beside a session to remove that session's database records.
+Saved sessions remain available when PortScope is closed and reopened. Use **Delete** beside a session to remove that session's database records. On the first launch after the workspace refresh, PortScope removes only a previously imported copy of the bundled optional sample XML; real scan imports and original files are kept.
 
 To return the entire workspace to its first-run state, open **Workspace options → Clear workspace data** and confirm. This clears saved sessions, scan results, upload-history records, and device/service tags. The original XML and log files, local settings, and generated secret are retained.
 

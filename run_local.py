@@ -1,14 +1,99 @@
 """Start PortScope locally with persistent per-user data and browser launch."""
 
+import hashlib
 import os
 import secrets
 import socket
+import sqlite3
 import threading
 import time
 import urllib.error
 import urllib.request
 import webbrowser
 from pathlib import Path
+
+
+def _sha256_file(path):
+    """Hash a file without loading the entire file into memory."""
+    digest = hashlib.sha256()
+    with Path(path).open("rb") as source:
+        for chunk in iter(lambda: source.read(64 * 1024), b""):
+            digest.update(chunk)
+    return digest.digest()
+
+
+def remove_previous_optional_sample_import(database_path, sample_xml_path, marker_path):
+    """Remove an old import of PortScope's bundled demo XML once.
+
+    Only a session whose stored XML bytes exactly match the bundled optional
+    sample is removed. User-created scan sessions, original XML/log files,
+    global tags, and future imports are preserved.
+    """
+    marker = Path(marker_path)
+    if marker.exists():
+        return 0
+
+    sample_file = Path(sample_xml_path)
+    sample_digest = _sha256_file(sample_file)
+    database_file = Path(database_path)
+    removed_sessions = 0
+
+    if database_file.is_file():
+        connection = sqlite3.connect(database_file, timeout=10.0)
+        try:
+            tables = {
+                row[0]
+                for row in connection.execute(
+                    "SELECT name FROM sqlite_master WHERE type = 'table'"
+                )
+            }
+            if "scan_sessions" in tables:
+                columns = {
+                    row[1]
+                    for row in connection.execute("PRAGMA table_info(scan_sessions)")
+                }
+                if {"id", "xml_path"}.issubset(columns):
+                    sessions = connection.execute(
+                        "SELECT id, xml_path FROM scan_sessions WHERE xml_path IS NOT NULL"
+                    ).fetchall()
+
+                    matching_ids = []
+                    for session_id, stored_path in sessions:
+                        if not stored_path:
+                            continue
+                        stored_file = Path(stored_path)
+                        try:
+                            if stored_file.is_file() and _sha256_file(stored_file) == sample_digest:
+                                matching_ids.append(session_id)
+                        except OSError:
+                            # Missing or inaccessible user files are never guessed
+                            # to be the bundled sample.
+                            continue
+
+                    for session_id in matching_ids:
+                        for table in ("scan_results", "tags", "uploads"):
+                            if table in tables:
+                                connection.execute(
+                                    f"DELETE FROM {table} WHERE session_id = ?",
+                                    (session_id,),
+                                )
+                        connection.execute(
+                            "DELETE FROM scan_sessions WHERE id = ?",
+                            (session_id,),
+                        )
+                    removed_sessions = len(matching_ids)
+            connection.commit()
+        finally:
+            connection.close()
+
+    marker.parent.mkdir(parents=True, exist_ok=True)
+    temporary_marker = marker.with_name(marker.name + ".tmp")
+    temporary_marker.write_text(
+        "Bundled optional sample cleanup completed.\n",
+        encoding="utf-8",
+    )
+    temporary_marker.replace(marker)
+    return removed_sessions
 
 
 def configure_local_environment(environ=None, local_app_data=None):
@@ -110,6 +195,17 @@ def main():
             f"Port {port} is already in use by another application. "
             "Close that application, then start PortScope again."
         ) from exc
+
+    sample_imports_removed = remove_previous_optional_sample_import(
+        database_path=os.environ["PORTSCOPE_DATABASE_PATH"],
+        sample_xml_path=project_root / "app" / "static" / "sample_nmap.xml",
+        marker_path=data_root / "data" / ".optional-sample-cleanup-v1",
+    )
+    if sample_imports_removed:
+        print(
+            "Removed the old bundled demo sample from the workspace. "
+            "Your other imported scans and original files were kept."
+        )
 
     from app import create_app
 

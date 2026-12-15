@@ -1,11 +1,17 @@
 """Tests for the per-user PortScope launcher configuration and startup flow."""
 
+import sqlite3
 import tempfile
 import unittest
+from contextlib import closing
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-from run_local import configure_local_environment, _is_port_scope_running
+from run_local import (
+    configure_local_environment,
+    remove_previous_optional_sample_import,
+    _is_port_scope_running,
+)
 
 
 class LocalLauncherTests(unittest.TestCase):
@@ -77,6 +83,176 @@ class LocalLauncherTests(unittest.TestCase):
             )
             self.assertEqual(str(root / "uploads"), environment["PORTSCOPE_UPLOAD_FOLDER"])
             self.assertEqual(str(root / "logs"), environment["PORTSCOPE_LOG_DIR"])
+
+    def _create_sample_cleanup_database(self, database_path, sample_path, genuine_path):
+        sample_path.write_bytes(b"<nmaprun><host><address addr='192.0.2.10'/></host></nmaprun>")
+        genuine_path.write_bytes(b"<nmaprun><host><address addr='198.51.100.20'/></host></nmaprun>")
+
+        with closing(sqlite3.connect(database_path)) as connection:
+            connection.executescript(
+                """
+                CREATE TABLE scan_sessions (
+                    id INTEGER PRIMARY KEY,
+                    xml_path TEXT
+                );
+                CREATE TABLE scan_results (
+                    id INTEGER PRIMARY KEY,
+                    session_id INTEGER
+                );
+                CREATE TABLE tags (
+                    id INTEGER PRIMARY KEY,
+                    session_id INTEGER
+                );
+                CREATE TABLE uploads (
+                    id INTEGER PRIMARY KEY,
+                    session_id INTEGER
+                );
+                CREATE TABLE global_tags (
+                    ip TEXT PRIMARY KEY,
+                    device_tag TEXT
+                );
+                """
+            )
+            connection.executemany(
+                "INSERT INTO scan_sessions (id, xml_path) VALUES (?, ?)",
+                [(1, str(sample_path)), (2, str(genuine_path))],
+            )
+            for table in ("scan_results", "tags", "uploads"):
+                connection.executemany(
+                    f"INSERT INTO {table} (id, session_id) VALUES (?, ?)",
+                    [(1, 1), (2, 2)],
+                )
+            connection.execute(
+                "INSERT INTO global_tags (ip, device_tag) VALUES (?, ?)",
+                ("198.51.100.20", "My device"),
+            )
+            connection.commit()
+
+    def test_one_time_cleanup_removes_only_exact_bundled_sample_import(self):
+        with tempfile.TemporaryDirectory(prefix="portscope-sample-cleanup-") as temporary_root:
+            root = Path(temporary_root)
+            database_path = root / "portscope.db"
+            sample_path = root / "sample-saved.xml"
+            genuine_path = root / "my-real-scan.xml"
+            marker_path = root / "data" / ".optional-sample-cleanup-v1"
+            self._create_sample_cleanup_database(database_path, sample_path, genuine_path)
+
+            removed = remove_previous_optional_sample_import(
+                database_path,
+                sample_path,
+                marker_path,
+            )
+
+            self.assertEqual(1, removed)
+            self.assertTrue(marker_path.is_file())
+            self.assertTrue(sample_path.is_file(), "The original demo XML must be kept")
+            self.assertTrue(genuine_path.is_file(), "A user's original XML must be kept")
+
+            with closing(sqlite3.connect(database_path)) as connection:
+                sessions = connection.execute(
+                    "SELECT id FROM scan_sessions ORDER BY id"
+                ).fetchall()
+                self.assertEqual([(2,)], sessions)
+                for table in ("scan_results", "tags", "uploads"):
+                    self.assertEqual(
+                        [(2,)],
+                        connection.execute(
+                            f"SELECT session_id FROM {table}"
+                        ).fetchall(),
+                    )
+                self.assertEqual(
+                    [("198.51.100.20", "My device")],
+                    connection.execute(
+                        "SELECT ip, device_tag FROM global_tags"
+                    ).fetchall(),
+                )
+
+    def test_one_time_cleanup_does_not_clear_a_sample_import_added_later(self):
+        with tempfile.TemporaryDirectory(prefix="portscope-sample-cleanup-once-") as temporary_root:
+            root = Path(temporary_root)
+            database_path = root / "portscope.db"
+            sample_path = root / "sample.xml"
+            marker_path = root / "data" / ".optional-sample-cleanup-v1"
+            sample_path.write_bytes(b"<nmaprun />")
+
+            self.assertEqual(
+                0,
+                remove_previous_optional_sample_import(
+                    database_path,
+                    sample_path,
+                    marker_path,
+                ),
+            )
+
+            with closing(sqlite3.connect(database_path)) as connection:
+                connection.executescript(
+                    """
+                    CREATE TABLE scan_sessions (id INTEGER PRIMARY KEY, xml_path TEXT);
+                    CREATE TABLE scan_results (id INTEGER PRIMARY KEY, session_id INTEGER);
+                    CREATE TABLE tags (id INTEGER PRIMARY KEY, session_id INTEGER);
+                    CREATE TABLE uploads (id INTEGER PRIMARY KEY, session_id INTEGER);
+                    """
+                )
+                connection.execute(
+                    "INSERT INTO scan_sessions (id, xml_path) VALUES (?, ?)",
+                    (1, str(sample_path)),
+                )
+                connection.commit()
+
+            self.assertEqual(
+                0,
+                remove_previous_optional_sample_import(
+                    database_path,
+                    sample_path,
+                    marker_path,
+                ),
+            )
+            with closing(sqlite3.connect(database_path)) as connection:
+                self.assertEqual(
+                    [(1,)],
+                    connection.execute("SELECT id FROM scan_sessions").fetchall(),
+                )
+
+    def test_one_time_cleanup_leaves_genuine_session_unchanged(self):
+        with tempfile.TemporaryDirectory(prefix="portscope-genuine-scan-") as temporary_root:
+            root = Path(temporary_root)
+            database_path = root / "portscope.db"
+            bundled_sample = root / "current-bundled-sample.xml"
+            old_demo_import = root / "previous-demo-copy.xml"
+            genuine_path = root / "genuine-scan.xml"
+            marker_path = root / "data" / ".optional-sample-cleanup-v1"
+
+            bundled_sample.write_bytes(b"<nmaprun><host><address addr='203.0.113.1'/></host></nmaprun>")
+            old_demo_import.write_bytes(b"<nmaprun><host><address addr='192.0.2.10'/></host></nmaprun>")
+            genuine_path.write_bytes(b"<nmaprun><host><address addr='198.51.100.20'/></host></nmaprun>")
+
+            with closing(sqlite3.connect(database_path)) as connection:
+                connection.executescript(
+                    """
+                    CREATE TABLE scan_sessions (id INTEGER PRIMARY KEY, xml_path TEXT);
+                    CREATE TABLE scan_results (id INTEGER PRIMARY KEY, session_id INTEGER);
+                    CREATE TABLE tags (id INTEGER PRIMARY KEY, session_id INTEGER);
+                    CREATE TABLE uploads (id INTEGER PRIMARY KEY, session_id INTEGER);
+                    """
+                )
+                connection.executemany(
+                    "INSERT INTO scan_sessions (id, xml_path) VALUES (?, ?)",
+                    [(1, str(old_demo_import)), (2, str(genuine_path))],
+                )
+                connection.commit()
+
+            removed = remove_previous_optional_sample_import(
+                database_path,
+                bundled_sample,
+                marker_path,
+            )
+
+            self.assertEqual(0, removed)
+            with closing(sqlite3.connect(database_path)) as connection:
+                self.assertEqual(
+                    [(1,), (2,)],
+                    connection.execute("SELECT id FROM scan_sessions ORDER BY id").fetchall(),
+                )
 
     def test_launcher_recognizes_an_existing_portscope_instance(self):
         response = MagicMock()
