@@ -2738,3 +2738,353 @@ body.app-shell .app-main .scan-page .action-button-primary:hover {
   }
 }
 
+
+
+
+/* Complete the Calm Slate system on the Overview workspace.
+   These scoped selectors override legacy light component colors above. */
+body.app-shell .app-main .workspace-overview {
+  gap: 16px;
+}
+body.app-shell .app-main .workspace-overview .workspace-page-heading {
+  align-items: center;
+  padding-bottom: 16px;
+  border-bottom-color: var(--theme-border);
+}
+body.app-shell .app-main .workspace-overview .workspace-page-copy h1 {
+  margin-top: 6px;
+  color: var(--theme-text);
+  font-size: clamp(30px, 2.8vw, 38px);
+  letter-spacing: -.045em;
+}
+body.app-shell .app-main .workspace-overview .workspace-page-copy > p {
+  color: var(--theme-text-secondary);
+}
+body.app-shell .app-main .workspace-overview .section-kicker {
+  color: #a6b8c3;
+}
+
+/* Workspace options and comparison action. */
+body.app-shell .app-main .workspace-overview .workspace-secondary-action,
+body.app-shell .app-main .workspace-overview .workspace-maintenance > summary {
+  border: 1px solid var(--theme-border-strong);
+  color: var(--theme-text-secondary);
+  background: #303c49;
+  box-shadow: none;
+}
+body.app-shell .app-main .workspace-overview .workspace-secondary-action:hover,
+body.app-shell .app-main .workspace-overview .workspace-maintenance > summary:hover {
+  border-color: #617584;
+  color: var(--theme-text);
+  background: #364554;
+}
+body.app-shell .app-main .workspace-overview .workspace-maintenance-menu {
+  border-color: var(--theme-border);
+  color: var(--theme-text-secondary);
+  background: var(--theme-surface);
+}
+body.app-shell .app-main .workspace-overview .workspace-maintenance-menu strong {
+  color: var(--theme-text);
+}
+body.app-shell .app-main .workspace-overview .workspace-maintenance-menu p {
+  color: var(--theme-text-secondary);
+}
+body.app-shell .app-main .workspace-overview .workspace-reset-action {
+  border-color: #71595d;
+  color: #e0b8b7;
+  background: #3b3037;
+}
+body.app-shell .app-main .workspace-overview .workspace-reset-action:hover {
+  border-color: #8d696d;
+  color: #f0cdcb;
+  background: #48363d;
+}
+
+/* Summary metrics — no more white tiles. */
+body.app-shell .app-main .workspace-overview .workspace-summary {
+  gap: 12px;
+}
+body.app-shell .app-main .workspace-overview .workspace-summary > article {
+  min-height: 72px;
+  border: 1px solid var(--theme-border);
+  border-radius: 10px;
+  background: var(--theme-surface);
+  box-shadow: 0 6px 18px rgba(8,14,21,.10);
+}
+body.app-shell .app-main .workspace-overview .workspace-summary > article > span {
+  color: var(--theme-text-secondary);
+  font-size: 11px;
+  font-weight: 650;
+}
+body.app-shell .app-main .workspace-overview .workspace-summary > article > strong {
+  color: #e0e7ed;
+  font-size: 27px;
+  font-weight: 740;
+}
+
+/* Import strip is one quiet surface with a clear, subtle upload target. */
+body.app-shell .app-main .workspace-overview .workspace-import-strip {
+  border: 1px solid var(--theme-border);
+  border-radius: 11px;
+  background: #293643;
+  box-shadow: 0 7px 20px rgba(8,14,21,.10);
+}
+body.app-shell .app-main .workspace-overview .workspace-import-copy h2 {
+  color: var(--theme-text);
+  font-size: 17px;
+}
+body.app-shell .app-main .workspace-overview .workspace-import-copy p {
+  color: var(--theme-text-secondary);
+}
+body.app-shell .app-main .workspace-overview .workspace-import-icon {
+  border-color: #526772;
+  color: #c0d4d3;
+  background: #354650;
+}
+body.app-shell .app-main .workspace-overview .xml-file-picker {
+  border: 1px dashed #667b87;
+  color: var(--theme-text-secondary);
+  background: #222f3b;
+}
+body.app-shell .app-main .workspace-overview .xml-file-picker:hover {
+  border-color: #8ca9a8;
+  background: #2a3a46;
+}
+body.app-shell .app-main .workspace-overview .xml-file-picker:focus-within {
+  outline-color: var(--theme-focus);
+}
+body.app-shell .app-main .workspace-overview .xml-file-icon {
+  border-radius: 8px;
+  color: #c8dcda;
+  background: #40565d;
+}
+body.app-shell .app-main .workspace-overview .xml-file-copy strong {
+  color: var(--theme-text);
+}
+body.app-shell .app-main .workspace-overview .xml-file-copy small {
+  color: var(--theme-text-muted);
+}
+body.app-shell .app-main .workspace-overview .xml-file-browse {
+  border: 1px solid var(--theme-border-strong);
+  color: var(--theme-text);
+  background: #35424f;
+}
+body.app-shell .app-main .workspace-overview .xml-file-browse:hover {
+  border-color: #718b93;
+  background: #3d4d59;
+}
+body.app-shell .app-main .workspace-overview .xml-import-form > .action-button-primary {
+  border: 1px solid var(--theme-action);
+  color: #f2f6f6;
+  background: var(--theme-action);
+  box-shadow: none;
+}
+body.app-shell .app-main .workspace-overview .xml-import-form > .action-button-primary:hover {
+  border-color: var(--theme-action-hover);
+  background: var(--theme-action-hover);
+}
+body.app-shell .app-main .workspace-overview .workspace-sample-link {
+  color: var(--theme-accent);
+}
+body.app-shell .app-main .workspace-overview .workspace-sample-link:hover {
+  color: var(--theme-accent-hover);
+}
+
+/* Saved history panel, heading, count and filter controls. */
+body.app-shell .app-main .workspace-overview .workspace-history-panel {
+  border: 1px solid var(--theme-border);
+  border-radius: 11px;
+  background: var(--theme-surface);
+  box-shadow: 0 7px 20px rgba(8,14,21,.10);
+}
+body.app-shell .app-main .workspace-overview .workspace-history-heading h2 {
+  color: var(--theme-text);
+  font-size: 21px;
+}
+body.app-shell .app-main .workspace-overview .workspace-history-heading p {
+  color: var(--theme-text-secondary);
+}
+body.app-shell .app-main .workspace-overview .workspace-session-count {
+  border: 1px solid var(--theme-border-strong);
+  color: var(--theme-text-secondary);
+  background: #303c49;
+}
+body.app-shell .app-main .workspace-overview .workspace-filter > summary {
+  border: 1px solid var(--theme-border-strong);
+  color: var(--theme-text-secondary);
+  background: #303c49;
+}
+body.app-shell .app-main .workspace-overview .workspace-filter > summary:hover,
+body.app-shell .app-main .workspace-overview .workspace-filter[open] > summary {
+  border-color: #687e8a;
+  color: var(--theme-text);
+  background: #364654;
+}
+body.app-shell .app-main .workspace-overview .filter-active-label {
+  color: #c2d8d1;
+  background: #40534f;
+}
+body.app-shell .app-main .workspace-overview .workspace-filter-form {
+  border: 1px solid var(--theme-border-strong);
+  border-radius: 10px;
+  background: #293643;
+  box-shadow: 0 14px 30px rgba(5,10,16,.28);
+}
+body.app-shell .app-main .workspace-overview .workspace-filter-form .field-group > label {
+  color: var(--theme-text-secondary);
+}
+body.app-shell .app-main .workspace-overview .workspace-filter-form .form-control,
+body.app-shell .app-main .workspace-overview .workspace-filter-form .form-select {
+  border-color: var(--theme-border-strong);
+  color: var(--theme-text);
+  background: #222e39;
+}
+body.app-shell .app-main .workspace-overview .workspace-filter-form .form-control:focus,
+body.app-shell .app-main .workspace-overview .workspace-filter-form .form-select:focus {
+  border-color: var(--theme-accent);
+  box-shadow: 0 0 0 3px rgba(154,187,184,.13);
+}
+body.app-shell .app-main .workspace-overview .workspace-filter-actions .action-button-secondary {
+  border-color: #617783;
+  color: var(--theme-text);
+  background: #384955;
+}
+body.app-shell .app-main .workspace-overview .workspace-filter-actions > a {
+  color: var(--theme-accent);
+}
+
+/* Session table and all row actions. */
+body.app-shell .app-main .workspace-overview .workspace-table-wrap {
+  border: 1px solid var(--theme-border);
+  border-radius: 9px;
+  background: #222e39;
+}
+body.app-shell .app-main .workspace-overview table.workspace-table {
+  color: var(--theme-text-secondary);
+  background: #222e39;
+}
+body.app-shell .app-main .workspace-overview table.workspace-table thead tr,
+body.app-shell .app-main .workspace-overview table.workspace-table thead th {
+  border-color: var(--theme-border);
+  color: #bac6d0;
+  background: #303d49;
+}
+body.app-shell .app-main .workspace-overview table.workspace-table tbody tr {
+  background: #252f3b;
+}
+body.app-shell .app-main .workspace-overview table.workspace-table tbody tr:hover {
+  background: #303d49;
+}
+body.app-shell .app-main .workspace-overview table.workspace-table tbody td {
+  border-bottom-color: var(--theme-border);
+  color: var(--theme-text-secondary);
+  background: transparent;
+}
+body.app-shell .app-main .workspace-overview table.workspace-table tbody td small {
+  color: var(--theme-text-muted);
+}
+body.app-shell .app-main .workspace-overview .workspace-row-session {
+  color: #c6d9d8;
+  font-size: 13px;
+}
+body.app-shell .app-main .workspace-overview .workspace-row-date {
+  color: var(--theme-text-secondary);
+}
+body.app-shell .app-main .workspace-overview .workspace-row-type {
+  border: 1px solid var(--theme-border-strong);
+  color: #c7d5d5;
+  background: #34444e;
+}
+body.app-shell .app-main .workspace-overview .workspace-open-session {
+  color: var(--theme-accent);
+}
+body.app-shell .app-main .workspace-overview .workspace-open-session:hover {
+  color: var(--theme-accent-hover);
+}
+body.app-shell .app-main .workspace-overview .workspace-delete-action {
+  border: 1px solid #72575d;
+  color: #dfb9b8;
+  background: #3b3037;
+}
+body.app-shell .app-main .workspace-overview .workspace-delete-action:hover {
+  border-color: #946b70;
+  color: #f0cdcb;
+  background: #49363e;
+}
+body.app-shell .app-main .workspace-overview .workspace-no-results {
+  border-top: 1px solid var(--theme-border);
+  color: var(--theme-text-secondary);
+  background: #252f3b;
+}
+body.app-shell .app-main .workspace-overview .workspace-no-results strong {
+  color: var(--theme-text);
+}
+body.app-shell .app-main .workspace-overview .workspace-no-results p {
+  color: var(--theme-text-secondary);
+}
+body.app-shell .app-main .workspace-overview .workspace-no-results a {
+  color: var(--theme-accent);
+}
+
+/* The zero-data first-run view shares the same surfaces rather than returning white. */
+body.app-shell .app-main .workspace-overview .first-run-workspace {
+  border: 1px solid var(--theme-border);
+  background: var(--theme-surface);
+  box-shadow: 0 10px 28px rgba(8,14,21,.12);
+}
+body.app-shell .app-main .workspace-overview .first-run-copy {
+  background: linear-gradient(145deg, #344852, #2b3e49);
+}
+body.app-shell .app-main .workspace-overview .first-run-copy h2 {
+  color: #e4ebef;
+}
+body.app-shell .app-main .workspace-overview .first-run-copy > p {
+  color: #c5d0d8;
+}
+body.app-shell .app-main .workspace-overview .first-run-points > span {
+  color: #d6e0e5;
+}
+body.app-shell .app-main .workspace-overview .first-run-points .ui-icon,
+body.app-shell .app-main .workspace-overview .first-run-label i {
+  color: #b4ceca;
+  background: #8daaa7;
+}
+body.app-shell .app-main .workspace-overview .first-run-import {
+  border-left: 1px solid var(--theme-border);
+  background: #293643;
+}
+body.app-shell .app-main .workspace-overview .first-run-import .section-kicker {
+  color: #b1c3ca;
+}
+body.app-shell .app-main .workspace-overview .first-run-sample {
+  border-top-color: var(--theme-border);
+}
+body.app-shell .app-main .workspace-overview .first-run-sample > span,
+body.app-shell .app-main .workspace-overview .first-run-note {
+  color: var(--theme-text-muted);
+}
+body.app-shell .app-main .workspace-overview .first-run-sample a {
+  color: var(--theme-accent);
+}
+body.app-shell .app-main .workspace-overview .first-run-sample a:hover {
+  color: var(--theme-accent-hover);
+}
+body.app-shell .app-main .workspace-overview .workspace-page-heading,
+body.app-shell .app-main .workspace-overview .workspace-history-heading {
+  color: var(--theme-text);
+}
+
+@media (max-width: 760px) {
+  body.app-shell .app-main .workspace-overview .first-run-import {
+    border-top: 1px solid var(--theme-border);
+    border-left: 0;
+  }
+  body.app-shell .app-main .workspace-overview .workspace-summary > article {
+    min-height: 60px;
+  }
+  body.app-shell .app-main .workspace-overview table.workspace-table tbody tr {
+    border-color: var(--theme-border);
+    background: #252f3b;
+  }
+}
+
