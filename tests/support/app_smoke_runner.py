@@ -147,7 +147,8 @@ def main():
         require("cdn.jsdelivr.net" not in homepage, "A third-party CDN dependency remains in the page shell")
         require("LOCAL SCAN REVIEW" in homepage, "Application descriptor was not rendered")
         require("LOCAL WORKSPACE" in homepage, "Sidebar local workspace status was not rendered")
-        require("sidebar-import-link" in homepage, "Persistent sidebar import action was not rendered")
+        require("sidebar-import-link" not in homepage,
+                "Sidebar import shortcut should not duplicate the Overview import form")
         require("My network" not in homepage, "Removed network registry is still linked")
         require("Live scanning" not in homepage, "Live scan controls are still shown")
 
