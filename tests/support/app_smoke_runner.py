@@ -185,6 +185,23 @@ def main():
                 "Shared calm theme tokens are missing")
         require(".comparison-empty-panel--guided" in css_content,
                 "Guided comparison workspace styles were not served")
+        require(
+            "body.app-shell .app-main .workspace-overview .workspace-summary > article" in css_content
+            and "background: var(--theme-surface);" in css_content,
+            "Overview summary tiles do not have a dark slate surface rule",
+        )
+        require(
+            "body.app-shell .app-main .workspace-overview .xml-file-browse" in css_content,
+            "Overview file picker browse control is missing the dark theme override",
+        )
+        require(
+            "body.app-shell .app-main .workspace-overview .workspace-filter > summary" in css_content,
+            "Overview filter control is missing the dark theme override",
+        )
+        require(
+            "body.app-shell .app-main .workspace-overview .workspace-delete-action" in css_content,
+            "Overview delete action is missing the dark theme override",
+        )
         require(".first-run-workspace" in css_content and ".workspace-summary" in css_content,
                 "Empty-state or populated-workspace styles were not served")
         require(".device-card" in css_content, "Scan-review styles were not served")
