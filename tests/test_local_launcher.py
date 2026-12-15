@@ -3,6 +3,7 @@
 import sqlite3
 import tempfile
 import unittest
+from contextlib import closing
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -87,7 +88,7 @@ class LocalLauncherTests(unittest.TestCase):
         sample_path.write_bytes(b"<nmaprun><host><address addr='192.0.2.10'/></host></nmaprun>")
         genuine_path.write_bytes(b"<nmaprun><host><address addr='198.51.100.20'/></host></nmaprun>")
 
-        with sqlite3.connect(database_path) as connection:
+        with closing(sqlite3.connect(database_path)) as connection:
             connection.executescript(
                 """
                 CREATE TABLE scan_sessions (
@@ -125,6 +126,7 @@ class LocalLauncherTests(unittest.TestCase):
                 "INSERT INTO global_tags (ip, device_tag) VALUES (?, ?)",
                 ("198.51.100.20", "My device"),
             )
+            connection.commit()
 
     def test_one_time_cleanup_removes_only_exact_bundled_sample_import(self):
         with tempfile.TemporaryDirectory(prefix="portscope-sample-cleanup-") as temporary_root:
@@ -146,7 +148,7 @@ class LocalLauncherTests(unittest.TestCase):
             self.assertTrue(sample_path.is_file(), "The original demo XML must be kept")
             self.assertTrue(genuine_path.is_file(), "A user's original XML must be kept")
 
-            with sqlite3.connect(database_path) as connection:
+            with closing(sqlite3.connect(database_path)) as connection:
                 sessions = connection.execute(
                     "SELECT id FROM scan_sessions ORDER BY id"
                 ).fetchall()
@@ -182,7 +184,7 @@ class LocalLauncherTests(unittest.TestCase):
                 ),
             )
 
-            with sqlite3.connect(database_path) as connection:
+            with closing(sqlite3.connect(database_path)) as connection:
                 connection.executescript(
                     """
                     CREATE TABLE scan_sessions (id INTEGER PRIMARY KEY, xml_path TEXT);
@@ -195,6 +197,7 @@ class LocalLauncherTests(unittest.TestCase):
                     "INSERT INTO scan_sessions (id, xml_path) VALUES (?, ?)",
                     (1, str(sample_path)),
                 )
+                connection.commit()
 
             self.assertEqual(
                 0,
@@ -204,7 +207,7 @@ class LocalLauncherTests(unittest.TestCase):
                     marker_path,
                 ),
             )
-            with sqlite3.connect(database_path) as connection:
+            with closing(sqlite3.connect(database_path)) as connection:
                 self.assertEqual(
                     [(1,)],
                     connection.execute("SELECT id FROM scan_sessions").fetchall(),
@@ -223,7 +226,7 @@ class LocalLauncherTests(unittest.TestCase):
             old_demo_import.write_bytes(b"<nmaprun><host><address addr='192.0.2.10'/></host></nmaprun>")
             genuine_path.write_bytes(b"<nmaprun><host><address addr='198.51.100.20'/></host></nmaprun>")
 
-            with sqlite3.connect(database_path) as connection:
+            with closing(sqlite3.connect(database_path)) as connection:
                 connection.executescript(
                     """
                     CREATE TABLE scan_sessions (id INTEGER PRIMARY KEY, xml_path TEXT);
@@ -236,6 +239,7 @@ class LocalLauncherTests(unittest.TestCase):
                     "INSERT INTO scan_sessions (id, xml_path) VALUES (?, ?)",
                     [(1, str(old_demo_import)), (2, str(genuine_path))],
                 )
+                connection.commit()
 
             removed = remove_previous_optional_sample_import(
                 database_path,
@@ -244,7 +248,7 @@ class LocalLauncherTests(unittest.TestCase):
             )
 
             self.assertEqual(0, removed)
-            with sqlite3.connect(database_path) as connection:
+            with closing(sqlite3.connect(database_path)) as connection:
                 self.assertEqual(
                     [(1,), (2,)],
                     connection.execute("SELECT id FROM scan_sessions ORDER BY id").fetchall(),
