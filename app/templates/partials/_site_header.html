@@ -1,34 +1,37 @@
 {% from "_icons.html" import icon %}
-<header class="app-header">
-    <div class="app-header-inner">
+<aside class="app-sidebar" aria-label="PortScope workspace navigation">
+    <div class="sidebar-top">
         <a class="brand-lockup" href="{{ url_for('core.index') }}" aria-label="PortScope overview">
-            <span class="brand-symbol" aria-hidden="true">P<span>.</span></span>
+            <span class="brand-symbol" aria-hidden="true">P</span>
             <span class="brand-name">
                 <strong>PortScope</strong>
                 <small>LOCAL SCAN REVIEW</small>
             </span>
         </a>
-
-        <nav class="primary-navigation" aria-label="Primary navigation">
-            <a class="primary-navigation-link {% if request.endpoint in ['core.index', 'scans.scan_detail', 'scans.view_logs', 'tagging.tag_inventory'] %}is-current{% endif %}"
-               href="{{ url_for('core.index') }}"
-               {% if request.endpoint in ['core.index', 'scans.scan_detail', 'scans.view_logs', 'tagging.tag_inventory'] %}aria-current="page"{% endif %}>
-                {{ icon('grid') }} <span>Overview</span>
-            </a>
-            <a class="primary-navigation-link {% if request.endpoint in ['compare.compare_form', 'compare.compare_view', 'compare.full_info'] %}is-current{% endif %}"
-               href="{{ url_for('compare.compare_form') }}"
-               {% if request.endpoint in ['compare.compare_form', 'compare.compare_view', 'compare.full_info'] %}aria-current="page"{% endif %}>
-                {{ icon('arrows-left-right') }} <span>Compare</span>
-            </a>
-        </nav>
-
-        <div class="app-header-tools">
-            <span class="local-state"><i aria-hidden="true"></i> LOCAL ONLY</span>
-            {% if request.endpoint != 'core.index' %}
-            <a class="header-import-link" href="{{ url_for('core.index') }}#import-panel">
-                {{ icon('upload') }} <span>Import XML</span>
-            </a>
-            {% endif %}
-        </div>
+        {% if request.endpoint != 'core.index' %}
+        <a class="sidebar-import-link" href="{{ url_for('core.index') }}#import-panel">
+            {{ icon('upload') }} <span>Import XML</span>
+        </a>
+        {% endif %}
     </div>
-</header>
+
+    <div class="sidebar-section-label">WORKSPACE</div>
+    <nav class="primary-navigation" aria-label="Primary navigation">
+        <a class="primary-navigation-link {% if request.endpoint in ['core.index', 'scans.scan_detail', 'scans.view_logs', 'tagging.tag_inventory'] %}is-current{% endif %}"
+           href="{{ url_for('core.index') }}"
+           {% if request.endpoint in ['core.index', 'scans.scan_detail', 'scans.view_logs', 'tagging.tag_inventory'] %}aria-current="page"{% endif %}>
+            {{ icon('grid') }} <span>Overview</span>
+        </a>
+        <a class="primary-navigation-link {% if request.endpoint in ['compare.compare_form', 'compare.compare_view', 'compare.full_info'] %}is-current{% endif %}"
+           href="{{ url_for('compare.compare_form') }}"
+           {% if request.endpoint in ['compare.compare_form', 'compare.compare_view', 'compare.full_info'] %}aria-current="page"{% endif %}>
+            {{ icon('arrows-left-right') }} <span>Compare</span>
+        </a>
+    </nav>
+
+    <div class="sidebar-spacer"></div>
+    <div class="app-sidebar-footer">
+        <div class="sidebar-footer-heading"><i aria-hidden="true"></i><strong>LOCAL WORKSPACE</strong></div>
+        <p>Files and scan history stay on this computer.</p>
+    </div>
+</aside>

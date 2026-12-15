@@ -207,8 +207,12 @@ class CoreDatabasePathTests(unittest.TestCase):
 
         self.assertEqual(200, overview.status_code)
         self.assertEqual(200, comparison.status_code)
-        self.assertNotIn('class="header-import-link"', overview.get_data(as_text=True))
-        self.assertIn('class="header-import-link"', comparison.get_data(as_text=True))
+        self.assertNotIn('class="sidebar-import-link"', overview.get_data(as_text=True))
+        self.assertIn('class="sidebar-import-link"', comparison.get_data(as_text=True))
+        self.assertEqual(
+            1,
+            comparison.get_data(as_text=True).count('class="sidebar-import-link"'),
+        )
 
 
     def test_workspace_reset_requires_explicit_confirmation(self):

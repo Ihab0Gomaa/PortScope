@@ -3088,3 +3088,931 @@ body.app-shell .app-main .workspace-overview .workspace-history-heading {
   }
 }
 
+
+
+
+/* CourseFinder-inspired presentation system.
+   Light neutral canvas, white surfaces, navy typography, restrained blue actions. */
+:root {
+  color-scheme: light;
+  --ps-ink: #172033;
+  --ps-ink-soft: #344054;
+  --ps-muted: #475467;
+  --ps-faint: #667085;
+  --ps-line: #c7d0da;
+  --ps-line-strong: #aeb9c6;
+  --ps-paper: #ffffff;
+  --ps-canvas: #f1f4f8;
+  --ps-canvas-deep: #e9eef4;
+  --ps-forest: #1d4ed8;
+  --ps-forest-2: #1e40af;
+  --ps-green: #027a48;
+  --ps-green-pale: #eff8f2;
+  --ps-lime: #dbeafe;
+  --ps-amber: #b54708;
+  --ps-amber-pale: #fffaeb;
+  --ps-red: #b42318;
+  --ps-red-pale: #fef3f2;
+  --ps-radius: 13px;
+  --ps-shadow: 0 4px 14px rgba(23,32,51,.055);
+  --ps-shadow-soft: 0 2px 7px rgba(23,32,51,.04);
+
+  --cf-primary: #1d4ed8;
+  --cf-primary-hover: #1e40af;
+  --cf-primary-soft: #eff6ff;
+  --cf-text: #172033;
+  --cf-muted: #475467;
+  --cf-border: #c7d0da;
+  --cf-surface: #ffffff;
+  --cf-canvas: #f1f4f8;
+}
+
+/* Application frame: a stable left workspace rail and one calm content canvas. */
+html {
+  min-height: 100%;
+  color-scheme: light;
+  background: #f1f4f8;
+}
+body.app-shell {
+  min-height: 100vh;
+  margin: 0;
+  color: #172033;
+  background: #f1f4f8;
+  font-family: "Segoe UI", Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+.app-frame {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 248px minmax(0,1fr);
+  max-width: none;
+}
+.app-content-shell {
+  min-width: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #f1f4f8;
+}
+.app-main {
+  width: 100%;
+  max-width: 1560px;
+  flex: 1;
+  margin: 0 auto;
+  padding: 30px clamp(24px,3.1vw,48px) 38px;
+  color: #172033;
+}
+.app-footer {
+  width: 100%;
+  max-width: 1560px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 0 auto;
+  padding: 15px clamp(24px,3.1vw,48px) 18px;
+  border-top: 1px solid #dce3eb;
+  color: #667085;
+  font-size: 10px;
+  letter-spacing: .025em;
+}
+.app-footer strong { color: #344054; font-weight: 750; }
+.app-footer i { margin: 0 4px; color: #98a2b3; font-style: normal; }
+.app-footer > span:last-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 700;
+  letter-spacing: .065em;
+}
+.footer-separator { width: 5px; height: 5px; display: inline-block; border-radius: 50%; background: #39805e; }
+.skip-to-content { color: #fff; background: #1d4ed8; }
+body.app-shell .app-main :focus-visible { outline: 2px solid #1d4ed8; outline-offset: 3px; }
+body.app-shell .app-main a, body.app-shell .app-main button { outline-offset: 3px; }
+
+/* CourseFinder-style navigation rail. */
+.app-sidebar {
+  position: sticky;
+  top: 0;
+  width: 248px;
+  height: 100vh;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding: 22px 17px 18px;
+  border-right: 1px solid #c7d0da;
+  background: #ffffff;
+  box-shadow: 2px 0 10px rgba(23,32,51,.025);
+  z-index: 60;
+}
+.sidebar-top { display: flex; flex-direction: column; gap: 20px; }
+.brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  width: fit-content;
+  color: inherit;
+  text-decoration: none;
+}
+.brand-lockup:hover { color: inherit; }
+.brand-symbol {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  color: #ffffff;
+  background: #1d4ed8;
+  font-size: 21px;
+  font-weight: 850;
+  letter-spacing: -.04em;
+  box-shadow: 0 3px 7px rgba(29,78,216,.16);
+}
+.brand-name { display: flex; flex-direction: column; line-height: 1.15; }
+.brand-name strong {
+  color: #172033;
+  font-size: 18px;
+  font-weight: 760;
+  letter-spacing: -.045em;
+}
+.brand-name small {
+  margin-top: 4px;
+  color: #667085;
+  font-size: 9px;
+  font-weight: 720;
+  letter-spacing: .11em;
+}
+.sidebar-import-link {
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 12px;
+  border: 1px solid #1d4ed8;
+  border-radius: 8px;
+  color: #ffffff;
+  background: #1d4ed8;
+  font-size: 12px;
+  font-weight: 680;
+  text-decoration: none;
+  box-shadow: 0 2px 5px rgba(29,78,216,.12);
+  transition: background .14s ease, border-color .14s ease;
+}
+.sidebar-import-link:hover {
+  border-color: #1e40af;
+  color: #ffffff;
+  background: #1e40af;
+}
+.sidebar-import-link .ui-icon { width: 15px; height: 15px; }
+.sidebar-section-label {
+  margin: 24px 0 8px 8px;
+  color: #667085;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .105em;
+}
+.primary-navigation {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 4px;
+}
+.primary-navigation-link {
+  min-height: 41px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 11px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  color: #344054;
+  font-size: 13px;
+  font-weight: 620;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color .14s ease, background .14s ease, border-color .14s ease;
+}
+.primary-navigation-link:hover {
+  border-color: transparent;
+  color: #1d4ed8;
+  background: #f2f5fa;
+}
+.primary-navigation-link.is-current {
+  border-color: #dbe7fb;
+  color: #1d4ed8;
+  background: #eff6ff;
+  font-weight: 720;
+  box-shadow: inset 3px 0 0 #1d4ed8;
+}
+.primary-navigation-link .ui-icon {
+  width: 16px;
+  height: 16px;
+  color: #667085;
+}
+.primary-navigation-link.is-current .ui-icon { color: #1d4ed8; }
+.sidebar-spacer { flex: 1; min-height: 30px; }
+.app-sidebar-footer {
+  border: 1px solid #d5dde7;
+  border-radius: 10px;
+  background: #f5f7fa;
+  padding: 11px 12px;
+  color: #475467;
+  font-size: 11px;
+  line-height: 1.55;
+}
+.sidebar-footer-heading {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #172033;
+  font-size: 10px;
+  font-weight: 760;
+  letter-spacing: .04em;
+}
+.sidebar-footer-heading i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #39805e;
+}
+.app-sidebar-footer p { margin: 5px 0 0; color: #667085; font-size: 10px; }
+
+/* Page headings and shared typography. */
+body.app-shell .app-main :where(h1,h2,h3,h4) {
+  color: #172033;
+  letter-spacing: -.025em;
+}
+body.app-shell .app-main h1 {
+  font-size: clamp(27px,2.7vw,34px);
+  font-weight: 750;
+  line-height: 1.16;
+}
+body.app-shell .app-main h2 { font-size: 21px; font-weight: 720; }
+body.app-shell .app-main h3 { font-size: 16px; font-weight: 700; }
+body.app-shell .app-main p { color: #344054; }
+body.app-shell .app-main small,
+body.app-shell .app-main .muted-cell,
+body.app-shell .app-main .workspace-row-date,
+body.app-shell .app-main .session-timestamp { color: #667085; }
+body.app-shell .app-main .section-kicker {
+  color: #667085;
+  font-size: 10px;
+  font-weight: 760;
+  letter-spacing: .095em;
+}
+body.app-shell .app-main .page-intro {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 1px 0 17px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid #d5dde7;
+}
+body.app-shell .app-main .page-intro-copy { min-width: 0; }
+body.app-shell .app-main .page-intro h1 {
+  margin: 6px 0 5px;
+  color: #172033;
+  font-size: clamp(27px,2.7vw,34px);
+  font-weight: 760;
+  letter-spacing: -.045em;
+}
+body.app-shell .app-main .page-intro p {
+  margin: 0;
+  color: #475467;
+  font-size: 13px;
+  line-height: 1.6;
+}
+body.app-shell .app-main .workspace-page-heading {
+  align-items: center;
+  padding: 1px 0 18px;
+  border-bottom-color: #d5dde7;
+}
+body.app-shell .app-main .workspace-page-copy h1 {
+  color: #172033;
+  font-size: clamp(28px,2.7vw,35px);
+  font-weight: 760;
+  letter-spacing: -.045em;
+}
+body.app-shell .app-main .workspace-page-copy > p { color: #475467; font-size: 13px; }
+body.app-shell .app-main .workspace-page-copy .section-kicker { color: #667085; }
+body.app-shell .app-main .workspace-overview { gap: 19px; }
+
+/* Shared white panels, containers, and metrics. */
+body.app-shell .app-main :where(
+  .surface-panel,.workspace-state-card,.workspace-import-strip,.workspace-history-panel,
+  .workspace-maintenance-menu,.workspace-summary,.summary-metrics-row,.overview-metrics,
+  .comparison-setup-panel,.comparison-session-bar,.comparison-empty-panel,
+  .identity-review-panel,.host-difference-panel,.changed-device-card,
+  .port-field-comparison-panel,.review-section,.scan-insight-panel,
+  .tag-library-panel,.tag-inventory-panel,.tag-create-panel,
+  .log-reader-panel,.log-panel,.scan-help,.filter-disclosure,.filter-panel,
+  .archive-empty-state,.history-empty,.workspace-table-wrap,.table-viewport,
+  .tag-table-viewport,.device-card,.port-reference-content,.record-details-grid,
+  .comparison-caveat,.finding-card,.field-difference-content,.workspace-options-panel,
+  .first-run-workspace
+) {
+  border-color: #c7d0da;
+  background: #ffffff;
+  color: #344054;
+  box-shadow: 0 3px 10px rgba(23,32,51,.045);
+}
+body.app-shell .app-main .workspace-summary > article,
+body.app-shell .app-main .summary-metric,
+body.app-shell .app-main .overview-metric {
+  border: 1px solid #d5dde7;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 2px 7px rgba(23,32,51,.035);
+}
+body.app-shell .app-main .workspace-summary > article > span,
+body.app-shell .app-main .summary-metric > span,
+body.app-shell .app-main .overview-metric-label {
+  color: #475467;
+  font-size: 12px;
+  font-weight: 650;
+}
+body.app-shell .app-main .workspace-summary > article > strong,
+body.app-shell .app-main .summary-metric > strong,
+body.app-shell .app-main .overview-metric strong {
+  color: #172033;
+  font-size: 27px;
+  font-weight: 760;
+}
+body.app-shell .app-main .summary-metric > small,
+body.app-shell .app-main .overview-metric small { color: #667085; }
+
+/* Buttons, text links and controls follow CourseFinder's primary blue. */
+body.app-shell .app-main .action-button-primary,
+body.app-shell .app-main .btn-primary,
+body.app-shell .app-main .tag-search-submit.is-primary,
+body.app-shell .app-main .xml-import-form > .action-button-primary {
+  min-height: 40px;
+  border: 1px solid #1d4ed8;
+  border-radius: 8px;
+  color: #ffffff;
+  background: #1d4ed8;
+  font-size: 12px;
+  font-weight: 680;
+  box-shadow: none;
+}
+body.app-shell .app-main :where(.action-button-primary:hover,.btn-primary:hover) {
+  border-color: #1e40af;
+  color: #ffffff;
+  background: #1e40af;
+}
+body.app-shell .app-main :where(
+  .action-button-secondary,.workspace-secondary-action,.action-link,
+  .text-action,.quiet-action,.tag-pagination > a,.tag-pagination > span:not(.tag-page-indicator),
+  .tag-search-submit
+) {
+  border: 1px solid #aeb9c6;
+  border-radius: 8px;
+  color: #344054;
+  background: #ffffff;
+  box-shadow: none;
+}
+body.app-shell .app-main :where(
+  .action-button-secondary:hover,.workspace-secondary-action:hover,.action-link:hover,
+  .tag-pagination > a:hover,.tag-search-submit:hover
+) {
+  border-color: #1d4ed8;
+  color: #1d4ed8;
+  background: #f8fbff;
+}
+body.app-shell .app-main a { color: #1d4ed8; }
+body.app-shell .app-main a:hover { color: #1e40af; }
+body.app-shell .app-main :where(.workspace-reset-action,.workspace-delete-action,.delete-action) {
+  border-color: #fecdca;
+  color: #b42318;
+  background: #fef3f2;
+}
+body.app-shell .app-main :where(.workspace-reset-action:hover,.workspace-delete-action:hover,.delete-action:hover) {
+  border-color: #fda29b;
+  color: #912018;
+  background: #fee4e2;
+}
+
+/* Forms and file pickers. */
+body.app-shell .app-main :where(
+  .form-control,.form-select,input,select,textarea,
+  .tag-search-form input
+) {
+  min-height: 39px;
+  border: 1px solid #98a6b5;
+  border-radius: 8px;
+  color: #172033;
+  background: #ffffff;
+  font-size: 13px;
+  box-shadow: none;
+}
+body.app-shell .app-main :where(
+  .form-control:focus,.form-select:focus,input:focus,select:focus,textarea:focus
+) {
+  border-color: #1d4ed8;
+  color: #172033;
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(29,78,216,.13);
+  outline: none;
+}
+body.app-shell .app-main :where(input::placeholder,textarea::placeholder) { color: #667085; opacity: 1; }
+body.app-shell .app-main :where(.field-group label,.form-label,.field-group > label) {
+  color: #344054;
+  font-size: 12px;
+  font-weight: 650;
+}
+body.app-shell .app-main option { color: #172033; background: #ffffff; }
+body.app-shell .app-main .workspace-import-strip {
+  border: 1px solid #c7d0da;
+  border-radius: 13px;
+  background: #ffffff;
+  box-shadow: 0 3px 10px rgba(23,32,51,.045);
+}
+body.app-shell .app-main .workspace-import-copy h2,
+body.app-shell .app-main .import-panel-heading h2 { color: #172033; }
+body.app-shell .app-main .workspace-import-copy p { color: #475467; }
+body.app-shell .app-main :where(.workspace-import-icon,.import-panel-icon,.xml-file-icon,.file-picker-icon) {
+  border: 1px solid #dbe7fb;
+  border-radius: 9px;
+  color: #1d4ed8;
+  background: #eff6ff;
+}
+body.app-shell .app-main :where(.xml-file-picker,.file-picker) {
+  border: 1px dashed #98a6b5;
+  border-radius: 10px;
+  color: #344054;
+  background: #f8fafc;
+}
+body.app-shell .app-main :where(.xml-file-picker:hover,.file-picker:hover) {
+  border-color: #1d4ed8;
+  background: #eff6ff;
+}
+body.app-shell .app-main .xml-file-copy strong,
+body.app-shell .app-main .file-picker strong { color: #172033; }
+body.app-shell .app-main .xml-file-copy small { color: #667085; }
+body.app-shell .app-main .xml-file-browse {
+  border: 1px solid #aeb9c6;
+  border-radius: 7px;
+  color: #344054;
+  background: #ffffff;
+}
+body.app-shell .app-main .xml-file-browse:hover { border-color: #1d4ed8; color: #1d4ed8; }
+
+/* Tables and history lists. */
+body.app-shell .app-main :where(.data-table,.workspace-table,.tag-data-table,.port-data-table,.change-data-table) {
+  --bs-table-bg: transparent;
+  --bs-table-color: #344054;
+  --bs-table-border-color: #e4e9ef;
+  color: #344054;
+  background: #ffffff;
+}
+body.app-shell .app-main :where(
+  .data-table th,.workspace-table th,.tag-data-table th,
+  .port-data-table th,.change-data-table th,.change-data-table thead
+) {
+  border-color: #d5dde7;
+  color: #475467;
+  background: #f5f7fa;
+  font-size: 11px;
+  font-weight: 740;
+  letter-spacing: .035em;
+}
+body.app-shell .app-main :where(
+  .data-table td,.workspace-table td,.tag-data-table td,
+  .port-data-table td,.change-data-table td
+) {
+  border-color: #e4e9ef;
+  color: #344054;
+  background: transparent;
+}
+body.app-shell .app-main :where(
+  .data-table tbody tr,.workspace-table tbody tr,.tag-data-table tbody tr,
+  .port-data-table tbody tr,.change-data-table tbody tr
+) { background: #ffffff; }
+body.app-shell .app-main :where(
+  .data-table tbody tr:hover,.workspace-table tbody tr:hover,
+  .tag-data-table tbody tr:hover,.port-data-table tbody tr:hover,
+  .change-data-table tbody tr:hover
+) { background: #f8fafc; }
+body.app-shell .app-main :where(
+  .workspace-table td small,.data-table td small,.tag-data-table td small
+) { color: #667085; }
+body.app-shell .app-main .workspace-table-wrap,
+body.app-shell .app-main .table-viewport,
+body.app-shell .app-main .tag-table-viewport {
+  border: 1px solid #d5dde7;
+  border-radius: 9px;
+  background: #ffffff;
+}
+
+/* Overview metrics, history, filters and the no-data onboarding card. */
+body.app-shell .app-main .workspace-overview { gap: 20px; }
+body.app-shell .app-main .workspace-history-panel {
+  border: 1px solid #c7d0da;
+  border-radius: 13px;
+  background: #ffffff;
+  box-shadow: 0 3px 10px rgba(23,32,51,.045);
+}
+body.app-shell .app-main .workspace-history-heading h2 { color: #172033; }
+body.app-shell .app-main .workspace-history-heading p { color: #475467; }
+body.app-shell .app-main .workspace-session-count {
+  border: 1px solid #d5dde7;
+  color: #475467;
+  background: #f5f7fa;
+}
+body.app-shell .app-main .workspace-filter > summary {
+  border: 1px solid #aeb9c6;
+  border-radius: 8px;
+  color: #344054;
+  background: #ffffff;
+}
+body.app-shell .app-main .workspace-filter > summary:hover,
+body.app-shell .app-main .workspace-filter[open] > summary {
+  border-color: #1d4ed8;
+  color: #1d4ed8;
+  background: #eff6ff;
+}
+body.app-shell .app-main .workspace-filter-form {
+  border: 1px solid #c7d0da;
+  border-radius: 10px;
+  background: #ffffff;
+  box-shadow: 0 10px 25px rgba(23,32,51,.11);
+}
+body.app-shell .app-main .workspace-filter-form .field-group > label { color: #344054; }
+body.app-shell .app-main .workspace-row-session { color: #1d4ed8; }
+body.app-shell .app-main .workspace-row-date { color: #475467; }
+body.app-shell .app-main .workspace-row-type {
+  border: 1px solid #bfdbfe;
+  color: #1d4ed8;
+  background: #eff6ff;
+}
+body.app-shell .app-main .workspace-open-session { color: #1d4ed8; }
+body.app-shell .app-main .workspace-open-session:hover { color: #1e40af; }
+body.app-shell .app-main .workspace-delete-action {
+  border: 1px solid #fecdca;
+  color: #b42318;
+  background: #fef3f2;
+}
+body.app-shell .app-main .first-run-workspace {
+  border: 1px solid #c7d0da;
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: 0 4px 14px rgba(23,32,51,.055);
+}
+body.app-shell .app-main .first-run-copy {
+  color: #172033;
+  background: #ffffff;
+}
+body.app-shell .app-main .first-run-copy h2 {
+  color: #172033;
+  font-size: 30px;
+}
+body.app-shell .app-main .first-run-copy > p,
+body.app-shell .app-main .first-run-points > span { color: #475467; }
+body.app-shell .app-main .first-run-label { color: #667085; }
+body.app-shell .app-main .first-run-label i { background: #39805e; }
+body.app-shell .app-main .first-run-points .ui-icon { color: #1d4ed8; }
+body.app-shell .app-main .first-run-import {
+  border-left: 1px solid #d5dde7;
+  background: #f8fafc;
+}
+body.app-shell .app-main .first-run-import .section-kicker { color: #475467; }
+body.app-shell .app-main .first-run-sample { border-top-color: #d5dde7; }
+body.app-shell .app-main .first-run-sample > span,
+body.app-shell .app-main .first-run-note { color: #667085; }
+body.app-shell .app-main .first-run-sample a { color: #1d4ed8; }
+
+/* Device cards and scan details. */
+body.app-shell .app-main .device-card {
+  overflow: hidden;
+  border: 1px solid #c7d0da;
+  border-radius: 13px;
+  background: #ffffff;
+  box-shadow: 0 3px 10px rgba(23,32,51,.045);
+}
+body.app-shell .app-main .device-card > summary.device-card-summary,
+body.app-shell .app-main .device-card[open] > summary.device-card-summary {
+  border-bottom: 1px solid #d5dde7;
+  color: #172033;
+  background: #f8fafc;
+}
+body.app-shell .app-main .device-card > summary.device-card-summary:hover { background: #f1f5f9; }
+body.app-shell .app-main .device-card .device-card-content {
+  color: #344054;
+  background: #ffffff;
+}
+body.app-shell .app-main .device-card .device-ports-heading h3,
+body.app-shell .app-main .device-card h3 { color: #172033; }
+body.app-shell .app-main .device-card .device-ports-heading p { color: #475467; }
+body.app-shell .app-main .device-card .device-address code {
+  border: 1px solid #dbe7fb;
+  border-radius: 6px;
+  color: #1d4ed8;
+  background: #eff6ff;
+}
+body.app-shell .app-main .device-card .device-port-track { background: #e4e9ef; }
+body.app-shell .app-main .device-card .device-port-track span { background: #1d4ed8; }
+body.app-shell .app-main .device-card .table-viewport {
+  border: 1px solid #d5dde7;
+  border-radius: 9px;
+  background: #ffffff;
+}
+body.app-shell .app-main .device-card table.port-data-table {
+  color: #344054;
+  background: #ffffff;
+}
+body.app-shell .app-main .device-card table.port-data-table thead tr,
+body.app-shell .app-main .device-card table.port-data-table thead th {
+  border-color: #d5dde7;
+  color: #475467;
+  background: #f5f7fa;
+}
+body.app-shell .app-main .device-card table.port-data-table tbody tr,
+body.app-shell .app-main .device-card table.port-data-table tbody tr:hover {
+  border-color: #e4e9ef;
+  background: #ffffff;
+}
+body.app-shell .app-main .device-card table.port-data-table tbody tr:hover { background: #f8fafc; }
+body.app-shell .app-main .device-card table.port-data-table tbody td {
+  border-bottom: 1px solid #e4e9ef;
+  color: #344054;
+  background: transparent;
+}
+body.app-shell .app-main .device-card table.port-data-table tbody td::before { color: #667085; }
+body.app-shell .app-main .device-card .port-number,
+body.app-shell .app-main .device-card .service-name { color: #172033; }
+body.app-shell .app-main .device-card .protocol-value,
+body.app-shell .app-main .device-card .service-product,
+body.app-shell .app-main .device-card .muted-cell { color: #667085; }
+body.app-shell .app-main .device-card .port-state.state-open {
+  border: 1px solid #abefc6;
+  color: #1a4a33;
+  background: #eff8f2;
+}
+body.app-shell .app-main .device-card .port-state.state-other {
+  border: 1px solid #d5dde7;
+  color: #475467;
+  background: #f5f7fa;
+}
+body.app-shell .app-main .device-card .port-reference-content,
+body.app-shell .app-main .device-card .record-details-grid {
+  border-color: #c7d0da;
+  color: #344054;
+  background: #ffffff;
+  box-shadow: 0 6px 18px rgba(23,32,51,.09);
+}
+body.app-shell .app-main .device-card .port-reference-content > strong,
+body.app-shell .app-main .device-card .record-details-grid span { color: #475467; }
+body.app-shell .app-main .device-card .port-reference-content p,
+body.app-shell .app-main .device-card .record-details-grid strong,
+body.app-shell .app-main .device-card .record-details-grid pre { color: #344054; }
+body.app-shell .app-main .device-card .port-reference-content a { color: #1d4ed8; }
+body.app-shell .app-main .device-card details.device-tag-editor {
+  border: 1px solid #d5dde7;
+  border-radius: 9px;
+  background: #f8fafc;
+}
+body.app-shell .app-main .device-card details.device-tag-editor > summary {
+  color: #344054;
+  background: #f8fafc;
+}
+body.app-shell .app-main .device-card .device-tag-editor-content {
+  border-top: 1px solid #d5dde7;
+  background: #ffffff;
+}
+body.app-shell .app-main .device-card .host-without-ports {
+  border-color: #d5dde7;
+  color: #344054;
+  background: #f8fafc;
+}
+
+/* Compare: white cards, readable change indicators, blue controls. */
+body.app-shell .app-main :where(
+  .comparison-setup-panel--dark,.comparison-empty-panel--guided,
+  .comparison-session-bar,.comparison-metrics,.host-difference-panel,
+  .changed-device-card,.identity-review-panel,.port-field-comparison-panel
+) {
+  border: 1px solid #c7d0da;
+  border-radius: 13px;
+  background: #ffffff;
+  color: #344054;
+  box-shadow: 0 3px 10px rgba(23,32,51,.045);
+}
+body.app-shell .app-main :where(
+  .comparison-empty-main h2,.comparison-empty-next h3,
+  .comparison-setup-heading h2,.comparison-session-side > strong,
+  .comparison-metrics .summary-metric > strong,.changed-device-summary,
+  .identity-review-heading h2,.comparison-detail-heading h2
+) { color: #172033; }
+body.app-shell .app-main :where(
+  .comparison-empty-main > p,.comparison-empty-next > p,
+  .comparison-setup-heading p,.comparison-session-side > small,
+  .comparison-local-note,.change-legend,.comparison-caveat,
+  .identity-review-heading p,.identity-review-side > span
+) { color: #475467; }
+body.app-shell .app-main :where(
+  .comparison-setup-heading .setup-icon,.comparison-empty-icon,
+  .comparison-next-icon,.comparison-direction,.comparison-arrow
+) {
+  border: 1px solid #dbe7fb;
+  color: #1d4ed8;
+  background: #eff6ff;
+}
+body.app-shell .app-main :where(
+  .comparison-select-field,.comparison-progress-step,
+  .comparison-empty-next,.comparison-caveat,.field-difference-content,
+  .field-difference-pair > div
+) {
+  border-color: #d5dde7;
+  color: #344054;
+  background: #f8fafc;
+}
+body.app-shell .app-main :where(
+  .comparison-step,.comparison-next-label,.comparison-progress-step strong,
+  .comparison-saved-count,.comparison-progress-step small
+) { color: #475467; }
+body.app-shell .app-main :where(.comparison-progress-step.is-current,.comparison-select-field.later-field) {
+  border-color: #bfdbfe;
+  background: #eff6ff;
+}
+body.app-shell .app-main :where(
+  .comparison-progress-step > span,.comparison-step b,.comparison-next-label b
+) {
+  border: 1px solid #bfdbfe;
+  color: #1d4ed8;
+  background: #ffffff;
+}
+body.app-shell .app-main :where(.changed-device-content,.changed-device-card[open] .changed-device-summary) {
+  border-color: #d5dde7;
+  background: #f8fafc;
+}
+body.app-shell .app-main :where(.changed-device-identity code,.comparison-arrow) {
+  border-color: #dbe7fb;
+  color: #1d4ed8;
+  background: #eff6ff;
+}
+body.app-shell .app-main :where(.change-badge.change-added) {
+  border-color: #abefc6;
+  color: #1a4a33;
+  background: #eff8f2;
+}
+body.app-shell .app-main :where(.change-badge.change-removed) {
+  border-color: #fecdca;
+  color: #b42318;
+  background: #fef3f2;
+}
+body.app-shell .app-main :where(.change-badge.change-changed) {
+  border-color: #fedf89;
+  color: #b54708;
+  background: #fffaeb;
+}
+body.app-shell .app-main :where(.field-status.status-changed,.status-changed) {
+  color: #b54708;
+  background: #fffaeb;
+}
+body.app-shell .app-main :where(.field-status.status-same,.status-same) {
+  color: #1a4a33;
+  background: #eff8f2;
+}
+body.app-shell .app-main :where(.identity-review-panel) {
+  border-color: #fedf89;
+  background: #fffaeb;
+}
+body.app-shell .app-main :where(.identity-review-heading h2,.identity-review-ip) { color: #b54708; }
+body.app-shell .app-main :where(.identity-review-heading p,.identity-review-side > span) { color: #7a4b13; }
+
+/* Tags, logs, alerts and other supporting views. */
+body.app-shell .app-main :where(
+  .tag-library-panel,.tag-create-panel,.log-reader-panel,.log-panel,
+  .tag-inventory-panel,.workspace-maintenance-menu
+) { border-color: #c7d0da; background: #ffffff; }
+body.app-shell .app-main .tag-library-heading h2,
+body.app-shell .app-main .log-reader-heading h2 { color: #172033; }
+body.app-shell .app-main .tag-library-heading p,
+body.app-shell .app-main .log-reader-heading p,
+body.app-shell .app-main .tag-page-summary { color: #475467; }
+body.app-shell .app-main .tag-library-empty,
+body.app-shell .app-main .archive-empty-state,
+body.app-shell .app-main .history-empty {
+  border-color: #d5dde7;
+  color: #475467;
+  background: #f8fafc;
+}
+body.app-shell .app-main .tag-library-empty strong { color: #172033; }
+body.app-shell .app-main .tag-create-panel { border-color: #d5dde7; background: #ffffff; }
+body.app-shell .app-main .tag-entry-count,
+body.app-shell .app-main .section-count {
+  border: 1px solid #dbe7fb;
+  color: #1d4ed8;
+  background: #eff6ff;
+}
+body.app-shell .app-main .tag-pagination > .tag-page-indicator { color: #475467; }
+body.app-shell .app-main .log-reader-heading { background: #f8fafc; border-bottom-color: #d5dde7; }
+body.app-shell .app-main .log-reader-content {
+  color: #344054;
+  background: #f8fafc;
+}
+body.app-shell .app-main .log-warning {
+  border-color: #fedf89;
+  color: #7a4b13;
+  background: #fffaeb;
+}
+body.app-shell .app-main :where(.flash-message,.flash-info) {
+  border-color: #bfdbfe;
+  color: #344054;
+  background: #eff6ff;
+}
+body.app-shell .app-main .flash-success {
+  border-color: #abefc6;
+  color: #1a4a33;
+  background: #eff8f2;
+}
+body.app-shell .app-main .flash-warning {
+  border-color: #fedf89;
+  color: #7a4b13;
+  background: #fffaeb;
+}
+body.app-shell .app-main .flash-danger {
+  border-color: #fecdca;
+  color: #912018;
+  background: #fef3f2;
+}
+body.app-shell .app-main .finding-card {
+  border-color: #fedf89;
+  border-left-color: #b54708;
+  color: #7a4b13;
+  background: #fffaeb;
+}
+body.app-shell .app-main .scan-capture-note {
+  border-color: #dbe7fb;
+  color: #344054;
+  background: #eff6ff;
+}
+body.app-shell .app-main .scan-capture-note strong { color: #172033; }
+
+/* Restore CourseFinder's restrained typography and spacing across responsive widths. */
+body.app-shell .app-main :where(.workspace-page-heading,.page-intro) { gap: 18px; }
+@media (max-width: 960px) {
+  .app-frame { grid-template-columns: 220px minmax(0,1fr); }
+  .app-sidebar { width: 220px; padding-inline: 14px; }
+  body.app-shell .app-main { padding-inline: 24px; }
+  body.app-shell .app-main .workspace-summary { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 760px) {
+  .app-frame { display: flex; flex-direction: column; }
+  .app-sidebar {
+    position: relative;
+    top: auto;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto;
+    align-items: center;
+    gap: 10px 14px;
+    padding: 12px 16px 10px;
+    border-right: 0;
+    border-bottom: 1px solid #c7d0da;
+  }
+  .sidebar-top { display: contents; }
+  .brand-lockup { grid-column: 1; grid-row: 1; }
+  .brand-symbol { width: 36px; height: 36px; font-size: 19px; }
+  .brand-name strong { font-size: 16px; }
+  .brand-name small { font-size: 8px; }
+  .sidebar-import-link { grid-column: 2; grid-row: 1; min-height: 35px; padding-inline: 9px; font-size: 11px; }
+  .sidebar-section-label { display: none; }
+  .primary-navigation {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    flex-direction: row;
+    overflow-x: auto;
+    gap: 5px;
+    padding-bottom: 1px;
+  }
+  .primary-navigation-link { min-height: 36px; flex: 0 0 auto; padding-inline: 11px; font-size: 12px; }
+  .sidebar-spacer,.app-sidebar-footer { display: none; }
+  body.app-shell .app-main { padding: 22px 16px 30px; }
+  .app-footer { align-items: flex-start; flex-direction: column; gap: 6px; padding-inline: 16px; }
+  body.app-shell .app-main .workspace-page-heading,
+  body.app-shell .app-main .page-intro { align-items: flex-start; flex-direction: column; }
+  body.app-shell .app-main .first-run-import { border-top: 1px solid #d5dde7; border-left: 0; }
+}
+@media (max-width: 480px) {
+  body.app-shell .app-main { padding-inline: 12px; }
+  body.app-shell .app-main .workspace-summary { grid-template-columns: 1fr; }
+  body.app-shell .app-main .workspace-history-heading { align-items: flex-start; flex-direction: column; }
+  body.app-shell .app-main .workspace-history-tools { width: 100%; justify-content: space-between; }
+  body.app-shell .app-main .comparison-select-form { grid-template-columns: 1fr; }
+  body.app-shell .app-main .comparison-empty-panel--guided { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *,*::before,*::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}
+
