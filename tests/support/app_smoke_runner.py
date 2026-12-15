@@ -188,8 +188,8 @@ def main():
                 "Guided comparison workspace styles were not served")
         require(
             "body.app-shell .app-main .workspace-overview .workspace-summary > article" in css_content
-            and "background: var(--theme-surface);" in css_content,
-            "Overview summary tiles do not have a dark slate surface rule",
+            and "--cf-surface: #ffffff;" in css_content,
+            "Overview summary tiles do not use the CourseFinder light surface",
         )
         require(
             "body.app-shell .app-main .workspace-overview .xml-file-browse" in css_content,
