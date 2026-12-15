@@ -1779,3 +1779,604 @@ body.app-shell .app-main :where(.finding-severity) { color: #f0d29a; background:
 }
 .scan-capture-note .ui-icon { width: 13px; height: 13px; color: #86c99a; }
 .scan-capture-note strong { color: #d7eadb; font-weight: 750; }
+
+
+
+/* calm-slate-color-system
+   A quieter, blue-slate workspace with muted teal actions and restrained status colors.
+   Keep dark mode, but avoid near-black surfaces, bright green accents, and pure-white text.
+*/
+:root {
+  color-scheme: dark;
+
+  --theme-canvas: #1b222c;
+  --theme-header: #202936;
+  --theme-surface: #252f3b;
+  --theme-surface-raised: #2c3745;
+  --theme-surface-inset: #202936;
+  --theme-surface-hover: #2c3744;
+
+  --theme-text: #d9e0e8;
+  --theme-text-secondary: #b4bfcc;
+  --theme-text-muted: #9aa7b5;
+  --theme-text-faint: #81909f;
+
+  --theme-border: #374454;
+  --theme-border-strong: #465362;
+
+  --theme-accent: #91b8b4;
+  --theme-accent-hover: #a9cac7;
+  --theme-action: #4b6f71;
+  --theme-action-hover: #4d7375;
+  --theme-focus: #91b8b4;
+
+  --theme-success: #a8cdb4;
+  --theme-success-bg: #2b3c36;
+  --theme-warning: #d8bd86;
+  --theme-warning-bg: #3b352a;
+  --theme-danger: #d9a4a2;
+  --theme-danger-bg: #402f34;
+  --theme-info: #a0bfd2;
+  --theme-info-bg: #2b3947;
+
+  --ps-ink: var(--theme-text);
+  --ps-ink-soft: var(--theme-text-secondary);
+  --ps-muted: var(--theme-text-muted);
+  --ps-faint: var(--theme-text-faint);
+  --ps-line: var(--theme-border);
+  --ps-line-strong: var(--theme-border-strong);
+  --ps-paper: var(--theme-surface);
+  --ps-canvas: var(--theme-canvas);
+  --ps-canvas-deep: var(--theme-surface-inset);
+  --ps-forest: var(--theme-action);
+  --ps-forest-2: var(--theme-action-hover);
+  --ps-green: var(--theme-accent);
+  --ps-green-pale: #303e46;
+  --ps-lime: #b9ceca;
+  --ps-amber: var(--theme-warning);
+  --ps-amber-pale: var(--theme-warning-bg);
+  --ps-red: var(--theme-danger);
+  --ps-red-pale: var(--theme-danger-bg);
+  --ps-shadow: 0 12px 30px rgba(7, 12, 18, .14);
+  --ps-shadow-soft: 0 6px 18px rgba(7, 12, 18, .10);
+}
+
+html { color-scheme: dark; background: var(--theme-canvas); }
+body.app-shell {
+  color: var(--theme-text);
+  background: var(--theme-canvas);
+}
+.app-header {
+  border-bottom: 1px solid var(--theme-border);
+  background: var(--theme-header);
+  box-shadow: 0 4px 18px rgba(7,12,18,.08);
+}
+.brand-name strong { color: var(--theme-text); }
+.brand-name small { color: var(--theme-text-muted); }
+.brand-symbol { color: #edf2f3; background: #3d5c60; }
+.brand-symbol span { color: #b8ceca; }
+.primary-navigation-link { color: var(--theme-text-muted); }
+.primary-navigation-link:hover {
+  border-color: var(--theme-border);
+  color: var(--theme-text);
+  background: #2a3441;
+}
+.primary-navigation-link.is-current {
+  border-color: #536a70;
+  color: #d9e5e6;
+  background: #303d49;
+}
+.primary-navigation-link .ui-icon { color: #91a2ae; }
+.primary-navigation-link.is-current .ui-icon { color: var(--theme-accent); }
+.local-state { color: var(--theme-text-muted); }
+.local-state i { background: #83b19c; box-shadow: 0 0 0 4px rgba(131,177,156,.12); }
+.header-import-link {
+  border-color: var(--theme-action);
+  color: #f0f4f5;
+  background: var(--theme-action);
+  box-shadow: none;
+}
+.header-import-link:hover {
+  border-color: var(--theme-action-hover);
+  color: #f7f9fa;
+  background: var(--theme-action-hover);
+}
+.app-main { color: var(--theme-text); }
+.app-footer { border-top-color: var(--theme-border); color: var(--theme-text-faint); }
+.app-footer strong { color: var(--theme-text-secondary); }
+.app-footer i { color: var(--theme-text-faint); }
+.skip-to-content { color: #f1f5f6; background: var(--theme-action); }
+.app-main :focus-visible { outline-color: var(--theme-focus); }
+body.app-shell a { color: var(--theme-accent); }
+body.app-shell a:hover { color: var(--theme-accent-hover); }
+
+/* Shared page typography. */
+body.app-shell .app-main :where(
+  .page-intro h1, .page-heading h1, .workspace-page-copy h1,
+  .overview-heading h1, .comparison-empty-main h2, .comparison-empty-next h3,
+  .comparison-setup-heading h2, .panel-heading-row h2, .import-panel-heading h2,
+  .section-panel-heading h2, .device-section-heading h2,
+  .comparison-detail-heading h2, .archive-empty-state h3,
+  .scan-insight-heading h2, .workspace-history-heading h2,
+  .workspace-import-copy h2, .tag-library-heading h2,
+  .device-ports-heading h3, .device-card h3, .log-reader-heading h2,
+  .first-run-copy h1, .first-run-copy h2
+) { color: var(--theme-text); }
+
+body.app-shell .app-main :where(
+  .page-intro p, .page-heading p, .workspace-page-copy > p,
+  .overview-heading-copy > p, .comparison-setup-heading p,
+  .comparison-empty-main > p, .comparison-empty-next > p,
+  .panel-heading-row p, .import-panel-heading p, .section-panel-heading p,
+  .device-section-heading p, .comparison-detail-heading p,
+  .archive-empty-state p, .workspace-history-copy p,
+  .workspace-import-copy p, .scan-insight-empty,
+  .workspace-state-card small, .comparison-select-actions p,
+  .tag-library-heading p, .tag-library-empty p, .log-reader-heading p
+) { color: var(--theme-text-secondary); }
+
+body.app-shell .app-main :where(
+  .section-kicker, .workspace-state-label, .local-state,
+  .comparison-step, .comparison-next-label, .read-only-label
+) { color: #9aafae; }
+
+body.app-shell .app-main :where(
+  .summary-metric > span, .summary-metric > small,
+  .overview-metric-label, .overview-metric small,
+  .field-group label, .form-label, .comparison-select-field label
+) { color: var(--theme-text-secondary); }
+
+body.app-shell .app-main :where(p) { color: var(--theme-text-secondary); }
+body.app-shell .app-main :where(small, .muted-cell, .quiet-note) { color: var(--theme-text-muted); }
+body.app-shell .app-main :where(code) { color: #c2d1d2; }
+
+/* Surfaces use a small set of consistent slate levels. */
+body.app-shell .app-main :where(
+  .surface-panel, .workspace-state-card, .workspace-import-strip,
+  .workspace-history-panel, .workspace-maintenance-menu,
+  .workspace-summary, .summary-metrics-row, .overview-metrics,
+  .comparison-setup-panel, .comparison-session-bar, .comparison-empty-panel,
+  .identity-review-panel, .host-difference-panel, .changed-device-card,
+  .port-field-comparison-panel, .review-section, .scan-insight-panel,
+  .tag-library-panel, .tag-inventory-panel, .tag-create-panel,
+  .log-reader-panel, .log-panel, .scan-help, .filter-disclosure,
+  .filter-panel, .archive-empty-state, .history-empty, .workspace-table-wrap,
+  .table-viewport, .tag-table-viewport, .device-card, .device-tag-editor,
+  .port-reference-content, .record-details-grid, .comparison-caveat,
+  .finding-card, .field-difference-content, .workspace-options-panel,
+  .first-run-workspace, .first-run-import, .first-run-note
+) {
+  border-color: var(--theme-border);
+  background: var(--theme-surface);
+  color: var(--theme-text-secondary);
+  box-shadow: var(--ps-shadow-soft);
+}
+
+/* Secondary / inset panels: distinct from the page surface without black wells. */
+body.app-shell .app-main :where(
+  .workspace-maintenance > summary, .filter-disclosure,
+  .filter-disclosure > summary, .filter-panel > summary,
+  .comparison-select-field, .comparison-progress-step,
+  .device-tag-editor, .device-tag-editor-content,
+  .port-reference-content, .record-details-grid,
+  .tag-search-form, .field-difference-pair > div,
+  .comparison-no-changes, .scan-capture-note
+) {
+  border-color: var(--theme-border);
+  background: var(--theme-surface-inset);
+}
+body.app-shell .app-main :where(
+  .workspace-history-panel, .workspace-maintenance-menu,
+  .comparison-setup-panel, .comparison-session-bar,
+  .comparison-empty-panel, .tag-library-panel,
+  .tag-create-panel, .log-reader-panel
+) { background: var(--theme-surface); }
+
+body.app-shell .app-main :where(
+  .workspace-import-strip, .import-panel, .workspace-state-card,
+  .first-run-import, .first-run-note
+) {
+  border-color: #40545d;
+  background: #293743;
+}
+body.app-shell .app-main :where(
+  .workspace-summary, .overview-metrics, .summary-metrics-row,
+  .comparison-metrics
+) {
+  border-color: var(--theme-border);
+  background: #222c38;
+}
+body.app-shell .app-main :where(
+  .workspace-summary article + article, .overview-metric + .overview-metric,
+  .summary-metric + .summary-metric
+) { border-color: var(--theme-border); }
+
+body.app-shell .app-main :where(
+  .record-count, .tag-entry-count, .section-count,
+  .scan-type-label, .import-facts span, .changed-device-meta span,
+  .comparison-saved-count, .comparison-progress-step,
+  .comparison-next-label b
+) {
+  border-color: var(--theme-border-strong);
+  color: var(--theme-text-secondary);
+  background: #2b3542;
+}
+body.app-shell .app-main :where(
+  .record-count strong, .tag-entry-count strong,
+  .section-count strong, .tag-page-indicator strong
+) { color: var(--theme-text); }
+
+/* Buttons, links, and form controls. */
+body.app-shell .app-main :where(
+  .workspace-secondary-action, .action-link, .action-button-secondary,
+  .tag-search-submit, .tag-pagination > a,
+  .tag-pagination > span:not(.tag-page-indicator)
+) {
+  border-color: var(--theme-border-strong);
+  color: #c2d2d2;
+  background: #2a3541;
+  box-shadow: none;
+}
+body.app-shell .app-main :where(
+  .workspace-secondary-action:hover, .action-link:hover,
+  .action-button-secondary:hover, .tag-search-submit:hover,
+  .tag-pagination > a:hover
+) {
+  border-color: #637c80;
+  color: #e0e9e9;
+  background: #34434e;
+}
+body.app-shell .app-main :where(.action-button-primary, .tag-search-submit.is-primary) {
+  border-color: var(--theme-action);
+  color: #f1f5f6;
+  background: var(--theme-action);
+  box-shadow: none;
+}
+body.app-shell .app-main :where(.action-button-primary:hover) {
+  border-color: var(--theme-action-hover);
+  color: #f7f9fa;
+  background: var(--theme-action-hover);
+  box-shadow: none;
+}
+body.app-shell .btn-primary {
+  border-color: var(--theme-action);
+  color: #f1f5f6;
+  background: var(--theme-action);
+}
+body.app-shell .btn-primary:hover {
+  border-color: var(--theme-action-hover);
+  color: #f7f9fa;
+  background: var(--theme-action-hover);
+}
+body.app-shell .btn-outline-secondary {
+  border-color: var(--theme-border-strong);
+  color: var(--theme-text-secondary);
+  background: #2a3541;
+}
+body.app-shell .app-main :where(
+  .workspace-reset-action, .workspace-delete-action, .delete-action
+) { color: var(--theme-danger); }
+body.app-shell .app-main :where(
+  .workspace-reset-action:hover, .workspace-delete-action:hover, .delete-action:hover
+) { color: #efb9b6; }
+
+body.app-shell .app-main :where(
+  .form-control, .form-select, input, select, textarea
+) {
+  border-color: var(--theme-border-strong);
+  color: var(--theme-text);
+  background-color: var(--theme-surface-inset);
+  box-shadow: none;
+}
+body.app-shell .app-main :where(
+  .form-control::placeholder, input::placeholder, textarea::placeholder
+) { color: var(--theme-text-faint); opacity: 1; }
+body.app-shell .app-main :where(
+  .form-control:focus, .form-select:focus, input:focus,
+  select:focus, textarea:focus
+) {
+  border-color: #86aaa8;
+  color: var(--theme-text);
+  background-color: #222e39;
+  box-shadow: 0 0 0 3px rgba(145,184,180,.14);
+}
+body.app-shell .app-main option { color: var(--theme-text); background: var(--theme-surface); }
+body.app-shell .app-main :where(.tag-search-form input) {
+  color: var(--theme-text);
+  background: transparent;
+}
+
+/* Tables: calm header band, readable rows, restrained hover. */
+body.app-shell .app-main :where(
+  .data-table, .workspace-table, .tag-data-table
+) { color: var(--theme-text-secondary); background: transparent; }
+body.app-shell .app-main :where(
+  .data-table th, .workspace-table th, .tag-data-table th,
+  .change-data-table thead
+) {
+  border-color: var(--theme-border);
+  color: #aab8c5;
+  background: #2b3542;
+}
+body.app-shell .app-main :where(
+  .data-table td, .workspace-table td, .tag-data-table td
+) {
+  border-color: #354251;
+  color: var(--theme-text-secondary);
+}
+body.app-shell .app-main :where(
+  .data-table tbody tr, .workspace-table tbody tr,
+  .tag-data-table tbody tr
+) { background: transparent; }
+body.app-shell .app-main :where(
+  .data-table tbody tr:hover, .workspace-table tbody tr:hover,
+  .tag-data-table tbody tr:hover
+) { background: #2b3541; }
+body.app-shell .app-main :where(
+  .data-table td small, .session-timestamp,
+  .workspace-table td small, .tag-data-table td::before
+) { color: var(--theme-text-muted); }
+body.app-shell .app-main :where(
+  .session-reference, .port-number, .changed-device-identity code
+) { color: #c0d4d4; }
+body.app-shell .app-main :where(
+  .workspace-table-wrap, .table-viewport, .tag-table-viewport
+) { border-color: var(--theme-border); }
+
+/* Device cards, nested details, tags, and port reference panels. */
+body.app-shell .app-main :where(.host-card, .device-card) {
+  border-color: var(--theme-border);
+  background: var(--theme-surface);
+}
+body.app-shell .app-main :where(
+  .device-card-summary, .changed-device-card[open] .changed-device-summary
+) {
+  border-color: var(--theme-border);
+  background: #2a3541;
+}
+body.app-shell .app-main :where(
+  .device-card-summary strong, .device-card-summary h3,
+  .device-card h3, .device-ports-heading h3,
+  .tag-library-empty strong
+) { color: var(--theme-text); }
+body.app-shell .app-main :where(
+  .device-card-summary small, .device-card p,
+  .port-data-table td, .device-tag-editor > summary,
+  .device-tag-editor > summary small
+) { color: var(--theme-text-secondary); }
+body.app-shell .app-main :where(
+  .device-tag-editor > summary:hover, .port-reference > summary
+) { color: var(--theme-accent); }
+body.app-shell .app-main :where(
+  .port-reference > summary span, .port-reference-content,
+  .record-details-grid
+) {
+  border-color: var(--theme-border);
+  color: var(--theme-text-secondary);
+  background: var(--theme-surface-inset);
+}
+body.app-shell .app-main :where(
+  .port-reference-content > strong, .port-reference-content p,
+  .record-details-grid strong, .record-details-grid span
+) { color: var(--theme-text-secondary); }
+body.app-shell .app-main :where(.tag-suggestion) { color: #a5c8bd; }
+body.app-shell .app-main :where(.tag-library-empty > span, .empty-state-symbol, .file-picker-icon, .import-panel-icon) {
+  border-color: #455965;
+  color: #b5ceca;
+  background: #303f49;
+}
+body.app-shell .app-main :where(.tag-library-empty, .archive-empty-state, .history-empty) {
+  border-color: var(--theme-border-strong);
+  color: var(--theme-text-secondary);
+  background: #222d38;
+}
+body.app-shell .app-main :where(
+  .tag-search-form, .tag-save-actions, .tag-pagination
+) { border-color: var(--theme-border); }
+body.app-shell .app-main :where(
+  .tag-search-form > .ui-icon, .tag-search-form > small,
+  .tag-search-clear, .tag-save-guidance p, .tag-page-summary,
+  #tag-change-status, .tag-page-indicator
+) { color: var(--theme-text-muted); }
+body.app-shell .app-main :where(.tag-search-no-results a, .tag-search-clear:hover) { color: var(--theme-accent); }
+body.app-shell .app-main :where(
+  .file-picker, .xml-file-picker
+) {
+  border-color: #566d72;
+  color: var(--theme-text-secondary);
+  background: #293743;
+}
+body.app-shell .app-main :where(.file-picker:hover, .xml-file-picker:hover) {
+  border-color: #789895;
+  background: #303f4a;
+}
+body.app-shell .app-main :where(.file-picker strong, .xml-file-copy strong) { color: var(--theme-text); }
+
+/* Port and scan status: information remains clear without neon green/red. */
+body.app-shell .app-main :where(.port-state.state-open, .state-open) {
+  border-color: #49665c;
+  color: #b1d2bd;
+  background: #2c4038;
+}
+body.app-shell .app-main :where(.port-state.state-other, .state-other) {
+  color: #bac4ce;
+  background: #333d49;
+}
+body.app-shell .app-main :where(.protocol-value) { color: var(--theme-text-muted); }
+body.app-shell .app-main :where(.change-badge) {
+  border: 1px solid var(--theme-border-strong);
+  color: var(--theme-text-secondary);
+  background: #303b47;
+}
+body.app-shell .app-main :where(.change-badge.change-added) {
+  border-color: #49665c;
+  color: #b1d2bd;
+  background: #2b3d37;
+}
+body.app-shell .app-main :where(.change-badge.change-removed) {
+  border-color: #735257;
+  color: #e0b3b0;
+  background: #403137;
+}
+body.app-shell .app-main :where(.change-badge.change-changed) {
+  border-color: #75664b;
+  color: #dfc99b;
+  background: #3d382e;
+}
+body.app-shell .app-main :where(.field-status.status-changed, .status-changed) {
+  color: #e0c994;
+  background: #3b362c;
+}
+body.app-shell .app-main :where(.field-status.status-same, .status-same) {
+  color: #b1cdb9;
+  background: #2b3c35;
+}
+body.app-shell .app-main :where(.risk-label.risk-low) { color: #b1d2bd; background: #2c4038; }
+body.app-shell .app-main :where(.risk-label.risk-medium) { color: #dfc99b; background: #3d382e; }
+body.app-shell .app-main :where(.risk-label.risk-high) { color: #e0b3b0; background: #403137; }
+body.app-shell .app-main :where(.risk-label.risk-none) { color: #bac4ce; background: #333d49; }
+
+/* Comparison surfaces and details share the same slate hierarchy. */
+body.app-shell .app-main :where(.comparison-setup-panel--dark, .comparison-empty-panel--guided) {
+  border-color: var(--theme-border);
+  background: var(--theme-surface);
+  box-shadow: var(--ps-shadow);
+}
+body.app-shell .app-main :where(.comparison-empty-next) {
+  border-color: var(--theme-border);
+  background: #222d38;
+}
+body.app-shell .app-main :where(
+  .comparison-setup-heading .setup-icon, .comparison-empty-icon,
+  .comparison-next-icon, .comparison-direction
+) {
+  border-color: #52676e;
+  color: #b5ceca;
+  background: #303e49;
+}
+body.app-shell .app-main :where(
+  .comparison-progress-step, .comparison-select-field
+) {
+  border-color: var(--theme-border);
+  background: var(--theme-surface-inset);
+}
+body.app-shell .app-main :where(
+  .comparison-progress-step.is-current, .comparison-select-field.later-field
+) {
+  border-color: #526b70;
+  background: #2a3943;
+}
+body.app-shell .app-main :where(
+  .comparison-progress-step.is-complete > span,
+  .comparison-progress-step.is-current > span,
+  .comparison-step b
+) {
+  border-color: #5a7777;
+  color: #c4d9d7;
+  background: #35484e;
+}
+body.app-shell .app-main :where(
+  .comparison-progress-step strong, .comparison-empty-next h3,
+  .comparison-session-side > strong, .comparison-metrics .summary-metric > strong,
+  .comparison-no-changes h3
+) { color: var(--theme-text); }
+body.app-shell .app-main :where(
+  .comparison-progress-step small, .comparison-empty-next > p,
+  .comparison-local-note, .comparison-session-side > small,
+  .session-side-label, .change-legend, .comparison-no-changes p
+) { color: var(--theme-text-muted); }
+body.app-shell .app-main :where(
+  .comparison-caveat, .comparison-key, .field-difference-content,
+  .field-difference-pair > div
+) {
+  border-color: var(--theme-border);
+  color: var(--theme-text-secondary);
+  background: var(--theme-surface-inset);
+}
+body.app-shell .app-main :where(
+  .comparison-caveat summary, .field-difference-details > summary,
+  .field-difference-content > a
+) { color: var(--theme-accent); }
+body.app-shell .app-main :where(
+  .comparison-arrow, .changed-device-summary > span,
+  .changed-device-identity code
+) { border-color: var(--theme-border-strong); color: #bfd4d2; background: #303d48; }
+body.app-shell .app-main :where(
+  .changed-device-content, .changed-device-card[open] .changed-device-summary
+) { background: #222c37; }
+body.app-shell .app-main :where(
+  .changed-device-identity > span, .changed-device-identity small,
+  .changed-device-meta span, .compare-value
+) { color: var(--theme-text-secondary); }
+body.app-shell .app-main :where(
+  .identity-review-panel
+) { border-color: #695d49; background: #35332d; }
+body.app-shell .app-main :where(
+  .identity-review-heading h2, .identity-review-ip
+) { color: #e0ceaa; }
+body.app-shell .app-main :where(
+  .identity-review-heading p, .identity-review-side > span
+) { color: #c5b99e; }
+body.app-shell .app-main :where(
+  .identity-review-ip, .identity-review-side > code
+) { border-color: #6a614f; background: #414038; }
+
+/* Alerts are quiet but still distinguishable by meaning. */
+body.app-shell .app-main :where(.flash-message) {
+  border-color: var(--theme-border-strong);
+  color: var(--theme-text-secondary);
+  background: #293542;
+  box-shadow: none;
+}
+body.app-shell .app-main :where(.flash-success) {
+  border-left-color: #83af99;
+  color: #c1d7c8;
+  background: #293b35;
+}
+body.app-shell .app-main :where(.flash-warning) {
+  border-left-color: #c4a66d;
+  color: #e0cca1;
+  background: #39352c;
+}
+body.app-shell .app-main :where(.flash-danger) {
+  border-left-color: #c88f92;
+  color: #e4b9b8;
+  background: #3d3035;
+}
+body.app-shell .app-main :where(.flash-info) {
+  border-left-color: #86a9bd;
+  color: #bfd1dd;
+  background: #2a3945;
+}
+body.app-shell .app-main :where(.finding-card) {
+  border-color: #75664b;
+  border-left-color: #b99a63;
+  background: #34322c;
+}
+body.app-shell .app-main :where(
+  .finding-card h3, .finding-target, .finding-category, .finding-severity
+) { color: #dfc99b; }
+body.app-shell .app-main :where(.finding-severity) { background: #464033; }
+
+/* Original scan timestamp chip follows the new palette. */
+body.app-shell .app-main .scan-capture-note {
+  border-color: var(--theme-border-strong);
+  color: var(--theme-text-secondary);
+  background: #293743;
+}
+body.app-shell .app-main .scan-capture-note .ui-icon { color: var(--theme-accent); }
+body.app-shell .app-main .scan-capture-note strong { color: var(--theme-text); }
+
+/* Keep interactions understated and consistent. */
+body.app-shell .app-main :where(
+  .workspace-table tr, .device-card-summary, .changed-device-summary,
+  .action-link, .action-button, .primary-navigation-link
+) { transition: background-color .16s ease, border-color .16s ease, color .16s ease; }
+
+@media (prefers-reduced-motion: reduce) {
+  body.app-shell .app-main :where(
+    .workspace-table tr, .device-card-summary, .changed-device-summary,
+    .action-link, .action-button, .primary-navigation-link
+  ) { transition: none; }
+}
+

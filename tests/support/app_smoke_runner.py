@@ -163,6 +163,14 @@ def main():
                 "New interface design tokens were not served")
         require("color-scheme: dark;" in css_content,
                 "Dark mode must be the default application theme")
+        require("calm-slate-color-system" in css_content,
+                "Calm slate color system was not loaded")
+        require("--theme-canvas: #1b222c;" in css_content
+                and "--theme-surface: #252f3b;" in css_content,
+                "Updated calm color tokens were not served")
+        require("var(--theme-accent)" in css_content
+                and "var(--theme-border)" in css_content,
+                "Shared calm theme tokens are missing")
         require(".comparison-empty-panel--guided" in css_content,
                 "Guided comparison workspace styles were not served")
         require(".first-run-workspace" in css_content and ".workspace-summary" in css_content,
