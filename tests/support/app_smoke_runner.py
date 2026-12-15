@@ -37,8 +37,9 @@ def require(condition, message):
 
 def require_app_shell(html, current_href):
     """Ensure every route uses the same local shell and correct active navigation."""
-    require('<header class="app-header">' in html, "New application header was not rendered")
+    require('<aside class="app-sidebar"' in html, "CourseFinder-style workspace sidebar was not rendered")
     require('<nav class="primary-navigation"' in html, "Primary navigation was not rendered")
+    require('<div class="app-content-shell">' in html, "Main content shell was not rendered")
     require(html.count('aria-current="page"') == 1, "Exactly one navigation item must be marked current")
     active_link = re.compile(
         r'<a class="primary-navigation-link is-current"[^>]*href="'
@@ -145,6 +146,8 @@ def main():
         require("bootstrap-icons" not in homepage, "External icon font dependency is still present")
         require("cdn.jsdelivr.net" not in homepage, "A third-party CDN dependency remains in the page shell")
         require("LOCAL SCAN REVIEW" in homepage, "Application descriptor was not rendered")
+        require("LOCAL WORKSPACE" in homepage, "Sidebar local workspace status was not rendered")
+        require("sidebar-import-link" in homepage, "Persistent sidebar import action was not rendered")
         require("My network" not in homepage, "Removed network registry is still linked")
         require("Live scanning" not in homepage, "Live scan controls are still shown")
 
@@ -159,30 +162,28 @@ def main():
             css_content = css_response.read().decode("utf-8", errors="replace")
         require(css_status == 200, f"PortScope interface stylesheet returned HTTP {css_status}")
         require(css_content_type == "text/css", f"Unexpected stylesheet content type: {css_content_type}")
-        require("--ps-ink" in css_content and "--ps-forest" in css_content,
-                "New interface design tokens were not served")
-        require("color-scheme: dark;" in css_content,
-                "Dark mode must be the default application theme")
-        require("calm-slate-color-system" in css_content,
-                "Calm slate color system was not loaded")
-        require("--theme-canvas: #1c2530;" in css_content
-                and "--theme-surface: #283442;" in css_content,
-                "Updated slate color tokens were not served")
+        require("color-scheme: light;" in css_content,
+                "CourseFinder-style light mode must be the default")
+        require("--cf-primary: #1d4ed8;" in css_content
+                and "--cf-canvas: #f1f4f8;" in css_content
+                and "--cf-surface: #ffffff;" in css_content,
+                "CourseFinder light palette tokens were not served")
+        require(".app-sidebar" in css_content
+                and ".sidebar-import-link" in css_content
+                and ".app-sidebar-footer" in css_content,
+                "CourseFinder-style sidebar or local workspace footer styles are missing")
         require(
-            "body.app-shell .app-main .scan-page .device-section details.device-card[open] > summary.device-card-summary" in css_content,
-            "Expanded device cards do not have a high-specificity dark surface rule",
+            "body.app-shell .app-main .device-card[open] > summary.device-card-summary" in css_content,
+            "Expanded device cards do not have the light surface rule",
         )
         require(
-            "body.app-shell .app-main .scan-page .device-card table.port-data-table tbody tr:hover" in css_content,
-            "Port table rows do not have a dark hover rule",
+            "body.app-shell .app-main .device-card table.port-data-table tbody tr:hover" in css_content,
+            "Port table rows do not have the light hover rule",
         )
         require(
-            "body.app-shell .app-main .scan-page .device-card .port-reference-content" in css_content,
-            "Port reference details are missing the scan-detail dark surface rule",
+            "body.app-shell .app-main .workspace-overview .workspace-summary > article" in css_content,
+            "Overview metrics do not use the shared light workspace style",
         )
-        require("var(--theme-accent)" in css_content
-                and "var(--theme-border)" in css_content,
-                "Shared calm theme tokens are missing")
         require(".comparison-empty-panel--guided" in css_content,
                 "Guided comparison workspace styles were not served")
         require(
