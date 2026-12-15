@@ -214,17 +214,32 @@ class LocalLauncherTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="portscope-genuine-scan-") as temporary_root:
             root = Path(temporary_root)
             database_path = root / "portscope.db"
-            sample_path = root / "bundled-sample.xml"
+            bundled_sample = root / "current-bundled-sample.xml"
+            old_demo_import = root / "previous-demo-copy.xml"
             genuine_path = root / "genuine-scan.xml"
             marker_path = root / "data" / ".optional-sample-cleanup-v1"
-            self._create_sample_cleanup_database(database_path, sample_path, genuine_path)
 
-            # Make the configured bundled sample different from both saved files.
-            sample_path.write_bytes(b"<nmaprun><host><address addr='203.0.113.1'/></host></nmaprun>")
+            bundled_sample.write_bytes(b"<nmaprun><host><address addr='203.0.113.1'/></host></nmaprun>")
+            old_demo_import.write_bytes(b"<nmaprun><host><address addr='192.0.2.10'/></host></nmaprun>")
+            genuine_path.write_bytes(b"<nmaprun><host><address addr='198.51.100.20'/></host></nmaprun>")
+
+            with sqlite3.connect(database_path) as connection:
+                connection.executescript(
+                    """
+                    CREATE TABLE scan_sessions (id INTEGER PRIMARY KEY, xml_path TEXT);
+                    CREATE TABLE scan_results (id INTEGER PRIMARY KEY, session_id INTEGER);
+                    CREATE TABLE tags (id INTEGER PRIMARY KEY, session_id INTEGER);
+                    CREATE TABLE uploads (id INTEGER PRIMARY KEY, session_id INTEGER);
+                    """
+                )
+                connection.executemany(
+                    "INSERT INTO scan_sessions (id, xml_path) VALUES (?, ?)",
+                    [(1, str(old_demo_import)), (2, str(genuine_path))],
+                )
 
             removed = remove_previous_optional_sample_import(
                 database_path,
-                sample_path,
+                bundled_sample,
                 marker_path,
             )
 
