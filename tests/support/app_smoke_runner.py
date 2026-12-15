@@ -174,6 +174,24 @@ def main():
                 and ".app-sidebar-footer" in css_content,
                 "CourseFinder-style sidebar or local workspace footer styles are missing")
         require(
+            "body.app-shell .app-main .scan-page .page-intro h1" in css_content
+            and "body.app-shell .app-main .scan-page .summary-metric > strong" in css_content,
+            "Scan detail headings and metric numbers do not have light-theme specificity fixes",
+        )
+        require(
+            "body.app-shell .app-main .scan-page details.filter-panel > summary" in css_content
+            and "body.app-shell .app-main .scan-page .device-section details.device-card[open] > summary.device-card-summary" in css_content,
+            "Scan detail filters and expanded device cards do not have light-theme specificity fixes",
+        )
+        require(
+            "body.app-shell .app-main .scan-page .device-section .device-card table.port-data-table tbody tr" in css_content,
+            "Scan detail port rows do not have a specific light-theme surface rule",
+        )
+        require(
+            "body.app-shell .app-sidebar .primary-navigation-link.is-current" in css_content,
+            "Sidebar active navigation does not use the CourseFinder light selection style",
+        )
+        require(
             "body.app-shell .app-main .device-card[open] > summary.device-card-summary" in css_content,
             "Expanded device cards do not have the light surface rule",
         )
