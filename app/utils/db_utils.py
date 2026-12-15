@@ -61,6 +61,10 @@ def get_session_info(session_id):
     return scan_repository.get_session_info(session_id, database_path=DB_PATH)
 
 
+def get_scan_capture_time(session_id):
+    return scan_repository.get_scan_capture_time(session_id, database_path=DB_PATH)
+
+
 def get_hosts_and_ports(session_id):
     return scan_repository.get_hosts_and_ports(session_id, database_path=DB_PATH)
 

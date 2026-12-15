@@ -208,18 +208,45 @@ def parse_and_insert(xml_path, log_path=None):
     parts = filename_stem.split("_")
     scan_type = extract_scan_type(root, filename)
 
-    timestamp_tokens = [
-        part for part in parts
-        if re.fullmatch(r"\d{8}(?:T|-)\d{6}", part)
-    ]
-    if timestamp_tokens:
-        timestamp_token = timestamp_tokens[-1]
-        timestamp_format = "%Y%m%dT%H%M%S" if "T" in timestamp_token else "%Y%m%d-%H%M%S"
-        timestamp = datetime.strptime(timestamp_token, timestamp_format).strftime("%Y-%m-%d %H:%M:%S")
-    else:
-        # Retain compatibility with older direct parser inputs that used
-        # scan_<type>_<timestamp> without a generated UUID suffix.
-        timestamp = parts[-1].replace("T", " ") if len(parts) >= 3 else datetime.now().isoformat(timespec="seconds")
+    # The XML's own startstr is the scan time. Prefer it over the filename,
+    # because the upload workflow appends a second timestamp when saving files.
+    timestamp = None
+    startstr = root.attrib.get("startstr", "").strip()
+    start_match = re.fullmatch(
+        r"(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+"
+        r"(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+"
+        r"(\d{1,2})\s+(\d{2}):(\d{2}):(\d{2})\s+(\d{4})",
+        startstr,
+    )
+    if start_match:
+        month_numbers = {
+            "Jan": 1, "Feb": 2, "Mar": 3, "Apr": 4, "May": 5, "Jun": 6,
+            "Jul": 7, "Aug": 8, "Sep": 9, "Oct": 10, "Nov": 11, "Dec": 12,
+        }
+        month_name, day, hour, minute, second, year = start_match.groups()
+        try:
+            timestamp = datetime(
+                int(year), month_numbers[month_name], int(day),
+                int(hour), int(minute), int(second)
+            ).strftime("%Y-%m-%d %H:%M:%S")
+        except ValueError:
+            timestamp = None
+
+    # Keep filename timestamp support for older exports and test fixtures
+    # that do not include Nmap's original scan start string.
+    if timestamp is None:
+        timestamp_tokens = [
+            part for part in parts
+            if re.fullmatch(r"\d{8}(?:T|-)\d{6}", part)
+        ]
+        if timestamp_tokens:
+            timestamp_token = timestamp_tokens[-1]
+            timestamp_format = "%Y%m%dT%H%M%S" if "T" in timestamp_token else "%Y%m%d-%H%M%S"
+            timestamp = datetime.strptime(timestamp_token, timestamp_format).strftime("%Y-%m-%d %H:%M:%S")
+        else:
+            # Retain compatibility with older direct parser inputs that used
+            # scan_<type>_<timestamp> without a generated UUID suffix.
+            timestamp = parts[-1].replace("T", " ") if len(parts) >= 3 else datetime.now().isoformat(timespec="seconds")
 
     # Read log text if provided
     log_text = ""

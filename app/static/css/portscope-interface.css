@@ -1760,3 +1760,22 @@ body.app-shell .app-main :where(.finding-severity) { color: #f0d29a; background:
   .comparison-metrics .summary-metric:nth-child(2n) { border-left: 0; }
 }
 
+
+
+/* Original scan timestamp, separate from the date the file was imported. */
+.scan-capture-note {
+  width: fit-content;
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: -8px 0 2px;
+  padding: 8px 11px;
+  border: 1px solid #355141;
+  border-radius: 8px;
+  color: #a7bba9;
+  background: #14231a;
+  font-size: 11px;
+}
+.scan-capture-note .ui-icon { width: 13px; height: 13px; color: #86c99a; }
+.scan-capture-note strong { color: #d7eadb; font-weight: 750; }

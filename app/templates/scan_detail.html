@@ -6,9 +6,17 @@
 
 {% block content %}
 <div class="scan-page">
-    {% call page_heading('SCAN SESSION #' ~ session_id ~ ' / IMPORTED XML', 'Scan details', scan_type ~ ' · ' ~ timestamp) %}
+    {% call page_heading('SCAN SESSION #' ~ session_id ~ ' / IMPORTED XML', 'Scan details', scan_type ~ ' · Imported ' ~ timestamp) %}
         <a href="{{ url_for('core.index') }}" class="action-link">{{ icon('arrow-left') }} All sessions</a>
     {% endcall %}
+
+    {% if scan_capture_time and scan_capture_time not in ['N/A', 'Error', 'Unknown date'] and scan_capture_time[:12] != timestamp[:12] %}
+    <div class="scan-capture-note">
+        {{ icon('clock') }}
+        <span>Original Nmap scan date</span>
+        <strong>{{ scan_capture_time }}</strong>
+    </div>
+    {% endif %}
 
     <section class="summary-metrics-row" aria-label="Scan summary">
         {{ summary_metric('HOST RECORDS', summary.total_hosts) }}

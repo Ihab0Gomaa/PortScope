@@ -70,6 +70,22 @@ class ScanDisplayDateTests(unittest.TestCase):
         self.assertEqual("Dec 09, 2026 · 14:16", timestamp)
         self.assertEqual("nmap", scan_type)
 
+    def test_scan_capture_time_uses_original_nmap_timestamp(self):
+        connection = sqlite3.connect(self.database_path)
+        try:
+            connection.execute(
+                "INSERT INTO scan_sessions (id, timestamp, scan_type) VALUES (?, ?, ?)",
+                (3, "2025-11-18 09:09:38", "syn"),
+            )
+            connection.commit()
+        finally:
+            connection.close()
+
+        self.assertEqual(
+            "Nov 18, 2025 · 09:09",
+            db_utils.get_scan_capture_time(3),
+        )
+
     def test_legacy_timestamp_is_preserved_when_no_upload_time_exists(self):
         connection = sqlite3.connect(self.database_path)
         try:

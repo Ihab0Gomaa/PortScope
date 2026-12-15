@@ -333,6 +333,24 @@ def get_session_info(session_id, *, database_path=None):
     except sqlite3.Error as exc:
         print(f"Error in get_session_info: {exc}")
         return ("Error", "Error")
+def get_scan_capture_time(session_id, *, database_path=None):
+    """Return the original scan time stored from Nmap XML metadata."""
+    database_path = database_path or DEFAULT_DATABASE_PATH
+    try:
+        conn = sqlite3.connect(database_path)
+        try:
+            row = conn.execute(
+                "SELECT timestamp FROM scan_sessions WHERE id = ?",
+                (session_id,),
+            ).fetchone()
+        finally:
+            conn.close()
+        return _format_import_time(row[0]) if row else "N/A"
+    except sqlite3.Error as exc:
+        print(f"Error in get_scan_capture_time: {exc}")
+        return "Error"
+
+
 def get_hosts_and_ports(session_id, *, database_path=None):
     """
        Get hosts and ports for a scan session.

@@ -287,6 +287,15 @@ def main():
             f"Unexpected upload redirect: {redirect_location}",
         )
 
+        # The session timestamp is the original scan time; uploads.upload_time
+        # remains the separate import time shown in the workspace history.
+        uploaded_session_id = int(redirect_location.rsplit("/", 1)[-1])
+        with sqlite3.connect(database_path) as date_connection:
+            date_connection.execute(
+                "UPDATE scan_sessions SET timestamp = ? WHERE id = ?",
+                ("2025-11-18 09:09:38", uploaded_session_id),
+            )
+
         connection.request("GET", redirect_location)
         detail_response = connection.getresponse()
         detail_status = detail_response.status
@@ -304,6 +313,10 @@ def main():
         require("A port assignment is a reference" in detail_html,
                 "Service reference must distinguish registered ports from confirmed services")
         require("PortScope" in detail_html, "Scan detail page did not use PortScope branding")
+        require("Original Nmap scan date" in detail_html,
+                "Original scan timestamp was not shown separately from import time")
+        require("Nov 18, 2025" in detail_html,
+                "Original scan date was not rendered in the scan details heading")
         require("Understand the risk indicator" not in detail_html, "Custom risk heuristic should stay out of the simplified detail page")
         require("PROJECT RISK INDICATOR" not in detail_html and "data-label=\"Risk\"" not in detail_html,
                 "Risk labels should stay out of the main device and port tables")
