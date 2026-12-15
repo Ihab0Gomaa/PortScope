@@ -2380,3 +2380,361 @@ body.app-shell .app-main :where(
   ) { transition: none; }
 }
 
+
+
+
+/* Final cascade fix: apply the slate surfaces to the actual scan-detail elements.
+   These selectors intentionally outrank the older component and [open] rules above. */
+:root {
+  --theme-canvas: #1c2530;
+  --theme-header: #222d39;
+  --theme-surface: #283442;
+  --theme-surface-raised: #303d4b;
+  --theme-surface-inset: #222d39;
+  --theme-surface-hover: #334250;
+
+  --theme-text: #dce3eb;
+  --theme-text-secondary: #c0cad5;
+  --theme-text-muted: #9eabb9;
+  --theme-text-faint: #8492a1;
+
+  --theme-border: #3c4a59;
+  --theme-border-strong: #4b5b6b;
+
+  --theme-accent: #9abbb8;
+  --theme-accent-hover: #b3cfcc;
+  --theme-action: #587b7c;
+  --theme-action-hover: #668989;
+  --theme-focus: #a1c1bd;
+
+  --theme-success: #b2cfbd;
+  --theme-success-bg: #31443c;
+  --theme-warning: #ddc596;
+  --theme-warning-bg: #433b2f;
+  --theme-danger: #ddb2b1;
+  --theme-danger-bg: #45353a;
+  --theme-info: #b0c7d8;
+  --theme-info-bg: #344451;
+
+  --ps-ink: var(--theme-text);
+  --ps-ink-soft: var(--theme-text-secondary);
+  --ps-muted: var(--theme-text-muted);
+  --ps-faint: var(--theme-text-faint);
+  --ps-line: var(--theme-border);
+  --ps-line-strong: var(--theme-border-strong);
+  --ps-paper: var(--theme-surface);
+  --ps-canvas: var(--theme-canvas);
+  --ps-canvas-deep: var(--theme-surface-inset);
+  --ps-forest: var(--theme-action);
+  --ps-forest-2: var(--theme-action-hover);
+  --ps-green: var(--theme-accent);
+  --ps-green-pale: #34444b;
+  --ps-lime: #bed0cb;
+  --ps-amber: var(--theme-warning);
+  --ps-amber-pale: var(--theme-warning-bg);
+  --ps-red: var(--theme-danger);
+  --ps-red-pale: var(--theme-danger-bg);
+  --ps-shadow: 0 16px 36px rgba(8, 14, 21, .16);
+  --ps-shadow-soft: 0 7px 20px rgba(8, 14, 21, .12);
+}
+
+html, body.app-shell { background: var(--theme-canvas); }
+body.app-shell {
+  color: var(--theme-text);
+  background-image: none;
+}
+body.app-shell .app-header {
+  border-bottom-color: var(--theme-border);
+  background: var(--theme-header);
+  box-shadow: 0 5px 20px rgba(8,14,21,.12);
+}
+body.app-shell .brand-symbol { background: #405d63; }
+body.app-shell .primary-navigation-link.is-current {
+  border-color: #536a78;
+  color: #e0e8ec;
+  background: #334250;
+}
+body.app-shell .primary-navigation-link.is-current .ui-icon { color: var(--theme-accent); }
+body.app-shell .header-import-link {
+  border-color: var(--theme-action);
+  background: var(--theme-action);
+  box-shadow: none;
+}
+body.app-shell .header-import-link:hover {
+  border-color: var(--theme-action-hover);
+  background: var(--theme-action-hover);
+}
+body.app-shell .app-main { color: var(--theme-text); }
+body.app-shell .app-main a { color: var(--theme-accent); }
+body.app-shell .app-main a:hover { color: var(--theme-accent-hover); }
+body.app-shell .app-main :focus-visible { outline-color: var(--theme-focus); }
+
+/* Scan detail frame and summary. */
+body.app-shell .app-main .scan-page .page-intro h1,
+body.app-shell .app-main .scan-page .device-section-heading h2 {
+  color: var(--theme-text);
+}
+body.app-shell .app-main .scan-page .page-intro p,
+body.app-shell .app-main .scan-page .device-section-heading p {
+  color: var(--theme-text-secondary);
+}
+body.app-shell .app-main .scan-page .summary-metrics-row {
+  border-color: var(--theme-border);
+  background: var(--theme-surface);
+}
+body.app-shell .app-main .scan-page .summary-metric > span,
+body.app-shell .app-main .scan-page .summary-metric > small {
+  color: var(--theme-text-muted);
+}
+body.app-shell .app-main .scan-page .summary-metric > strong {
+  color: var(--theme-text);
+}
+body.app-shell .app-main .scan-page .filter-panel {
+  border-color: var(--theme-border);
+  background: var(--theme-surface);
+}
+body.app-shell .app-main .scan-page .filter-panel > summary {
+  color: var(--theme-text-secondary);
+  background: var(--theme-surface);
+}
+body.app-shell .app-main .scan-page .filter-panel .field-group label {
+  color: var(--theme-text-secondary);
+}
+
+/* Device card: closed and expanded states use the same calm slate family. */
+body.app-shell .app-main .scan-page .device-section details.device-card {
+  overflow: hidden;
+  border: 1px solid var(--theme-border);
+  border-radius: 12px;
+  background: var(--theme-surface);
+  box-shadow: 0 7px 20px rgba(8,14,21,.11);
+}
+body.app-shell .app-main .scan-page .device-section details.device-card > summary.device-card-summary,
+body.app-shell .app-main .scan-page .device-section details.device-card[open] > summary.device-card-summary {
+  border-bottom: 1px solid var(--theme-border);
+  color: var(--theme-text);
+  background: var(--theme-surface-raised);
+}
+body.app-shell .app-main .scan-page .device-section details.device-card > summary.device-card-summary:hover {
+  background: #354352;
+}
+body.app-shell .app-main .scan-page .device-card .device-index {
+  color: #a9b7c4;
+}
+body.app-shell .app-main .scan-page .device-card .device-address code {
+  border-color: #50616e;
+  color: #d5e2e3;
+  background: #344450;
+}
+body.app-shell .app-main .scan-page .device-card .device-address > span,
+body.app-shell .app-main .scan-page .device-card .device-facts > span {
+  color: var(--theme-text-secondary);
+}
+body.app-shell .app-main .scan-page .device-card .device-facts > span {
+  border-color: var(--theme-border);
+  background: #2b3946;
+}
+body.app-shell .app-main .scan-page .device-card .device-port-summary strong {
+  color: #dfe7ed;
+}
+body.app-shell .app-main .scan-page .device-card .device-port-summary span,
+body.app-shell .app-main .scan-page .device-card .device-port-summary small {
+  color: var(--theme-text-secondary);
+}
+body.app-shell .app-main .scan-page .device-card .device-port-track {
+  background: #3b4a56;
+}
+body.app-shell .app-main .scan-page .device-card .device-port-track span {
+  background: #83aaa5;
+}
+body.app-shell .app-main .scan-page .device-card .device-card-content {
+  padding: 17px;
+  color: var(--theme-text-secondary);
+  background: var(--theme-surface);
+}
+body.app-shell .app-main .scan-page .device-card .device-ports-heading h3 {
+  color: var(--theme-text);
+}
+body.app-shell .app-main .scan-page .device-card .device-ports-heading p,
+body.app-shell .app-main .scan-page .device-card .device-ports-heading > span {
+  color: var(--theme-text-muted);
+}
+
+/* Table: no light rows, including hover/focus and narrow-screen card layout. */
+body.app-shell .app-main .scan-page .device-card .table-viewport {
+  overflow-x: auto;
+  border: 1px solid var(--theme-border);
+  border-radius: 9px;
+  background: var(--theme-surface-inset);
+}
+body.app-shell .app-main .scan-page .device-card table.data-table.port-data-table {
+  color: var(--theme-text-secondary);
+  background: var(--theme-surface-inset);
+}
+body.app-shell .app-main .scan-page .device-card table.port-data-table thead tr {
+  background: #303e4b;
+}
+body.app-shell .app-main .scan-page .device-card table.port-data-table thead th {
+  border-bottom: 1px solid var(--theme-border);
+  color: #b8c5d1;
+  background: #303e4b;
+}
+body.app-shell .app-main .scan-page .device-card table.port-data-table tbody tr,
+body.app-shell .app-main .scan-page .device-card table.port-data-table tbody tr:hover,
+body.app-shell .app-main .scan-page .device-card table.port-data-table tbody tr:focus-within {
+  border-color: var(--theme-border);
+  background: var(--theme-surface-inset);
+}
+body.app-shell .app-main .scan-page .device-card table.port-data-table tbody tr:hover {
+  background: var(--theme-surface-hover);
+}
+body.app-shell .app-main .scan-page .device-card table.port-data-table tbody td {
+  border-bottom: 1px solid #354351;
+  color: var(--theme-text-secondary);
+  background: transparent;
+}
+body.app-shell .app-main .scan-page .device-card table.port-data-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+body.app-shell .app-main .scan-page .device-card table.port-data-table tbody td::before {
+  color: var(--theme-text-muted);
+}
+body.app-shell .app-main .scan-page .device-card .port-number {
+  color: #d3e1e5;
+}
+body.app-shell .app-main .scan-page .device-card .protocol-value {
+  color: var(--theme-text-muted);
+}
+body.app-shell .app-main .scan-page .device-card .service-name {
+  color: #dbe5e8;
+}
+body.app-shell .app-main .scan-page .device-card .service-product {
+  color: var(--theme-text-muted);
+}
+body.app-shell .app-main .scan-page .device-card .muted-cell {
+  color: var(--theme-text-muted);
+}
+body.app-shell .app-main .scan-page .device-card .port-state.state-open {
+  border: 1px solid #506d62;
+  color: #c0d9ca;
+  background: #354b42;
+}
+body.app-shell .app-main .scan-page .device-card .port-state.state-other {
+  border: 1px solid #4b5a68;
+  color: #c2cbd4;
+  background: #35414c;
+}
+
+/* Port reference and field details remain readable on a dark surface. */
+body.app-shell .app-main .scan-page .device-card details.port-reference > summary,
+body.app-shell .app-main .scan-page .device-card details.record-details > summary {
+  color: var(--theme-accent);
+}
+body.app-shell .app-main .scan-page .device-card details.port-reference > summary span {
+  border-color: var(--theme-border-strong);
+  color: #c6d2da;
+  background: #34414e;
+}
+body.app-shell .app-main .scan-page .device-card .port-reference-content,
+body.app-shell .app-main .scan-page .device-card .record-details-grid {
+  border-color: var(--theme-border-strong);
+  color: var(--theme-text-secondary);
+  background: #222d39;
+  box-shadow: 0 8px 22px rgba(8,14,21,.20);
+}
+body.app-shell .app-main .scan-page .device-card .port-reference-content > strong,
+body.app-shell .app-main .scan-page .device-card .record-details-grid span {
+  color: #b4c2ce;
+}
+body.app-shell .app-main .scan-page .device-card .port-reference-content p,
+body.app-shell .app-main .scan-page .device-card .record-details-grid strong,
+body.app-shell .app-main .scan-page .device-card .record-details-grid pre {
+  color: var(--theme-text-secondary);
+}
+body.app-shell .app-main .scan-page .device-card .port-reference-content a {
+  color: var(--theme-accent);
+}
+body.app-shell .app-main .scan-page .device-card .record-details-grid > div {
+  border-color: var(--theme-border);
+  background: #2b3744;
+}
+
+/* Device tags and no-port records. */
+body.app-shell .app-main .scan-page .device-card details.device-tag-editor {
+  border-color: var(--theme-border);
+  background: #222d39;
+}
+body.app-shell .app-main .scan-page .device-card details.device-tag-editor > summary {
+  color: var(--theme-text-secondary);
+  background: #2b3744;
+}
+body.app-shell .app-main .scan-page .device-card details.device-tag-editor > summary small {
+  color: var(--theme-text-muted);
+}
+body.app-shell .app-main .scan-page .device-card .device-tag-editor-content {
+  border-top: 1px solid var(--theme-border);
+  background: #222d39;
+}
+body.app-shell .app-main .scan-page .device-card .device-tag-form label {
+  color: var(--theme-text-secondary);
+}
+body.app-shell .app-main .scan-page .device-card .tag-suggestion {
+  color: #b0cbc5;
+}
+body.app-shell .app-main .scan-page .device-card .host-without-ports {
+  border-color: var(--theme-border);
+  color: var(--theme-text-secondary);
+  background: #222d39;
+}
+body.app-shell .app-main .scan-page .device-card .host-without-ports strong {
+  color: var(--theme-text);
+}
+body.app-shell .app-main .scan-page .device-card .host-without-ports p {
+  color: var(--theme-text-muted);
+}
+
+/* Shared input and secondary surfaces, with clear but non-glary focus. */
+body.app-shell .app-main .scan-page input.form-control,
+body.app-shell .app-main .scan-page select.form-select,
+body.app-shell .app-main .scan-page textarea.form-control {
+  border-color: var(--theme-border-strong);
+  color: var(--theme-text);
+  background: var(--theme-surface-inset);
+}
+body.app-shell .app-main .scan-page input.form-control::placeholder {
+  color: var(--theme-text-faint);
+}
+body.app-shell .app-main .scan-page input.form-control:focus,
+body.app-shell .app-main .scan-page select.form-select:focus,
+body.app-shell .app-main .scan-page textarea.form-control:focus {
+  border-color: var(--theme-accent);
+  background: #263441;
+  box-shadow: 0 0 0 3px rgba(154,187,184,.13);
+}
+body.app-shell .app-main .scan-page .action-link,
+body.app-shell .app-main .scan-page .text-action {
+  color: var(--theme-accent);
+}
+body.app-shell .app-main .scan-page .action-button-primary {
+  border-color: var(--theme-action);
+  color: #f1f5f5;
+  background: var(--theme-action);
+  box-shadow: none;
+}
+body.app-shell .app-main .scan-page .action-button-primary:hover {
+  border-color: var(--theme-action-hover);
+  background: var(--theme-action-hover);
+}
+
+/* Narrow layouts also keep device and port cards in slate, never white. */
+@media (max-width: 760px) {
+  body.app-shell .app-main .scan-page .device-section .device-card table.port-data-table tbody tr,
+  body.app-shell .app-main .scan-page .device-section .device-card table.port-data-table tbody tr:hover {
+    border-color: var(--theme-border);
+    background: #222d39;
+  }
+  body.app-shell .app-main .scan-page .device-section .device-card table.port-data-table tbody td {
+    background: transparent;
+  }
+}
+
