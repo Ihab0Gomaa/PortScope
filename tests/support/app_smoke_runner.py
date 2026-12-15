@@ -165,9 +165,21 @@ def main():
                 "Dark mode must be the default application theme")
         require("calm-slate-color-system" in css_content,
                 "Calm slate color system was not loaded")
-        require("--theme-canvas: #1b222c;" in css_content
-                and "--theme-surface: #252f3b;" in css_content,
-                "Updated calm color tokens were not served")
+        require("--theme-canvas: #1c2530;" in css_content
+                and "--theme-surface: #283442;" in css_content,
+                "Updated slate color tokens were not served")
+        require(
+            "body.app-shell .app-main .scan-page .device-section details.device-card[open] > summary.device-card-summary" in css_content,
+            "Expanded device cards do not have a high-specificity dark surface rule",
+        )
+        require(
+            "body.app-shell .app-main .scan-page .device-card table.port-data-table tbody tr:hover" in css_content,
+            "Port table rows do not have a dark hover rule",
+        )
+        require(
+            "body.app-shell .app-main .scan-page .device-card .port-reference-content" in css_content,
+            "Port reference details are missing the scan-detail dark surface rule",
+        )
         require("var(--theme-accent)" in css_content
                 and "var(--theme-border)" in css_content,
                 "Shared calm theme tokens are missing")
